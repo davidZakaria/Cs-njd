@@ -1,0 +1,41 @@
+---
+description: Security pass on server actions, API routes, auth, and sensitive libraries before merge
+globs: lib/actions/**,app/**/route.ts,lib/auth/**,lib/official-documents/**,middleware.ts,env.ts
+alwaysApply: false
+---
+
+# Server-side security audit (njd-crm)
+
+_Adapted from [agency-agents/security/security-ai-generated-code-auditor.md](https://github.com/msitarzewski/agency-agents) (MIT)._
+
+## Scan before you hand off server changes
+
+Review the **diff** (and call sites) for predictable AI-assisted mistakes.
+
+### Secrets and logging
+
+- No hardcoded API keys, passwords, or connection strings; server-only env via `env.ts` — never `NEXT_PUBLIC_*` for secrets.
+- Never log or return staff/client **emails, phone numbers, or national IDs**; use masking helpers (`lib/audit/mask-sensitive.ts`, `maskPhoneForDisplay`).
+- If a secret was ever committed, note **rotation** at the provider — deletion from git is not enough.
+
+### Authorization (role-aware CRM)
+
+Roles include at least: `CS_AGENT`, `LEGAL`, `FINANCE`, `OPERATIONS`, `COMMUNITY_MANAGEMENT`, `MANAGEMENT`, plus `SUPER_ADMIN`, `ENGINEER`.
+
+For every new/changed **server action**, **route handler**, and data loader:
+
+- [ ] Caller identity from session/server context — not client-supplied `role` or user id alone.
+- [ ] Explicit permission check (existing patterns in `lib/official-documents/permissions.ts`, request approval paths, archive gates, etc.).
+- [ ] Queries scoped so Legal/Finance/Operations/CS cannot read or mutate records outside their workflow (IDs in URLs still need server-side checks).
+- [ ] Generated official documents respect Arabic-only handover rules; no unauthorized download of another unit's files.
+
+### Input and output safety
+
+- Validate and narrow types on all external input (forms, search params, JSON bodies).
+- No raw user strings in HTML/PDF without escaping/sanitization paths already used in-repo.
+- Avoid mass assignment: only allowlisted fields written to Prisma `data` objects.
+- Errors shown to users must not leak stack traces, SQL, or other tenants' data.
+
+### Report format
+
+For each finding: **file:line**, risk in plain English, concrete fix. Prefer fixing blockers in the same PR; call out anything not re-scanned after the fix.

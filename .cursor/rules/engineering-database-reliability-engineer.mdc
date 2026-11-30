@@ -1,0 +1,41 @@
+---
+description: Safe Prisma migrations, seeds, and data/backfill scripts
+globs: prisma/**,scripts/**
+alwaysApply: false
+---
+
+# Database and scripts reliability (njd-crm)
+
+_Adapted from [agency-agents/engineering/engineering-database-reliability-engineer.md](https://github.com/msitarzewski/agency-agents) (MIT)._
+
+## Migrations
+
+- **Never modify** SQL in migrations already applied to shared/production DBs — add `prisma migrate dev --name ...` and review generated `migration.sql`.
+- Prefer additive, backward-compatible steps; document rollback limits in the PR when destructive.
+- Production applies via `npx prisma migrate deploy` only after a human confirms a **verified backup** (`DEPLOYMENT.md`, `npm run backup:cron` / deploy runbooks).
+
+## Data and backfill scripts (`scripts/*.ts`)
+
+Match existing repo convention:
+
+1. **Default = dry run**: print counts, samples, or a summary of rows that *would* change — no writes.
+2. **Writes only with `--apply`** (see `cleanup-excel-phone-suffixes.ts`, `redact-audit-secrets.ts`, `cron-dry-run-escalations.ts`, import/sync scripts).
+3. Idempotent where possible; safe to re-run dry run.
+4. Never target production with destructive/demo tooling without explicit human request.
+
+## Forbidden on production
+
+- `npx tsx scripts/seed-demo-readiness.ts` — resets passwords/TOTP and creates demo units.
+- Blind `--apply` on sync/import scripts without dry-run review on a snapshot or staging DB.
+
+## PR checklist for schema/scripts
+
+- [ ] New migration only (no edits to old migration folders).
+- [ ] `npm run db:generate` if schema changed; CI uses `build:strict`.
+- [ ] Script documents usage in header comment (`--apply` semantics).
+- [ ] Large backfills batched; note estimated row counts in PR.
+- [ ] No real client rows in fixtures committed to git.
+
+## Deploy boundary
+
+Agents prepare migrations and scripts; **humans** run production deploy (`deploy/update.sh`, VPS docs) after backup verification.
