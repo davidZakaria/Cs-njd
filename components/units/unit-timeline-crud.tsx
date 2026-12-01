@@ -83,6 +83,7 @@ type TicketRow = {
   notes: string;
   category: string;
   categoryLabel: string;
+  noteKind?: string | null;
   noteKindLabel?: string | null;
   callLogReply?: CallLogReplyInfo | null;
   statusLabel: string;
@@ -377,7 +378,11 @@ function TicketCard({
   const tCommon = useTranslations("common");
   const tWorkflow = useTranslations("workflow");
   const tUnits = useTranslations("units");
-  const isCallLog = ticket.category === "FEEDBACK_HISTORY";
+  const hasCsNoteType = Boolean(ticket.noteKind ?? ticket.noteKindLabel);
+  const isInboundCallLog =
+    ticket.category === "FEEDBACK_HISTORY" && !hasCsNoteType;
+  const isOutboundCallNote = ticket.noteKind === "OUTBOUND_CALL";
+  const isCallLogStyled = isInboundCallLog || isOutboundCallNote;
   const isWorkflowEditing = workflowEditId === ticket.id;
 
   const followUpLabel = ticket.nextFollowUpDate
@@ -388,7 +393,7 @@ function TicketCard({
     <article
       className={cn(
         "rounded-xl border p-4 shadow-sm",
-        isCallLog
+        isCallLogStyled
           ? "border-sky-500/30 bg-sky-500/5 dark:bg-sky-950/20"
           : "border-border/70 bg-card/40"
       )}
@@ -396,18 +401,27 @@ function TicketCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {ticket.noteKindLabel ? (
-            <Badge variant="outline" className="font-normal">
+            <Badge
+              variant="outline"
+              className={cn(
+                "font-normal",
+                isOutboundCallNote && "border-sky-500/40"
+              )}
+            >
               {ticket.noteKindLabel}
             </Badge>
           ) : (
             <Badge
               variant="outline"
-              className={cn("font-normal", isCallLog && "border-sky-500/40")}
+              className={cn(
+                "font-normal",
+                isInboundCallLog && "border-sky-500/40"
+              )}
             >
               {ticket.categoryLabel}
             </Badge>
           )}
-          {!isCallLog ? (
+          {!hasCsNoteType && !isInboundCallLog ? (
             <>
               <Badge variant="secondary" className="font-normal">
                 {ticket.statusLabel}
@@ -418,14 +432,14 @@ function TicketCard({
                 </Badge>
               ) : null}
             </>
-          ) : (
+          ) : isInboundCallLog ? (
             <Badge
               variant="outline"
               className="border-sky-500/40 font-normal text-sky-800 dark:text-sky-200"
             >
               {tUnits("timelineCallBadge")}
             </Badge>
-          )}
+          ) : null}
         </div>
         <time
           className="text-xs text-muted-foreground"
@@ -435,7 +449,7 @@ function TicketCard({
           {ticket.createdAtLabel}
         </time>
       </div>
-      {isCallLog && ticket.callLogReply ? (
+      {isInboundCallLog && ticket.callLogReply ? (
         <div className="mt-2">
           <CallLogReplyBadge reply={ticket.callLogReply} locale={locale} />
         </div>
@@ -451,7 +465,7 @@ function TicketCard({
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span>{ticket.agentLabel}</span>
-            {followUpLabel && !isCallLog ? (
+            {followUpLabel && !isCallLogStyled ? (
               <>
                 <span aria-hidden>·</span>
                 <span>
@@ -462,7 +476,7 @@ function TicketCard({
           </div>
           {ticket.canEdit &&
           ticket.status !== "RESOLVED" &&
-          (canManageTickets || !isCallLog) ? (
+          (canManageTickets || !isInboundCallLog) ? (
             <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-border/40 pt-3">
               {canManageTickets ? (
                 <Button
@@ -488,7 +502,7 @@ function TicketCard({
               )}
             </div>
           ) : null}
-          {isCallLog &&
+          {isInboundCallLog &&
           canReplyToCallLogs &&
           ticket.callLogReply?.kind === "awaiting_cs_reply" &&
           onReplyToCall ? (

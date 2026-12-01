@@ -883,6 +883,7 @@ export default async function UnitProfilePage({
                   notes: ticket.notes,
                   category: ticket.category,
                   categoryLabel: await labels.ticketCategory(ticket.category),
+                  noteKind: ticket.noteKind,
                   noteKindLabel: ticket.noteKind
                     ? ticket.noteKind === "OUTBOUND_CALL" &&
                       ticket.outboundCallOutcome

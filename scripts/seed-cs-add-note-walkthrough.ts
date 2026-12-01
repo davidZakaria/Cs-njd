@@ -115,7 +115,7 @@ async function main() {
   await prisma.ticket.create({
     data: {
       unitId: unit.id,
-      notes: "Confirmed handover date with client",
+      notes: "تم التأكيد مع العميل على موعد الاستلام",
       category: "GENERAL",
       status: "PENDING",
       pendingParty: "NONE",
@@ -132,7 +132,7 @@ async function main() {
   await prisma.ticket.create({
     data: {
       unitId: unit.id,
-      notes: `${CALL_LOG_NOTE_MARKER}📞 No answer on installment follow-up`,
+      notes: `${CALL_LOG_NOTE_MARKER}📞 متابعة الأقساط — لم يرد العميل`,
       category: "FEEDBACK_HISTORY",
       status: "PENDING",
       pendingParty: "NONE",
@@ -147,7 +147,7 @@ async function main() {
   await prisma.ticket.create({
     data: {
       unitId: unit.id,
-      notes: "Client promised partial payment next week",
+      notes: "العميل وعد بدفعة جزئية الأسبوع القادم",
       category: "GENERAL",
       status: "PENDING",
       pendingParty: "NONE",

@@ -121,6 +121,20 @@ async function runLocale(locale: "en" | "ar", demoUnitId: string) {
   await awaitingCard.getByRole("button", { name: replyLabel }).click({
     timeout: 30_000,
   });
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor({ state: "visible", timeout: 15_000 });
+  await page.waitForFunction(
+    () => {
+      const node = document.querySelector('[role="dialog"][data-open]');
+      if (!node) return true;
+      const style = window.getComputedStyle(node);
+      const opacity = Number.parseFloat(style.opacity);
+      return !Number.isNaN(opacity) && opacity >= 0.99;
+    },
+    undefined,
+    { timeout: 5_000 }
+  ).catch(() => {});
+  await page.waitForTimeout(350);
   await shot(page, `04-call-log-reply-dialog-${locale}.png`);
 
   await page.getByRole("button", { name: cancelLabel }).click();
