@@ -6,7 +6,10 @@ import path from "path";
 import { chromium, type Locator, type Page } from "playwright";
 import { PrismaClient } from "@prisma/client";
 
-import { loginWalkthroughCsAgent } from "./lib/playwright-walkthrough-login";
+import {
+  loginWalkthroughCommunity,
+  loginWalkthroughCsAgent,
+} from "./lib/playwright-walkthrough-login";
 
 const prisma = new PrismaClient();
 
@@ -157,6 +160,22 @@ async function runLocale(locale: "en" | "ar", demoUnitId: string) {
   await browser.close();
 }
 
+async function captureCommunityTimelineAr(demoUnitId: string) {
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await loginWalkthroughCommunity(page, BASE_URL, "ar");
+  await openNotesTab(page, "ar", demoUnitId);
+  await page.getByRole("button", { name: /مكالمات/i }).click();
+  const card = timelineCard(page, "ar");
+  await card.scrollIntoViewIfNeeded();
+  const replyCount = await page.getByRole("button", { name: /^رد$/i }).count();
+  if (replyCount > 0) {
+    throw new Error("Community user must not see Reply on call logs");
+  }
+  await shot(page, "06-community-timeline-badge-ar.png", card);
+  await browser.close();
+}
+
 async function main() {
   try {
     const demoUnit =
@@ -165,8 +184,15 @@ async function main() {
         select: { id: true },
       })) ?? null;
     if (!demoUnit) throw new Error(`Unit ${UNIT_CODE} not found — run seed first`);
-    await runLocale("en", demoUnit.id);
-    await runLocale("ar", demoUnit.id);
+    const mode = process.env.CAPTURE_MODE ?? "full";
+    if (mode === "ar-focus") {
+      await runLocale("ar", demoUnit.id);
+      await captureCommunityTimelineAr(demoUnit.id);
+    } else {
+      await runLocale("en", demoUnit.id);
+      await runLocale("ar", demoUnit.id);
+      await captureCommunityTimelineAr(demoUnit.id);
+    }
   } finally {
     await prisma.$disconnect();
   }

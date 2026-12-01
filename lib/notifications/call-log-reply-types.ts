@@ -15,3 +15,8 @@ export function roleShowsCallLogReplyStatus(role: Role | string): boolean {
     role === "COMMUNITY_MANAGEMENT"
   );
 }
+
+/** Unit timeline: inbox roles plus CS agents (Reply button is CS-only). */
+export function roleShowsCallLogReplyOnUnitTimeline(role: Role | string): boolean {
+  return roleShowsCallLogReplyStatus(role) || role === "CS_AGENT";
+}

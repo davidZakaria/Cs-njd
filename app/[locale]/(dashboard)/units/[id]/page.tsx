@@ -27,6 +27,7 @@ import {
 import { isCallLogTicketRow } from "@/lib/tickets/cs-note-kind";
 import { computeCallLogReplyMapForUnit } from "@/lib/notifications/call-log-reply-unit";
 import type { UnitTicketReplyRow } from "@/lib/notifications/call-log-reply";
+import { roleShowsCallLogReplyOnUnitTimeline } from "@/lib/notifications/call-log-reply-types";
 import { UnitRequestStatus } from "@prisma/client";
 import { isAwaitingResponseNote } from "@/lib/import/master-cases";
 import { getDomainLabels } from "@/lib/i18n/domain-labels";
@@ -280,9 +281,7 @@ export default async function UnitProfilePage({
   );
   const showCallLogReplyOnTimeline =
     session?.user?.role != null &&
-    (isCsAgentRole(session.user.role) ||
-      session.user.role === "MANAGEMENT" ||
-      session.user.role === "SUPER_ADMIN");
+    roleShowsCallLogReplyOnUnitTimeline(session.user.role);
 
   const openUnitRequestOptions = await Promise.all(
     unitRequests
@@ -945,7 +944,10 @@ export default async function UnitProfilePage({
             canBypassGates={session?.user?.role === "SUPER_ADMIN"}
             canLogCall={canLogCall && !isOperationsViewer}
             canReplyToCallLogs={
-              !canManageTickets && canCreateCaseOnUnit && !isOperationsViewer
+              session?.user?.role != null &&
+              isCsAgentRole(session.user.role) &&
+              canCreateCaseOnUnit &&
+              !isOperationsViewer
             }
             openUnitRequestOptions={openUnitRequestOptions}
           />
