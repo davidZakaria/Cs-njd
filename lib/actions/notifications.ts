@@ -4,8 +4,8 @@ import { auth } from "@/lib/auth";
 import { pickBilingual } from "@/lib/notifications/bilingual";
 import { attachCallLogDisplayToItems } from "@/lib/notifications/call-log-inbox-display";
 import type { CallLogInboxDisplay } from "@/lib/notifications/call-log-inbox-display-types";
-import { attachCallLogSeenToItems } from "@/lib/notifications/call-log-seen";
-import type { CallLogSeenInfo } from "@/lib/notifications/call-log-seen-types";
+import { attachCallLogReplyToItems } from "@/lib/notifications/call-log-reply";
+import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
 import {
   INBOX_TAB_TO_ENUM,
   type InboxTabKey,
@@ -26,7 +26,7 @@ export type NotificationItem = {
 };
 
 export type ActivityNotificationItem = NotificationItem & {
-  callLogSeen?: CallLogSeenInfo | null;
+  callLogReply?: CallLogReplyInfo | null;
   callLogDisplay?: CallLogInboxDisplay | null;
 };
 
@@ -148,14 +148,14 @@ export async function getMyActivityNotifications(
   }
 
   const inboxRows = rows.map((row) => ({ id: row.id, dedupeKey: row.dedupeKey }));
-  const [seenById, displayById] = await Promise.all([
-    attachCallLogSeenToItems(inboxRows, session.user.role as Role),
+  const [replyById, displayById] = await Promise.all([
+    attachCallLogReplyToItems(inboxRows, session.user.role as Role),
     attachCallLogDisplayToItems(inboxRows),
   ]);
 
   const items: ActivityNotificationItem[] = mapped.map((item) => ({
     ...item,
-    callLogSeen: seenById.get(item.id) ?? null,
+    callLogReply: replyById.get(item.id) ?? null,
     callLogDisplay: displayById.get(item.id) ?? null,
   }));
 
@@ -190,23 +190,20 @@ export async function getMyInboxUnreadCounts(): Promise<InboxUnreadCounts> {
   }
 
   const userId = session.user.id;
-  const [callLogs, requestsAndFiles, overdueTasks] = await Promise.all([
+  const [callLogs, requestsAndFiles] = await Promise.all([
     basePrisma.notification.count({
       where: { ...inboxWhereForTab(userId, "callLogs"), isRead: false },
     }),
     basePrisma.notification.count({
       where: { ...inboxWhereForTab(userId, "requestsAndFiles"), isRead: false },
     }),
-    basePrisma.notification.count({
-      where: { ...inboxWhereForTab(userId, "overdueTasks"), isRead: false },
-    }),
   ]);
 
   return {
     callLogs,
     requestsAndFiles,
-    overdueTasks,
-    total: callLogs + requestsAndFiles + overdueTasks,
+    overdueTasks: 0,
+    total: callLogs + requestsAndFiles,
   };
 }
 
@@ -219,7 +216,6 @@ function markReadWhereForTab(userId: string, tab?: InboxTabKey) {
         { kind: "ACTIVITY" as const, inboxTab: INBOX_TAB_TO_ENUM.callLogs },
         { kind: "ACTIVITY" as const, inboxTab: INBOX_TAB_TO_ENUM.requestsAndFiles },
         { kind: "GENERAL" as const, inboxTab: null },
-        { kind: "ACTIVITY" as const, inboxTab: INBOX_TAB_TO_ENUM.overdueTasks },
       ],
     };
   }

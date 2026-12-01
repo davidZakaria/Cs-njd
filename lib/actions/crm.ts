@@ -73,6 +73,7 @@ import {
 } from "@/lib/validations/ticket";
 import { Prisma, type PendingParty, type Role, type TicketCategory } from "@prisma/client";
 import { resolvedAtForStatusChange } from "@/lib/tickets/resolved-at";
+import { parseFollowUpCalendarDay } from "@/lib/tickets/follow-up-date";
 
 async function assertSingleEngineerAccount(
   excludeUserId?: string
@@ -353,9 +354,7 @@ function parsePendingParty(value: FormDataEntryValue | null): PendingParty | nul
 }
 
 function parseFollowUpDate(value: FormDataEntryValue | null): Date | null {
-  if (!value || value === "") return null;
-  const parsed = new Date(String(value));
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+  return parseFollowUpCalendarDay(value);
 }
 
 const TICKET_CREATE_ROLES = new Set<Role>([

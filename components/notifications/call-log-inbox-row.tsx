@@ -4,26 +4,26 @@ import { AlertTriangle, Check, Clock, Phone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { ActivityNotificationItem } from "@/lib/actions/notifications";
-import { formatDateTime } from "@/lib/format/datetime";
+import { formatDateTime, formatDisplayDateTime } from "@/lib/format/datetime";
 import { formatRelativeActivityTime } from "@/lib/format/relative-time";
-import { roleShowsCallLogSeenStatus } from "@/lib/notifications/call-log-seen-types";
-import type { CallLogSeenInfo } from "@/lib/notifications/call-log-seen-types";
+import { roleShowsCallLogReplyStatus } from "@/lib/notifications/call-log-reply-types";
+import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const statusBadgeClass =
-  "h-auto min-h-5 w-full max-w-full shrink-0 justify-start whitespace-nowrap sm:max-w-[16rem]";
+  "h-auto min-h-5 w-full max-w-full shrink-0 justify-start text-start leading-snug sm:max-w-[22rem]";
 
-function CallLogSeenBadge({
-  seen,
+function CallLogReplyBadge({
+  reply,
   locale,
 }: {
-  seen: CallLogSeenInfo;
+  reply: CallLogReplyInfo;
   locale: string;
 }) {
-  const t = useTranslations("activityNotifications.callLogSeen");
+  const t = useTranslations("activityNotifications.callLogReply");
 
-  if (seen.kind === "no_agent") {
+  if (reply.kind === "no_agent") {
     const label = t("noCsAgent");
     return (
       <Badge
@@ -35,16 +35,14 @@ function CallLogSeenBadge({
         )}
       >
         <AlertTriangle className="size-3 shrink-0" aria-hidden />
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 whitespace-normal">{label}</span>
       </Badge>
     );
   }
 
-  if (seen.kind === "seen" && seen.agentName && seen.readAt) {
-    const time = formatDateTime(seen.readAt, locale, {
-      timeStyle: "short",
-    });
-    const label = t("seenBadge", { agent: seen.agentName, time });
+  if (reply.kind === "cs_replied" && reply.agentName && reply.repliedAt) {
+    const time = formatDisplayDateTime(reply.repliedAt, locale);
+    const label = t("repliedBadge", { agent: reply.agentName, time });
     return (
       <Badge
         variant="outline"
@@ -55,12 +53,12 @@ function CallLogSeenBadge({
         )}
       >
         <Check className="size-3 shrink-0" aria-hidden />
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 whitespace-normal">{label}</span>
       </Badge>
     );
   }
 
-  const label = t("notSeenYet");
+  const label = t("awaitingReply");
   return (
     <Badge
       variant="outline"
@@ -71,7 +69,7 @@ function CallLogSeenBadge({
       )}
     >
       <Clock className="size-3 shrink-0" aria-hidden />
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 whitespace-normal">{label}</span>
     </Badge>
   );
 }
@@ -90,9 +88,8 @@ export function CallLogInboxRow({
   const locale = useLocale();
   const t = useTranslations("activityNotifications");
   const display = item.callLogDisplay;
-  const showSeenBadge =
-    roleShowsCallLogSeenStatus(viewerRole) &&
-    item.callLogSeen != null;
+  const showReplyBadge =
+    roleShowsCallLogReplyStatus(viewerRole) && item.callLogReply != null;
 
   const fullTime = formatDateTime(item.createdAt, locale, {
     dateStyle: "medium",
@@ -113,70 +110,70 @@ export function CallLogInboxRow({
         )}
       >
         <div className="flex min-w-0 gap-3 sm:flex-1">
-        <div
-          className={cn(
-            "relative mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary",
-            !item.isRead && "bg-primary/15"
-          )}
-        >
-          <Phone className="size-4" aria-hidden />
-          {!item.isRead ? (
-            <span className="absolute -start-0.5 -top-0.5 size-2 rounded-full bg-primary ring-2 ring-card" />
-          ) : null}
-        </div>
-
-        <div className="min-w-0 flex-1 flex-col gap-1.5 flex">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            {display ? (
-              <>
-                <span className="break-words text-sm font-semibold leading-snug text-foreground">
-                  {display.unitCode}
-                  <span className="font-normal text-muted-foreground">
-                    {" · "}
-                    {display.projectName}
-                  </span>
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  {display.clientName}
-                </span>
-              </>
-            ) : (
-              <span className="text-sm font-semibold">{item.title}</span>
+          <div
+            className={cn(
+              "relative mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary",
+              !item.isRead && "bg-primary/15"
             )}
+          >
+            <Phone className="size-4" aria-hidden />
+            {!item.isRead ? (
+              <span className="absolute -start-0.5 -top-0.5 size-2 rounded-full bg-primary ring-2 ring-card" />
+            ) : null}
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            {display ? (
-              <>
-                {t("loggedBy", { name: display.loggerName })}{" "}
-                <time
-                  dateTime={item.createdAt}
-                  title={fullTime}
-                  className="cursor-help underline decoration-dotted decoration-muted-foreground/50 underline-offset-2"
-                >
+          <div className="min-w-0 flex-1 flex-col gap-1.5 flex">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              {display ? (
+                <>
+                  <span className="break-words text-sm font-semibold leading-snug text-foreground">
+                    {display.unitCode}
+                    <span className="font-normal text-muted-foreground">
+                      {" · "}
+                      {display.projectName}
+                    </span>
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    {display.clientName}
+                  </span>
+                </>
+              ) : (
+                <span className="text-sm font-semibold">{item.title}</span>
+              )}
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              {display ? (
+                <>
+                  {t("loggedBy", { name: display.loggerName })}{" "}
+                  <time
+                    dateTime={item.createdAt}
+                    title={fullTime}
+                    className="cursor-help underline decoration-dotted decoration-muted-foreground/50 underline-offset-2"
+                  >
+                    {relative}
+                  </time>
+                </>
+              ) : (
+                <time dateTime={item.createdAt} title={fullTime}>
                   {relative}
                 </time>
-              </>
-            ) : (
-              <time dateTime={item.createdAt} title={fullTime}>
-                {relative}
-              </time>
-            )}
-          </p>
+              )}
+            </p>
 
-          {display?.notesSnippet ? (
-            <blockquote className="line-clamp-2 border-s-2 border-border/80 ps-2 text-sm leading-snug text-foreground">
-              {display.notesSnippet}
-            </blockquote>
-          ) : !display ? (
-            <p className="line-clamp-2 text-sm text-foreground">{item.message}</p>
-          ) : null}
-        </div>
+            {display?.notesSnippet ? (
+              <blockquote className="line-clamp-2 border-s-2 border-border/80 ps-2 text-sm leading-snug text-foreground">
+                {display.notesSnippet}
+              </blockquote>
+            ) : !display ? (
+              <p className="line-clamp-2 text-sm text-foreground">{item.message}</p>
+            ) : null}
+          </div>
         </div>
 
-        {showSeenBadge && item.callLogSeen ? (
+        {showReplyBadge && item.callLogReply ? (
           <div className="flex w-full min-w-0 items-start sm:w-auto sm:shrink-0 sm:pt-0.5">
-            <CallLogSeenBadge seen={item.callLogSeen} locale={locale} />
+            <CallLogReplyBadge reply={item.callLogReply} locale={locale} />
           </div>
         ) : null}
       </button>
