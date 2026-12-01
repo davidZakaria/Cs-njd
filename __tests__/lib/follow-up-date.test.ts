@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  followUpDateToInputValue,
+  isFollowUpDateInPast,
   parseFollowUpCalendarDay,
 } from "@/lib/tickets/follow-up-date";
 
-describe("follow-up calendar day", () => {
-  it("round-trips yyyy-MM-dd via UTC noon", () => {
-    const parsed = parseFollowUpCalendarDay("2026-06-15");
-    expect(parsed).not.toBeNull();
-    expect(followUpDateToInputValue(parsed)).toBe("2026-06-15");
+describe("follow-up date validation", () => {
+  it("rejects calendar days before today", () => {
+    expect(isFollowUpDateInPast("1999-01-01")).toBe(true);
+    expect(isFollowUpDateInPast("")).toBe(false);
   });
 
-  it("rejects invalid input", () => {
-    expect(parseFollowUpCalendarDay("")).toBeNull();
-    expect(parseFollowUpCalendarDay("15/06/2026")).toBeNull();
+  it("parses noon UTC", () => {
+    const d = parseFollowUpCalendarDay("2030-06-15");
+    expect(d?.toISOString()).toContain("2030-06-15T12:00:00.000Z");
   });
 });

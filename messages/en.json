@@ -1111,12 +1111,20 @@
     "reopenCaseHint": "Use ↩ Reopen Case above to reverse closure.",
     "csAddNote": {
       "whatIsThisAbout": "What is this about?",
-      "selectCallLog": "Which call log are you replying to?",
+      "callOutcome": "Call outcome",
+      "callOutcomeRequired": "Select how the call went",
       "selectDepartmentRequest": "Which open request are you following up on?",
-      "noCallLogs": "No call logs on this unit yet. Log a call first or choose another note type.",
-      "noOpenRequests": "No open department requests on this unit. Use “New department request” to open one.",
+      "noOpenRequests": "No open department requests on this unit. Choose “Create new request” instead.",
       "openRequestForm": "Open request form",
-      "newRequestHint": "This opens the department request form for this unit. No timeline note is saved until you submit a request."
+      "departmentRequestTitle": "Department request",
+      "departmentLinkExisting": "Follow up on an existing request",
+      "departmentCreateNew": "Create a new request",
+      "departmentCreateHint": "Opens the department request form for this unit (no timeline note until you submit the request).",
+      "handoverHint": "Includes handover extension annex follow-up.",
+      "remindMeOn": "Remind me on…",
+      "replyToCallTitle": "Reply to call log",
+      "replyToCallHint": "Your note will count as CS replied for this call.",
+      "replyButton": "Reply"
     },
     "timelineFilterAll": "All",
     "timelineFilterNotes": "Notes",
@@ -1820,10 +1828,14 @@
       "CALL_LOG_REPLY": "Call log reply",
       "OUTBOUND_CALL": "Outbound call",
       "GENERAL_FOLLOW_UP": "General follow-up",
-      "HANDOVER_FOLLOW_UP": "Handover / delivery follow-up",
-      "PAYMENT_REMINDER": "Payment reminder",
-      "CHASE_DEPARTMENT_REQUEST": "Chasing a department request",
-      "NEW_DEPARTMENT_REQUEST": "New department request"
+      "HANDOVER_FOLLOW_UP": "Handover follow-up",
+      "PAYMENTS": "Payments & installments",
+      "DEPARTMENT_REQUEST": "Department request"
+    },
+    "outboundCallOutcome": {
+      "ANSWERED": "Answered",
+      "NO_ANSWER": "No answer",
+      "UNREACHABLE": "Unreachable"
     },
     "role": {
       "CS_AGENT": "CS Agent",

@@ -1,24 +1,48 @@
-import type { TicketCategory, TicketNoteKind } from "@prisma/client";
+import type {
+  OutboundCallOutcome,
+  TicketCategory,
+  TicketNoteKind,
+} from "@prisma/client";
 
 import { isPersistedCallLogNote } from "@/lib/calls/call-log-notes";
 import { normalizeCallLogNotesForStorage } from "@/lib/calls/call-log-notes";
 
-/** Client-only picker value; opens `/requests` instead of creating a ticket. */
-export const CS_NOTE_KIND_NEW_DEPARTMENT_REQUEST = "NEW_DEPARTMENT_REQUEST" as const;
-
+/** Persisted kinds shown in the CS “Add note” picker (excludes call-log reply). */
 export const CS_NOTE_KINDS = [
-  "CALL_LOG_REPLY",
   "OUTBOUND_CALL",
   "GENERAL_FOLLOW_UP",
   "HANDOVER_FOLLOW_UP",
-  "PAYMENT_REMINDER",
-  "CHASE_DEPARTMENT_REQUEST",
+  "PAYMENTS",
+  "DEPARTMENT_REQUEST",
 ] as const satisfies readonly TicketNoteKind[];
 
-export type CsNoteKindUi = (typeof CS_NOTE_KINDS)[number];
+export type CsNoteKindPicker = (typeof CS_NOTE_KINDS)[number];
 
-export function isCsNoteKind(value: string): value is CsNoteKindUi {
+export const OUTBOUND_CALL_OUTCOMES = [
+  "ANSWERED",
+  "NO_ANSWER",
+  "UNREACHABLE",
+] as const satisfies readonly OutboundCallOutcome[];
+
+export function isCsNoteKind(value: string): value is TicketNoteKind {
+  if (value === "CALL_LOG_REPLY") return true;
   return (CS_NOTE_KINDS as readonly string[]).includes(value);
+}
+
+export function isCsPickerNoteKind(value: string): value is CsNoteKindPicker {
+  return (CS_NOTE_KINDS as readonly string[]).includes(value);
+}
+
+export function isOutboundCallOutcome(
+  value: string
+): value is OutboundCallOutcome {
+  return (OUTBOUND_CALL_OUTCOMES as readonly string[]).includes(value);
+}
+
+export function outboundOutcomeWantsRemindMe(
+  outcome: OutboundCallOutcome | null | undefined
+): boolean {
+  return outcome === "NO_ANSWER" || outcome === "UNREACHABLE";
 }
 
 export function categoryForCsNoteKind(kind: TicketNoteKind): TicketCategory {
@@ -40,11 +64,12 @@ export function prepareCsNoteBody(kind: TicketNoteKind, notes: string): string {
   return trimmed;
 }
 
-export function isCallLogTicketRow(input: {
-  category: TicketCategory;
+export function isCallLogTicketRow(ticket: {
+  category: string;
   notes: string;
 }): boolean {
   return (
-    input.category === "FEEDBACK_HISTORY" && isPersistedCallLogNote(input.notes)
+    ticket.category === "FEEDBACK_HISTORY" &&
+    isPersistedCallLogNote(ticket.notes)
   );
 }

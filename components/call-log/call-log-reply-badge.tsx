@@ -1,0 +1,54 @@
+"use client";
+
+import { Check, Clock } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
+import { formatDisplayDateTime } from "@/lib/format/datetime";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+
+export function CallLogReplyBadge({
+  reply,
+  locale,
+  className,
+}: {
+  reply: CallLogReplyInfo;
+  locale: string;
+  className?: string;
+}) {
+  const t = useTranslations("activityNotifications.callLogReply");
+
+  if (reply.kind === "cs_replied" && reply.agentName && reply.repliedAt) {
+    const time = formatDisplayDateTime(reply.repliedAt, locale);
+    const label = t("repliedBadge", { agent: reply.agentName, time });
+    return (
+      <Badge
+        variant="outline"
+        title={label}
+        className={cn(
+          "border-emerald-500/50 bg-emerald-500/10 font-normal text-emerald-800 dark:text-emerald-300",
+          className
+        )}
+      >
+        <Check className="size-3 shrink-0" aria-hidden />
+        <span className="min-w-0 whitespace-normal">{label}</span>
+      </Badge>
+    );
+  }
+
+  const label = t("awaitingReply");
+  return (
+    <Badge
+      variant="outline"
+      title={label}
+      className={cn(
+        "border-amber-500/40 bg-amber-500/10 font-normal text-amber-900 dark:text-amber-200",
+        className
+      )}
+    >
+      <Clock className="size-3 shrink-0" aria-hidden />
+      <span className="min-w-0 whitespace-normal">{label}</span>
+    </Badge>
+  );
+}

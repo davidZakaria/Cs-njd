@@ -672,6 +672,27 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
       expect(createArg?.data?.noteKind).toBe("GENERAL_FOLLOW_UP");
     });
 
+    it("requires outbound call outcome", async () => {
+      mockAuth.mockResolvedValue(
+        createMockSession({ id: "cs-agent-1", role: "CS_AGENT" })
+      );
+      mockPrismaUnit.findUnique.mockResolvedValue({
+        id: "unit-1",
+        agentId: "cs-agent-1",
+        project: { id: "p1", name: "Jamila" },
+        client: { name: "Client" },
+      });
+
+      const { createCsUnitNote } = await import("@/lib/actions/crm");
+      const formData = new FormData();
+      formData.set("unitId", "unit-1");
+      formData.set("noteKind", "OUTBOUND_CALL");
+      formData.set("notes", "Called client");
+
+      const result = await createCsUnitNote(formData);
+      expect(result.success).toBe(false);
+    });
+
     it("links call log reply to a call ticket", async () => {
       mockAuth.mockResolvedValue(
         createMockSession({ id: "cs-agent-2", role: "CS_AGENT" })

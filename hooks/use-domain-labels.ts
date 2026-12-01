@@ -33,6 +33,8 @@ export function useDomainLabels() {
         enumLabel(tEnums, "ticketCategory", value),
       ticketNoteKind: (value: string) =>
         enumLabel(tEnums, "ticketNoteKind", value),
+      outboundCallOutcome: (value: string) =>
+        enumLabel(tEnums, "outboundCallOutcome", value),
       role: (value: string) => enumLabel(tEnums, "role", value),
       finishingType: (value: string) =>
         enumLabel(tEnums, "finishingType", value),

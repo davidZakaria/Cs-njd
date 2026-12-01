@@ -134,8 +134,14 @@ enum TicketNoteKind {
   OUTBOUND_CALL
   GENERAL_FOLLOW_UP
   HANDOVER_FOLLOW_UP
-  PAYMENT_REMINDER
-  CHASE_DEPARTMENT_REQUEST
+  PAYMENTS
+  DEPARTMENT_REQUEST
+}
+
+enum OutboundCallOutcome {
+  ANSWERED
+  NO_ANSWER
+  UNREACHABLE
 }
 
 enum AuditAction {
@@ -560,9 +566,10 @@ model Ticket {
   pendingParty     PendingParty?  @default(NONE)
   nextFollowUpDate DateTime?
   engineeringNotes String?
-  noteKind             TicketNoteKind?
-  relatedCallTicketId  String?
-  linkedUnitRequestId  String?
+  noteKind               TicketNoteKind?
+  outboundCallOutcome    OutboundCallOutcome?
+  relatedCallTicketId    String?
+  linkedUnitRequestId    String?
   resolvedAt       DateTime?
   deletedAt        DateTime?
   createdAt        DateTime       @default(now())

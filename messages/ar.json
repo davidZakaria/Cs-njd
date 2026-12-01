@@ -1108,12 +1108,20 @@
     "reopenCaseHint": "استخدم زر «إعادة فتح البلاغ» أعلاه لإلغاء الإغلاق.",
     "csAddNote": {
       "whatIsThisAbout": "ما موضوع الملاحظة؟",
-      "selectCallLog": "أي مكالمة ترد عليها؟",
+      "callOutcome": "نتيجة المكالمة",
+      "callOutcomeRequired": "اختر نتيجة المكالمة",
       "selectDepartmentRequest": "أي طلب مفتوح تتابعه؟",
-      "noCallLogs": "لا توجد مكالمات مسجّلة على هذه الوحدة بعد. سجّل مكالمة أو اختر نوع ملاحظة آخر.",
-      "noOpenRequests": "لا توجد طلبات إدارية مفتوحة على هذه الوحدة. استخدم «طلب جديد من إدارة» لفتح طلب.",
+      "noOpenRequests": "لا توجد طلبات إدارية مفتوحة. اختر «إنشاء طلب جديد».",
       "openRequestForm": "فتح نموذج الطلب",
-      "newRequestHint": "يفتح نموذج طلب الإدارة لهذه الوحدة. لن تُحفظ ملاحظة على الخط الزمني حتى تُرسِل الطلب."
+      "departmentRequestTitle": "طلب من إدارة",
+      "departmentLinkExisting": "متابعة طلب قائم",
+      "departmentCreateNew": "إنشاء طلب جديد",
+      "departmentCreateHint": "يفتح نموذج طلب الإدارة لهذه الوحدة (لا تُحفظ ملاحظة حتى تُرسِل الطلب).",
+      "handoverHint": "يشمل متابعة ملحق مدّ الاستلام.",
+      "remindMeOn": "ذكّرني يوم…",
+      "replyToCallTitle": "رد على المكالمة",
+      "replyToCallHint": "تُحسب ملاحظتك رداً من خدمة العملاء على هذه المكالمة.",
+      "replyButton": "رد"
     },
     "timelineFilterAll": "الكل",
     "timelineFilterNotes": "ملاحظات",
@@ -1818,12 +1826,16 @@
     },
     "ticketNoteKind": {
       "CALL_LOG_REPLY": "رد على مكالمة",
-      "OUTBOUND_CALL": "مكالمة صادرة",
+      "OUTBOUND_CALL": "اتصال صادر",
       "GENERAL_FOLLOW_UP": "متابعة عامة",
-      "HANDOVER_FOLLOW_UP": "متابعة استلام / تسليم",
-      "PAYMENT_REMINDER": "تذكير بالسداد",
-      "CHASE_DEPARTMENT_REQUEST": "متابعة طلب مع إدارة",
-      "NEW_DEPARTMENT_REQUEST": "طلب جديد من إدارة"
+      "HANDOVER_FOLLOW_UP": "متابعة استلام",
+      "PAYMENTS": "سداد وأقساط",
+      "DEPARTMENT_REQUEST": "طلب من إدارة"
+    },
+    "outboundCallOutcome": {
+      "ANSWERED": "تم الرد",
+      "NO_ANSWER": "لم يرد",
+      "UNREACHABLE": "تعذر التواصل"
     },
     "role": {
       "CS_AGENT": "موظف خدمة العملاء",

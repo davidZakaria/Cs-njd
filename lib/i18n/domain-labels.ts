@@ -25,6 +25,8 @@ export async function getDomainLabels(locale: string) {
     ticketStatus: (value: string) => enumLabel(tEnums, "ticketStatus", value),
     ticketCategory: (value: string) => enumLabel(tEnums, "ticketCategory", value),
     ticketNoteKind: (value: string) => enumLabel(tEnums, "ticketNoteKind", value),
+    outboundCallOutcome: (value: string) =>
+      enumLabel(tEnums, "outboundCallOutcome", value),
     unitRequestType: (value: string) =>
       enumLabel(tEnums, "unitRequestType", value),
     role: (value: string) => enumLabel(tEnums, "role", value),

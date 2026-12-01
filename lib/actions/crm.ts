@@ -76,6 +76,7 @@ import {
   type PendingParty,
   type Role,
   type TicketCategory,
+  type OutboundCallOutcome,
   type TicketNoteKind,
   UnitRequestStatus,
 } from "@prisma/client";
@@ -83,10 +84,14 @@ import {
   categoryForCsNoteKind,
   isCallLogTicketRow,
   isCsNoteKind,
+  isOutboundCallOutcome,
   prepareCsNoteBody,
 } from "@/lib/tickets/cs-note-kind";
 import { resolvedAtForStatusChange } from "@/lib/tickets/resolved-at";
-import { parseFollowUpCalendarDay } from "@/lib/tickets/follow-up-date";
+import {
+  isFollowUpDateInPast,
+  parseFollowUpCalendarDay,
+} from "@/lib/tickets/follow-up-date";
 
 async function assertSingleEngineerAccount(
   excludeUserId?: string
@@ -503,9 +508,14 @@ export async function createCsUnitNote(formData: FormData): Promise<ActionResult
   const linkedUnitRequestId = String(
     formData.get("linkedUnitRequestId") ?? ""
   ).trim();
-  const nextFollowUpDate = parseFollowUpDate(
-    formData.get("nextFollowUpDate")
-  );
+  const nextFollowUpDateRaw = formData.get("nextFollowUpDate");
+  if (isFollowUpDateInPast(nextFollowUpDateRaw)) {
+    return actionFail("Follow-up date cannot be in the past");
+  }
+  const nextFollowUpDate = parseFollowUpDate(nextFollowUpDateRaw);
+  const outboundOutcomeRaw = String(
+    formData.get("outboundCallOutcome") ?? ""
+  ).trim();
 
   if (!unitId) return actionFail("Unit not found");
   if (!isCsNoteKind(noteKindRaw)) {
@@ -544,7 +554,15 @@ export async function createCsUnitNote(formData: FormData): Promise<ActionResult
   }
 
   let resolvedUnitRequestId: string | null = null;
-  if (noteKind === "CHASE_DEPARTMENT_REQUEST") {
+  let outboundCallOutcome: OutboundCallOutcome | null = null;
+  if (noteKind === "OUTBOUND_CALL") {
+    if (!isOutboundCallOutcome(outboundOutcomeRaw)) {
+      return actionFail("Select call outcome");
+    }
+    outboundCallOutcome = outboundOutcomeRaw;
+  }
+
+  if (noteKind === "DEPARTMENT_REQUEST") {
     if (!linkedUnitRequestId) {
       return actionFail("Select the department request you are following up on");
     }
@@ -573,6 +591,8 @@ export async function createCsUnitNote(formData: FormData): Promise<ActionResult
         status,
         category,
         noteKind,
+        outboundCallOutcome:
+          noteKind === "OUTBOUND_CALL" ? outboundCallOutcome : null,
         relatedCallTicketId:
           noteKind === "CALL_LOG_REPLY" ? relatedCallTicketId : null,
         linkedUnitRequestId: resolvedUnitRequestId,
