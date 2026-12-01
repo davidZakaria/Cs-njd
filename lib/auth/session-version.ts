@@ -44,6 +44,35 @@ export async function applySessionVersionToToken(token: JWT): Promise<JWT> {
     twoFactorVerified = await isTwoFactorVerifiedForUser(String(token.id));
   }
 
+  let twoFactorPendingSince: number | undefined = token.twoFactorPendingSince as
+    | number
+    | undefined;
+
+  const pendingEnrollment =
+    isTwoFactorRequired(dbUser.role) &&
+    !dbUser.requiresPasswordChange &&
+    needs2FASetup;
+  const pendingVerify =
+    isTwoFactorRequired(dbUser.role) &&
+    !dbUser.requiresPasswordChange &&
+    !needs2FASetup &&
+    !twoFactorVerified;
+
+  if (pendingEnrollment || pendingVerify) {
+    if (twoFactorPendingSince == null) {
+      const lastPasswordOk = await prisma.loginHistory.findFirst({
+        where: { userId: String(token.id), status: "PASSWORD_OK" },
+        orderBy: { timestamp: "desc" },
+        select: { timestamp: true },
+      });
+      twoFactorPendingSince = lastPasswordOk
+        ? Math.floor(lastPasswordOk.timestamp.getTime() / 1000)
+        : Math.floor(Date.now() / 1000);
+    }
+  } else {
+    twoFactorPendingSince = undefined;
+  }
+
   const synced = {
     sessionVersion: dbUser.sessionVersion,
     role: dbUser.role,
@@ -51,6 +80,7 @@ export async function applySessionVersionToToken(token: JWT): Promise<JWT> {
     requiresPasswordChange: dbUser.requiresPasswordChange,
     needs2FASetup: engineerFlags?.needs2FASetup ?? needs2FASetup,
     twoFactorVerified,
+    twoFactorPendingSince,
     error: undefined as string | undefined,
   };
 

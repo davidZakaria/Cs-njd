@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Verify 2FA — AR preview</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        font-family: ui-sans-serif, system-ui, Tahoma, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      .card {
+        width: 100%;
+        max-width: 28rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+        padding: 1.5rem;
+      }
+      h1 { margin: 0 0 1rem; font-size: 1.25rem; }
+      p { margin: 0; font-size: 0.875rem; color: #64748b; line-height: 1.6; }
+      .hint { margin-top: 0.5rem; }
+      .tips {
+        margin-top: 1rem;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        background: rgba(245, 158, 11, 0.05);
+        border-radius: 0.5rem;
+        padding: 0.75rem;
+      }
+      label { display: block; margin-top: 1rem; font-size: 0.875rem; font-weight: 500; }
+      input {
+        margin-top: 0.5rem;
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        font-size: 1rem;
+      }
+      .btn-primary, .btn-outline, .btn-link {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border-radius: 0.5rem;
+        padding: 0.625rem 1rem;
+        font-size: 0.875rem;
+        margin-top: 1rem;
+      }
+      .btn-primary {
+        background: #0f172a;
+        color: #fff;
+        border: none;
+      }
+      .btn-outline {
+        background: #fff;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+      }
+      .section { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0; }
+      .btn-link {
+        background: none;
+        border: none;
+        color: #64748b;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e2e8f0;
+      }
+      .section-title { font-size: 0.875rem; font-weight: 600; color: #0f172a; }
+      ul { margin: 0.5rem 0 0; padding-inline-start: 1.25rem; color: #64748b; font-size: 0.875rem; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>التحقق من رمز المصادقة</h1>
+      <p class="hint">افتح تطبيق المصادقة (Google Authenticator أو Authy) وأدخل الرمز المكون من 6 أرقام.</p>
+      <div class="tips">
+        <p class="section-title">الرمز لا يعمل؟</p>
+        <ul>
+          <li>يتغيّر الرمز كل 30 ثانية — انتظر رمزًا جديدًا ثم حاول مرة أخرى.</li>
+        </ul>
+      </div>
+      <label for="token">أدخل الرمز المكون من 6 أرقام</label>
+      <input id="token" placeholder="000000" maxlength="6" dir="ltr" />
+      <button type="button" class="btn-primary">متابعة</button>
+      <div class="section">
+        <p class="section-title">فقدت الوصول إلى تطبيق المصادقة؟</p>
+        <p>اطلب إعادة الضبط من المسؤول الأعلى. بعد الموافقة ستُحدَّث هذه الصفحة تلقائيًا لعرض رمز QR جديد.</p>
+        <button type="button" class="btn-outline">طلب موافقة المسؤول الأعلى</button>
+      </div>
+      <button type="button" class="btn-link">↩ العودة لتسجيل الدخول / استخدام حساب آخر</button>
+    </div>
+  </body>
+</html>

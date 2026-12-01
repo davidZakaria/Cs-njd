@@ -60,6 +60,23 @@ describe("JWT Session Callbacks", () => {
       expect(result.id).toBe("user-1");
     });
 
+    it("sets twoFactorPendingSince when password step finished but 2FA is not verified", () => {
+      const token = {} as JWT;
+      const user = {
+        id: "user-1",
+        role: "CS_AGENT" as Role,
+        is2FAEnabled: true,
+        needs2FASetup: false,
+        twoFactorVerified: false,
+        requiresPasswordChange: false,
+        sessionVersion: 1,
+      };
+
+      const result = applyJwtUserFields(token, user);
+
+      expect(typeof result.twoFactorPendingSince).toBe("number");
+    });
+
     it("clears any previous error", () => {
       const token = {
         error: "some-error",

@@ -7,12 +7,19 @@ import {
   getHomeRoute,
   isAuthRoute,
   isLoginRoute,
+  isLogoutRoute,
   isMaintenanceRoute,
   isPasswordChangeRoute,
   isPublicRoute,
   isTwoFactorFlowRoute,
 } from "@/lib/rbac";
 import { getAuthGateRedirect } from "@/lib/auth/auth-gate";
+import {
+  isInPendingTwoFactorState,
+  isTwoFactorPendingExpired,
+  loginAllowsIncompleteSession,
+  PENDING_TWO_FACTOR_EXPIRED_REASON,
+} from "@/lib/auth/pending-two-factor";
 import {
   maintenanceCookieOptions,
   parseMaintenanceCookie,
@@ -51,12 +58,15 @@ export default middlewareAuth(async (req) => {
   const pathWithoutLocale = "/" + segments.slice(hasLocalePrefix ? 1 : 0).join("/");
   const normalizedPath = pathWithoutLocale === "/" ? "/" : pathWithoutLocale.replace(/\/$/, "") || "/";
 
-  if (isLoginRoute(normalizedPath)) {
-    const wantsReauth =
-      req.nextUrl.searchParams.get("reason") === "session_expired" ||
-      req.nextUrl.searchParams.get("signout") === "1";
+  if (isLogoutRoute(normalizedPath)) {
+    return intlMiddleware(req);
+  }
 
-    if (wantsReauth || req.auth?.error === "SessionRevoked") {
+  if (isLoginRoute(normalizedPath)) {
+    if (
+      loginAllowsIncompleteSession(req.nextUrl.searchParams) ||
+      req.auth?.error === "SessionRevoked"
+    ) {
       return intlMiddleware(req);
     }
 
@@ -82,6 +92,18 @@ export default middlewareAuth(async (req) => {
   }
 
   const user = req.auth.user;
+
+  if (
+    isInPendingTwoFactorState(user) &&
+    isTwoFactorPendingExpired(user.twoFactorPendingSince)
+  ) {
+    return NextResponse.redirect(
+      new URL(
+        `/${locale}/logout?reason=${PENDING_TWO_FACTOR_EXPIRED_REASON}`,
+        req.url
+      )
+    );
+  }
 
   if (user.requiresPasswordChange) {
     if (!isPasswordChangeRoute(normalizedPath)) {

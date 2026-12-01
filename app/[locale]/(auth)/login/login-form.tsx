@@ -16,6 +16,10 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { JCommunitiesLogo } from "@/components/brand/j-communities-logo";
 import { ACCOUNT_DISABLED_ERROR } from "@/lib/auth/error-codes";
+import {
+  loginAllowsIncompleteSession,
+  PENDING_TWO_FACTOR_EXPIRED_REASON,
+} from "@/lib/auth/pending-two-factor";
 import { AUTH_RATE_LIMIT_ERROR } from "@/lib/security/rate-limit";
 
 async function waitForSession(maxAttempts = 15) {
@@ -41,10 +45,19 @@ export default function LoginForm() {
 
   useEffect(() => {
     const reason = searchParams.get("reason");
-    if (reason === "session_expired" && !sessionExpiredHandled.current) {
+    const shouldReauth =
+      searchParams.get("signout") === "1" ||
+      reason === "session_expired" ||
+      reason === PENDING_TWO_FACTOR_EXPIRED_REASON;
+
+    if (shouldReauth && !sessionExpiredHandled.current) {
       sessionExpiredHandled.current = true;
       void signOut({ redirect: false }).then(() => {
-        setInfo(t("loginSessionExpired"));
+        if (reason === PENDING_TWO_FACTOR_EXPIRED_REASON) {
+          setInfo(t("loginTwoFactorPendingExpired"));
+        } else if (reason === "session_expired") {
+          setInfo(t("loginSessionExpired"));
+        }
       });
     }
   }, [searchParams, t]);
@@ -54,8 +67,7 @@ export default function LoginForm() {
       return;
     }
 
-    const reason = searchParams.get("reason");
-    if (reason === "session_expired") {
+    if (loginAllowsIncompleteSession(searchParams)) {
       return;
     }
 
