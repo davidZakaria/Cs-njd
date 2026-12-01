@@ -9,7 +9,7 @@ import { roleShowsCallLogReplyStatus } from "@/lib/notifications/call-log-reply-
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export type CallLogInboxFilter = "all" | "awaiting_cs_reply" | "no_agent";
+export type CallLogInboxFilter = "all" | "awaiting_cs_reply";
 
 function matchesFilter(
   item: ActivityNotificationItem,
@@ -17,12 +17,6 @@ function matchesFilter(
 ): boolean {
   if (filter === "all") return true;
   if (!item.callLogReply) return filter === "awaiting_cs_reply";
-  if (filter === "no_agent") {
-    return (
-      item.callLogReply.kind === "awaiting_cs_reply" &&
-      !item.callLogReply.agentName
-    );
-  }
   if (filter === "awaiting_cs_reply") {
     return item.callLogReply.kind === "awaiting_cs_reply";
   }
@@ -47,17 +41,10 @@ export function CallLogInboxList({
 
   const counts = useMemo(() => {
     let awaiting = 0;
-    let noAgent = 0;
     for (const item of items) {
       if (item.callLogReply?.kind === "awaiting_cs_reply") awaiting += 1;
-      if (
-        item.callLogReply?.kind === "awaiting_cs_reply" &&
-        !item.callLogReply.agentName
-      ) {
-        noAgent += 1;
-      }
     }
-    return { all: items.length, awaiting_cs_reply: awaiting, no_agent: noAgent };
+    return { all: items.length, awaiting_cs_reply: awaiting };
   }, [items]);
 
   const filtered = useMemo(
@@ -68,7 +55,6 @@ export function CallLogInboxList({
   const chips: Array<{ key: CallLogInboxFilter; count: number }> = [
     { key: "all", count: counts.all },
     { key: "awaiting_cs_reply", count: counts.awaiting_cs_reply },
-    { key: "no_agent", count: counts.no_agent },
   ];
 
   return (

@@ -313,13 +313,11 @@
     "loggedBy": "Logged by {name}",
     "callLogReply": {
       "awaitingReply": "Awaiting CS reply",
-      "repliedBadge": "CS replied · {agent} · {time}",
-      "noCsAgent": "No CS agent assigned"
+      "repliedBadge": "CS replied · {agent} · {time}"
     },
     "callLogFilters": {
       "all": "All",
       "awaiting_cs_reply": "Awaiting CS reply",
-      "no_agent": "No agent",
       "emptyFilter": "No call logs match this filter."
     },
     "emptyRequestsAndFiles": "No request or scanned-copy alerts yet.",

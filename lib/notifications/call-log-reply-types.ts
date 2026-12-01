@@ -1,6 +1,6 @@
 import type { Role } from "@prisma/client";
 
-export type CallLogReplyKind = "awaiting_cs_reply" | "cs_replied" | "no_agent";
+export type CallLogReplyKind = "awaiting_cs_reply" | "cs_replied";
 
 export type CallLogReplyInfo = {
   kind: CallLogReplyKind;
