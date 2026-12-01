@@ -525,7 +525,10 @@
       "RATE_LIMITED": "Too many login attempts. Please try again later.",
       "USER_NOT_FOUND": "Account not found. Sign in again or contact your administrator.",
       "QR_GENERATION_FAILED": "Could not generate the QR code. Tap Start over to retry.",
-      "SETUP_SECRET_CHANGED": "Your authenticator secret changed. Scan the new QR code."
+      "SETUP_SECRET_CHANGED": "Your authenticator secret changed. Scan the new QR code.",
+      "SETUP_NOT_ALLOWED": "Two-factor authentication is already set up on this account. You will be redirected to sign in with your authenticator.",
+      "APPROVAL_REQUIRED": "Your current authenticator is still active. After your Super Admin approves the reset, return here to scan a new QR code.",
+      "SETUP_ALREADY_ENABLED": "This account already has two-factor authentication enabled. You will be redirected to continue."
     },
     "lostAuthenticatorTitle": "Lost access to your authenticator?",
     "lostAuthenticatorDescription": "Request a reset from your Super Admin. After they approve, this page will refresh automatically with a new QR code to scan.",
@@ -540,6 +543,8 @@
     "loadingQr": "Loading QR code…",
     "qrAlt": "Two-factor authentication QR code",
     "qrLoadFailed": "Could not load the QR code.",
+    "setupRateLimited": "Too many attempts. Wait a minute and try again.",
+    "setupUnexpectedError": "Something went wrong during setup. Please try again.",
     "setupExpired": "Setup expired. Tap Start over and scan the new QR code.",
     "retryQr": "Retry QR code",
     "startOver": "Start over",

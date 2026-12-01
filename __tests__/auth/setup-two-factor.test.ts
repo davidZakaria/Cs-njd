@@ -65,4 +65,22 @@ describe("confirmSetupTwoFactor", () => {
     }
     expect(mockVerifyTotp).not.toHaveBeenCalled();
   });
+
+  it("returns SETUP_ALREADY_ENABLED when enrollment completed before confirm", async () => {
+    mockPrismaUser.findUnique.mockResolvedValue({
+      email: "user@test.com",
+      twoFactorSecret: "BOUNDSECRET",
+      is2FAEnabled: true,
+    });
+
+    const { confirmSetupTwoFactor } = await import("@/lib/auth/setup-two-factor");
+    const result = await confirmSetupTwoFactor("BOUNDSECRET", "123456");
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error).toBe("SETUP_ALREADY_ENABLED");
+    }
+    expect(mockVerifyTotp).not.toHaveBeenCalled();
+  });
+
 });
