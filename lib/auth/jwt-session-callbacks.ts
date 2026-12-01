@@ -2,6 +2,7 @@ import type { Role } from "@prisma/client";
 import type { Session } from "next-auth";
 import type { JWT } from "@auth/core/jwt";
 
+import { computeTwoFactorPendingSince } from "@/lib/auth/pending-two-factor";
 import { SESSION_REVOKED_ERROR } from "@/lib/auth/session-constants";
 
 type JwtUser = {
@@ -15,6 +16,8 @@ type JwtUser = {
 };
 
 export function applyJwtUserFields(token: JWT, user: JwtUser): JWT {
+  const twoFactorPendingSince = computeTwoFactorPendingSince(user);
+
   return {
     ...token,
     id: user.id!,
@@ -24,6 +27,7 @@ export function applyJwtUserFields(token: JWT, user: JwtUser): JWT {
     twoFactorVerified: user.twoFactorVerified,
     requiresPasswordChange: user.requiresPasswordChange,
     sessionVersion: user.sessionVersion,
+    twoFactorPendingSince,
     error: undefined,
   };
 }
@@ -67,5 +71,8 @@ export function buildSessionFromToken(
   session.user.requiresPasswordChange =
     token.requiresPasswordChange as boolean;
   session.user.sessionVersion = token.sessionVersion as number;
+  session.user.twoFactorPendingSince = token.twoFactorPendingSince as
+    | number
+    | undefined;
   return session;
 }

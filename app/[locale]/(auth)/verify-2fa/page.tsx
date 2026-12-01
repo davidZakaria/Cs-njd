@@ -203,6 +203,10 @@ export default function Verify2FAPage() {
   const resetPending = resetStatus === "pending";
   const resetRejected = resetStatus === "rejected";
 
+  function goToLogoutForAnotherAccount() {
+    window.location.assign(`/${resolveLocale(locale)}/logout?signout=1`);
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-md">
@@ -279,7 +283,7 @@ export default function Verify2FAPage() {
               </>
             ) : (
               <>
-            <p className="text-sm font-medium">{t("lostAuthenticatorTitle")}</p>
+                <p className="text-sm font-medium">{t("lostAuthenticatorTitle")}</p>
             <p className="text-sm text-muted-foreground">
               {t("lostAuthenticatorDescription")}
             </p>
@@ -323,6 +327,15 @@ export default function Verify2FAPage() {
             ) : null}
               </>
             )}
+
+            <button
+              type="button"
+              className="w-full pt-1 text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:pointer-events-none disabled:opacity-50"
+              disabled={busy}
+              onClick={goToLogoutForAnotherAccount}
+            >
+              {t("backToLoginUseAnotherAccount")}
+            </button>
           </div>
         </CardContent>
       </Card>

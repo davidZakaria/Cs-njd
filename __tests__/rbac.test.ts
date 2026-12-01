@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   isPublicRoute,
   isLoginRoute,
+  isLogoutRoute,
   isPasswordChangeRoute,
   isTwoFactorFlowRoute,
   isAuthRoute,
@@ -81,9 +82,19 @@ describe("RBAC Route Helpers", () => {
     });
   });
 
+  describe("isLogoutRoute", () => {
+    it("identifies logout route", () => {
+      expect(isLogoutRoute("/logout")).toBe(true);
+    });
+  });
+
   describe("isAuthRoute", () => {
     it("includes login routes", () => {
       expect(isAuthRoute("/login")).toBe(true);
+    });
+
+    it("includes logout route", () => {
+      expect(isAuthRoute("/logout")).toBe(true);
     });
 
     it("includes 2FA routes", () => {

@@ -12,6 +12,10 @@ export function isLoginRoute(path: string): boolean {
   return path.startsWith("/login");
 }
 
+export function isLogoutRoute(path: string): boolean {
+  return path === "/logout" || path.startsWith("/logout/");
+}
+
 export function isTwoFactorFlowRoute(path: string): boolean {
   return (
     path.startsWith("/setup-2fa") ||
@@ -21,7 +25,7 @@ export function isTwoFactorFlowRoute(path: string): boolean {
 }
 
 export function isAuthRoute(path: string): boolean {
-  return isLoginRoute(path) || isTwoFactorFlowRoute(path);
+  return isLoginRoute(path) || isLogoutRoute(path) || isTwoFactorFlowRoute(path);
 }
 
 export function isMaintenanceRoute(path: string): boolean {
