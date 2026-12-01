@@ -155,7 +155,11 @@ export async function confirmSetupTwoFactor(
     return actionFail("SETUP_SECRET_CHANGED");
   }
 
-  if (!dbSecret || user.is2FAEnabled) {
+  if (user.is2FAEnabled) {
+    return actionFail("SETUP_ALREADY_ENABLED");
+  }
+
+  if (!dbSecret) {
     return actionFail("SETUP_EXPIRED");
   }
 

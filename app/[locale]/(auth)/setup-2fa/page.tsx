@@ -11,6 +11,12 @@ import {
 } from "@/lib/auth-redirect";
 import type { ActionResult } from "@/lib/actions/result";
 import {
+  isKnownSetupErrorCode,
+  postAuthPathAfterBlockedSetup,
+  SETUP_QR_RESET_ERRORS,
+  shouldRedirectWhenSetupBlocked,
+} from "@/lib/auth/setup-2fa-client";
+import {
   postAuthJson,
   readJsonResponse,
   PostAuthRequestError,
@@ -21,18 +27,6 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type SetupData = ActionResult & { secret?: string; qrDataUrl?: string };
-
-const QR_RESET_SETUP_ERRORS = new Set(["SETUP_SECRET_CHANGED", "SETUP_EXPIRED"]);
-
-const SETUP_ERROR_CODES = [
-  "SESSION_EXPIRED",
-  "USER_NOT_FOUND",
-  "QR_GENERATION_FAILED",
-  "SETUP_EXPIRED",
-  "SETUP_SECRET_CHANGED",
-  "INVALID_CODE",
-  "Unauthorized",
-] as const;
 
 async function fetchSetupData(resetFirst = false): Promise<SetupData> {
   if (resetFirst) {
@@ -100,6 +94,7 @@ export default function Setup2FAPage() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [infoMessage, setInfoMessage] = useState("");
   const initialLoadDone = useRef(false);
+  const submitInFlight = useRef(false);
 
   const resolveSetupError = useCallback(
     (code: string | undefined) => {
@@ -110,15 +105,31 @@ export default function Setup2FAPage() {
       }
       if (code === "QR_GENERATION_FAILED") return t("qrLoadFailed");
       if (code === "INVALID_CODE") return t("verifyErrors.INVALID_CODE");
-      if (
-        SETUP_ERROR_CODES.includes(code as (typeof SETUP_ERROR_CODES)[number])
-      ) {
+      if (isKnownSetupErrorCode(code)) {
         return t(`verifyErrors.${code}` as "verifyErrors.SESSION_EXPIRED");
       }
       return code;
     },
     [t]
   );
+
+  const redirectAfterSetupBlocked = useCallback(async () => {
+    await update();
+    const session = await getSession();
+    if (!session?.user?.role) {
+      setNeedsSignIn(true);
+      setError(t("loginRequiredForSetup"));
+      return;
+    }
+
+    window.location.assign(
+      postAuthPathAfterBlockedSetup(locale, {
+        role: session.user.role,
+        requiresPasswordChange: session.user.requiresPasswordChange ?? false,
+        twoFactorVerified: session.user.twoFactorVerified ?? false,
+      })
+    );
+  }, [locale, t, update]);
 
   const loadSetup = useCallback(
     async (forceReset = false) => {
@@ -130,6 +141,10 @@ export default function Setup2FAPage() {
       try {
         const result = await fetchSetupData(forceReset);
         if (!result.success) {
+          if (shouldRedirectWhenSetupBlocked(result.error)) {
+            await redirectAfterSetupBlocked();
+            return;
+          }
           if (result.error === "SESSION_EXPIRED") {
             setNeedsSignIn(true);
             setError(t("loginRequiredForSetup"));
@@ -158,7 +173,7 @@ export default function Setup2FAPage() {
         setLoading(false);
       }
     },
-    [resolveSetupError, t]
+    [redirectAfterSetupBlocked, resolveSetupError, t]
   );
 
   useEffect(() => {
@@ -176,11 +191,15 @@ export default function Setup2FAPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitInFlight.current || submitting) {
+      return;
+    }
     if (!secret) {
       setError(t("setupNotReady"));
       return;
     }
 
+    submitInFlight.current = true;
     setSubmitting(true);
     setError("");
 
@@ -191,7 +210,11 @@ export default function Setup2FAPage() {
       );
 
       if (!result.success) {
-        if (result.error && QR_RESET_SETUP_ERRORS.has(result.error)) {
+        if (shouldRedirectWhenSetupBlocked(result.error)) {
+          await redirectAfterSetupBlocked();
+          return;
+        }
+        if (result.error && SETUP_QR_RESET_ERRORS.has(result.error)) {
           await loadSetup(false);
           setInfoMessage(t("qrWasResetScanAgain"));
           return;
@@ -225,11 +248,13 @@ export default function Setup2FAPage() {
             : t("verifyUnexpectedError");
       setError(message);
     } finally {
+      submitInFlight.current = false;
       setSubmitting(false);
     }
   }
 
   const busy = loading || submitting;
+  const showStartOver = !loading && !secret && !needsSignIn;
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
@@ -279,19 +304,22 @@ export default function Setup2FAPage() {
                 <AlertCircle className="mt-0.5 size-4 shrink-0" />
                 <p>{error || t("qrLoadFailed")}</p>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
+            </div>
+          )}
+
+          {showStartOver ? (
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
                 initialLoadDone.current = false;
                 void loadSetup(true);
               }}
-              >
-                {t("startOver")}
-              </Button>
-            </div>
-          )}
+            >
+              {t("startOver")}
+            </Button>
+          ) : null}
 
           {secret ? (
             <div className="space-y-3 rounded-md border bg-muted/40 p-3 text-sm">
@@ -333,20 +361,6 @@ export default function Setup2FAPage() {
               }}
             >
               {t("returnToSignIn")}
-            </Button>
-          ) : null}
-
-          {!loading && !secret && !needsSignIn ? (
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full"
-              onClick={() => {
-                initialLoadDone.current = false;
-                void loadSetup(true);
-              }}
-            >
-              {t("startOver")}
             </Button>
           ) : null}
 
