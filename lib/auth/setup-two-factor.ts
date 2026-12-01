@@ -97,6 +97,19 @@ export async function getSetupTwoFactorData(): Promise<
     session.user.id
   );
   if (!enrollmentAllowed) {
+    const enrollmentBlocked = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { is2FAEnabled: true },
+    });
+    if (enrollmentBlocked?.is2FAEnabled) {
+      const pendingReset = await prisma.twoFactorResetRequest.findFirst({
+        where: { userId: session.user.id, status: "PENDING" },
+        select: { id: true },
+      });
+      if (pendingReset) {
+        return actionFail("APPROVAL_REQUIRED");
+      }
+    }
     return actionFail("SETUP_NOT_ALLOWED");
   }
 

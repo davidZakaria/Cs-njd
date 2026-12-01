@@ -8,10 +8,9 @@ export const SETUP_QR_RESET_ERRORS = new Set([
   "SETUP_EXPIRED",
 ]);
 
-/** Setup is not available because 2FA is already active (or awaiting reset approval). */
+/** Setup is blocked because enrollment already finished; route away from the QR step. */
 export const SETUP_ALREADY_ENROLLED_ERRORS = new Set([
   "SETUP_NOT_ALLOWED",
-  "APPROVAL_REQUIRED",
   "SETUP_ALREADY_ENABLED",
 ]);
 

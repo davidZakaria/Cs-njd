@@ -1,12 +1,19 @@
 /**
- * Screenshots for setup-2fa display bug fixes (fake seed users only).
+ * Real setup-2FA fix walkthrough (fake seed users, local DB only).
+ *
+ *   npx tsx scripts/seed-2fa-reset-walkthrough.ts
+ *   npm run dev
+ *   npx tsx scripts/capture-setup-2fa-fix-walkthrough.ts
  */
 import "dotenv/config";
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { PrismaClient } from "@prisma/client";
 import { chromium, type Page } from "playwright";
+
+import { assertLocalWalkthroughDatabase } from "./lib/assert-local-walkthrough-db";
 
 const BASE = process.env.WALKTHROUGH_BASE_URL ?? "http://localhost:3000";
 const OUT_DIR =
@@ -15,7 +22,14 @@ const OUT_DIR =
 
 const WALKTHROUGH_PASSWORD = "Walkthrough123!";
 const ENABLED_AGENT = "2fa-stale-agent@test.local";
-const PENDING_SETUP_AGENT = "2fa-approved-setup@test.local";
+const SETUP_SLOT_EMAILS = {
+  "approval-en": "2fa-walk-approval-en@test.local",
+  "approval-ar": "2fa-walk-approval-ar@test.local",
+  "confirm-en": "2fa-walk-confirm-en@test.local",
+  "confirm-ar": "2fa-walk-confirm-ar@test.local",
+  "startover-en": "2fa-walk-startover-en@test.local",
+  "startover-ar": "2fa-walk-startover-ar@test.local",
+} as const;
 
 async function loginUser(
   page: Page,
@@ -32,136 +46,250 @@ async function loginUser(
   });
 }
 
-async function captureTranslatedSetupError(page: Page, locale: "en" | "ar") {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-  await page.route("**/api/auth/setup-2fa", async (route) => {
-    if (route.request().method() !== "GET") {
-      await route.continue();
-      return;
-    }
-    await route.fulfill({
-      status: 500,
-      contentType: "application/json",
-      body: JSON.stringify({ success: false, error: "QR_GENERATION_FAILED" }),
-    });
+async function ensureSetupSlotUser(prisma: PrismaClient, email: string) {
+  const bcrypt = await import("bcryptjs");
+  const passwordHash = bcrypt.hashSync(WALKTHROUGH_PASSWORD, 10);
+  await prisma.user.upsert({
+    where: { email },
+    create: {
+      email,
+      name: "2FA Walkthrough",
+      password: passwordHash,
+      role: "CS_AGENT",
+      isActive: true,
+      requiresPasswordChange: false,
+      is2FAEnabled: false,
+      twoFactorSecret: "WALKTHROUGH_PENDING_SECRET",
+    },
+    update: {
+      password: passwordHash,
+      isActive: true,
+      is2FAEnabled: false,
+      twoFactorSecret: "WALKTHROUGH_PENDING_SECRET",
+    },
   });
+  await prisma.twoFactorResetRequest.deleteMany({
+    where: { user: { email } },
+  });
+}
 
-  await loginUser(page, locale, PENDING_SETUP_AGENT);
+async function loginToSetup(
+  page: Page,
+  locale: "en" | "ar",
+  email: string
+) {
+  await loginUser(page, locale, email);
   if (!page.url().includes("setup-2fa")) {
     await page.goto(`${BASE}/${locale}/setup-2fa`);
+    await page.waitForURL(/setup-2fa/, { timeout: 30_000 });
   }
-
-  await page
-    .getByRole("alert")
-    .filter({ hasText: locale === "ar" ? /تعذّر/ : /Could not load/i })
-    .waitFor({ state: "visible", timeout: 30_000 });
-
-  const startOver = page.getByRole("button", {
-    name: locale === "ar" ? "البدء من جديد" : "Start over",
+  await page.getByRole("img", { name: /QR|رمز QR/i }).waitFor({
+    state: "visible",
+    timeout: 60_000,
   });
-  await startOver.waitFor({ state: "visible" });
-  const startOverCount = await page
-    .getByRole("button", {
-      name: locale === "ar" ? "البدء من جديد" : "Start over",
-    })
-    .count();
+}
+
+async function markSetupUserEnrolled(prisma: PrismaClient, email: string) {
+  const user = await prisma.user.update({
+    where: { email },
+    data: { is2FAEnabled: true },
+    select: { id: true },
+  });
+  return user.id;
+}
+
+async function captureApprovalRequired(
+  page: Page,
+  locale: "en" | "ar",
+  prisma: PrismaClient,
+  email: string
+) {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await ensureSetupSlotUser(prisma, email);
+  await loginToSetup(page, locale, email);
+  const userId = await markSetupUserEnrolled(prisma, email);
+  await prisma.twoFactorResetRequest.deleteMany({ where: { userId } });
+  await prisma.twoFactorResetRequest.create({
+    data: { userId, status: "PENDING", requestedAt: new Date() },
+  });
+  await page.reload({ waitUntil: "networkidle" });
+
+  const expected =
+    locale === "ar"
+      ? /تطبيق المصادقة الحالي ما زال فعّالًا/
+      : /Your current authenticator is still active/i;
+  await page.getByRole("alert").filter({ hasText: expected }).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+
+  const startOverLabel = locale === "ar" ? "البدء من جديد" : "Start over";
+  const startOverCount = await page.getByRole("button", { name: startOverLabel }).count();
   if (startOverCount !== 1) {
     throw new Error(`Expected 1 start-over button, found ${startOverCount}`);
   }
 
   await page.screenshot({
-    path: path.join(OUT_DIR, `setup-2fa-translated-error-${locale}.png`),
+    path: path.join(OUT_DIR, `setup-2fa-approval-required-${locale}.png`),
     fullPage: true,
   });
 }
 
-async function captureSingleStartOver(page: Page, locale: "en" | "ar") {
+async function captureConfirmAlreadyEnabled(
+  page: Page,
+  locale: "en" | "ar",
+  prisma: PrismaClient,
+  email: string
+) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  await page.route("**/api/auth/setup-2fa", async (route) => {
-    if (route.request().method() !== "GET") {
-      await route.continue();
-      return;
-    }
-    await route.fulfill({
-      status: 500,
-      contentType: "application/json",
-      body: JSON.stringify({ success: false, error: "USER_NOT_FOUND" }),
-    });
+  await ensureSetupSlotUser(prisma, email);
+  await loginToSetup(page, locale, email);
+
+  const secret = await page.locator(".font-mono").first().textContent();
+  if (!secret?.trim()) {
+    throw new Error("Expected pending setup secret on page");
+  }
+
+  await markSetupUserEnrolled(prisma, email);
+
+  await page.locator("#token").fill("123456");
+  const continueLabel = locale === "ar" ? /متابعة/ : /continue/i;
+  await Promise.all([
+    page.waitForURL(/verify-2fa|dashboard/, { timeout: 60_000 }),
+    page.getByRole("button", { name: continueLabel }).click(),
+  ]);
+
+  if (await page.getByText(/QR was reset|تم إعادة ضبط رمز QR/i).isVisible().catch(() => false)) {
+    throw new Error("Unexpected QR reset message after confirm when 2FA already enabled");
+  }
+
+  const backLink =
+    locale === "ar" ? /العودة لتسجيل الدخول/i : /Back to login/i;
+  await page.getByRole("button", { name: backLink }).waitFor({
+    state: "visible",
+    timeout: 15_000,
   });
 
-  await loginUser(page, locale, PENDING_SETUP_AGENT);
-  if (!page.url().includes("setup-2fa")) {
-    await page.goto(`${BASE}/${locale}/setup-2fa`);
-  }
-  const label = locale === "ar" ? "البدء من جديد" : "Start over";
-  await page.getByRole("button", { name: label }).waitFor({ state: "visible" });
-  const buttons = page.getByRole("button", { name: label });
-  const n = await buttons.count();
+  await page.screenshot({
+    path: path.join(OUT_DIR, `setup-2fa-confirm-already-enabled-${locale}.png`),
+    fullPage: true,
+  });
+}
+
+async function captureSingleStartOver(
+  page: Page,
+  locale: "en" | "ar",
+  prisma: PrismaClient,
+  email: string
+) {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await ensureSetupSlotUser(prisma, email);
+  await loginToSetup(page, locale, email);
+  const userId = await markSetupUserEnrolled(prisma, email);
+  await prisma.twoFactorResetRequest.create({
+    data: { userId, status: "PENDING", requestedAt: new Date() },
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  const startOverLabel = locale === "ar" ? "البدء من جديد" : "Start over";
+  await page.getByRole("button", { name: startOverLabel }).waitFor({ state: "visible" });
+  const n = await page
+    .getByRole("button", { name: locale === "ar" ? "البدء من جديد" : "Start over" })
+    .count();
   if (n !== 1) {
     throw new Error(`Expected 1 start-over button, found ${n}`);
   }
-
   await page.screenshot({
     path: path.join(OUT_DIR, `setup-2fa-single-start-over-${locale}.png`),
     fullPage: true,
   });
 }
 
-async function captureAlreadyEnabledRedirect(page: Page, locale: "en" | "ar") {
+async function captureSetupNotAllowedRedirect(page: Page, locale: "en" | "ar") {
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  await page.setViewportSize({ width: 1440, height: 900 });
   await loginUser(page, locale, ENABLED_AGENT);
-  const before = page.url();
-  await page.goto(`${BASE}/${locale}/setup-2fa`, { waitUntil: "load" });
-  await page.waitForURL(/\/(verify-2fa|dashboard|units)/, { timeout: 30_000 });
-  const after = page.url();
-  if (after.includes("setup-2fa")) {
-    throw new Error(`Expected redirect away from setup-2fa, still at ${after}`);
+  await page.goto(`${BASE}/${locale}/setup-2fa`);
+  await page.waitForURL(/verify-2fa|dashboard/, { timeout: 30_000 });
+  if (page.url().includes("setup-2fa")) {
+    throw new Error(`Expected redirect away from setup-2fa, still at ${page.url()}`);
   }
-
+  const backLink =
+    locale === "ar" ? /العودة لتسجيل الدخول/i : /Back to login/i;
+  if (page.url().includes("verify-2fa")) {
+    await page.getByRole("button", { name: backLink }).waitFor({
+      state: "visible",
+      timeout: 15_000,
+    });
+  }
   await page.screenshot({
-    path: path.join(
-      OUT_DIR,
-      `setup-2fa-already-enabled-redirect-${locale}.png`
-    ),
+    path: path.join(OUT_DIR, `setup-2fa-already-enabled-redirect-${locale}.png`),
     fullPage: true,
   });
-
-  console.log(`Already-enabled (${locale}): ${before} -> ${after}`);
 }
 
 async function main() {
-  fs.mkdirSync(OUT_DIR, { recursive: true });
+  assertLocalWalkthroughDatabase();
 
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
-  const page = await context.newPage();
-
+  const prisma = new PrismaClient();
   try {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await captureTranslatedSetupError(page, "en");
-    await context.clearCookies();
-    const pageAr = await context.newPage();
-    await captureTranslatedSetupError(pageAr, "ar");
-    await pageAr.close();
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+    const browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext();
+    context.setDefaultTimeout(60_000);
 
-    await context.clearCookies();
-    await captureSingleStartOver(page, "en");
-    await context.clearCookies();
-    const pageAr2 = await context.newPage();
-    await captureSingleStartOver(pageAr2, "ar");
-    await pageAr2.close();
+    try {
+      for (const locale of ["en", "ar"] as const) {
+        const page = await context.newPage();
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await captureApprovalRequired(
+          page,
+          locale,
+          prisma,
+          SETUP_SLOT_EMAILS[`approval-${locale}`]
+        );
+        await page.close();
+        await context.clearCookies();
+      }
 
-    await context.clearCookies();
-    await captureAlreadyEnabledRedirect(page, "en");
-    await context.clearCookies();
-    const pageAr3 = await context.newPage();
-    await captureAlreadyEnabledRedirect(pageAr3, "ar");
-    await pageAr3.close();
+      for (const locale of ["en", "ar"] as const) {
+        const page = await context.newPage();
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await captureConfirmAlreadyEnabled(
+          page,
+          locale,
+          prisma,
+          SETUP_SLOT_EMAILS[`confirm-${locale}`]
+        );
+        await page.close();
+        await context.clearCookies();
+      }
 
-    console.log("Screenshots written to:", OUT_DIR);
+      for (const locale of ["en", "ar"] as const) {
+        const page = await context.newPage();
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await captureSingleStartOver(
+          page,
+          locale,
+          prisma,
+          SETUP_SLOT_EMAILS[`startover-${locale}`]
+        );
+        await page.close();
+        await context.clearCookies();
+      }
+
+      for (const locale of ["en", "ar"] as const) {
+        const page = await context.newPage();
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await captureSetupNotAllowedRedirect(page, locale);
+        await page.close();
+        await context.clearCookies();
+      }
+
+      console.log("Screenshots written to:", OUT_DIR);
+    } finally {
+      await browser.close();
+    }
   } finally {
-    await browser.close();
+    await prisma.$disconnect();
   }
 }
 

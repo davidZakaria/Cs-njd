@@ -12,7 +12,7 @@ describe("setup-2fa-client", () => {
     expect(isKnownSetupErrorCode("APPROVAL_REQUIRED")).toBe(true);
     expect(isKnownSetupErrorCode("SETUP_ALREADY_ENABLED")).toBe(true);
     expect(shouldRedirectWhenSetupBlocked("SETUP_NOT_ALLOWED")).toBe(true);
-    expect(shouldRedirectWhenSetupBlocked("APPROVAL_REQUIRED")).toBe(true);
+    expect(shouldRedirectWhenSetupBlocked("APPROVAL_REQUIRED")).toBe(false);
     expect(shouldRedirectWhenSetupBlocked("SETUP_ALREADY_ENABLED")).toBe(true);
     expect(shouldRedirectWhenSetupBlocked("SETUP_EXPIRED")).toBe(false);
     expect(shouldRedirectWhenSetupBlocked("QR_GENERATION_FAILED")).toBe(false);
