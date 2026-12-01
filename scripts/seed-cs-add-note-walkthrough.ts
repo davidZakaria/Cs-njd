@@ -129,6 +129,35 @@ async function main() {
 
   void callAwaiting;
 
+  await prisma.ticket.create({
+    data: {
+      unitId: unit.id,
+      notes: `${CALL_LOG_NOTE_MARKER}📞 No answer on installment follow-up`,
+      category: "FEEDBACK_HISTORY",
+      status: "PENDING",
+      pendingParty: "NONE",
+      noteKind: "OUTBOUND_CALL",
+      outboundCallOutcome: "NO_ANSWER",
+      agentId: csAgent.id,
+      createdById: csAgent.id,
+      createdAt: new Date("2026-11-19T14:00:00.000Z"),
+    },
+  });
+
+  await prisma.ticket.create({
+    data: {
+      unitId: unit.id,
+      notes: "Client promised partial payment next week",
+      category: "GENERAL",
+      status: "PENDING",
+      pendingParty: "NONE",
+      noteKind: "PAYMENTS",
+      agentId: csAgent.id,
+      createdById: csAgent.id,
+      createdAt: new Date("2026-11-17T11:00:00.000Z"),
+    },
+  });
+
   await prisma.unitRequest.create({
     data: {
       unitId: unit.id,

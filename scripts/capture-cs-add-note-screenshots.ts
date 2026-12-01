@@ -3,7 +3,7 @@
  */
 import fs from "fs";
 import path from "path";
-import { chromium, type Page } from "playwright";
+import { chromium, type Locator, type Page } from "playwright";
 import { PrismaClient } from "@prisma/client";
 
 import { loginWalkthroughCsAgent } from "./lib/playwright-walkthrough-login";
@@ -15,8 +15,8 @@ const ARTIFACT_ROOT = "/opt/cursor/artifacts/cs-add-note";
 const UNIT_CODE = process.env.WALKTHROUGH_UNIT_CODE ?? "CSADDNOTE-DEMO";
 const REPLY_UNIT_CODE = process.env.WALKTHROUGH_REPLY_UNIT ?? "CALLLOG-AWAITING";
 
-async function resolveUnitId(page: Page, locale: "en" | "ar"): Promise<string> {
-  await page.goto(`${BASE_URL}/${locale}/units`, { waitUntil: "domcontentloaded" });
+async function resolveUnitId(page: Page): Promise<string> {
+  await page.goto(`${BASE_URL}/en/units`, { waitUntil: "domcontentloaded" });
   const link = page.getByRole("link", { name: new RegExp(UNIT_CODE, "i") }).first();
   await link.waitFor({ state: "visible", timeout: 120_000 });
   const href = await link.getAttribute("href");
@@ -26,46 +26,76 @@ async function resolveUnitId(page: Page, locale: "en" | "ar"): Promise<string> {
   return match[1];
 }
 
-async function openTimeline(page: Page, locale: "en" | "ar", unitId: string) {
-  await page.goto(`${BASE_URL}/${locale}/units/${unitId}?tab=timeline`, {
+async function openNotesTab(page: Page, locale: "en" | "ar", unitId: string) {
+  await page.goto(`${BASE_URL}/${locale}/units/${unitId}`, {
     waitUntil: "domcontentloaded",
   });
-  await page.getByRole("tab", { name: locale === "ar" ? /الخط الزمني|ملاحظات/i : /timeline/i }).click().catch(() => {});
+  const tabPattern =
+    locale === "ar"
+      ? /سجل ملاحظات خدمة العملاء|الخط الزمني/i
+      : /customer service notes log/i;
+  await page.getByRole("tab", { name: tabPattern }).click();
+  await page.getByRole("tab", { name: tabPattern }).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
 }
 
-async function shot(page: Page, name: string) {
+function timelineCard(page: Page, locale: "en" | "ar"): Locator {
+  const titlePattern =
+    locale === "ar"
+      ? /سجل ملاحظات خدمة العملاء/
+      : /customer service notes log/i;
+  return page
+    .locator('[data-slot="card-title"]', { hasText: titlePattern })
+    .locator("xpath=ancestor::*[@data-slot='card'][1]");
+}
+
+async function shot(page: Page, name: string, clip?: Locator) {
   fs.mkdirSync(ARTIFACT_ROOT, { recursive: true });
   const filePath = path.join(ARTIFACT_ROOT, name);
-  await page.screenshot({ path: filePath, fullPage: false });
+  if (clip) {
+    await clip.screenshot({ path: filePath });
+  } else {
+    await page.screenshot({ path: filePath, fullPage: false });
+  }
   console.log("saved", filePath);
 }
 
-async function runLocale(locale: "en" | "ar") {
+async function runLocale(locale: "en" | "ar", demoUnitId: string) {
   const cancelLabel = locale === "ar" ? /إلغاء/i : /cancel/i;
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await loginWalkthroughCsAgent(page, BASE_URL, locale);
-  const unitId = await resolveUnitId(page, locale);
-  await openTimeline(page, locale, unitId);
+  await openNotesTab(page, locale, demoUnitId);
 
-  const addNoteLabel = locale === "ar" ? /إضافة ملاحظة|أضف ملاحظة/i : /add note/i;
+  const addNoteLabel =
+    locale === "ar" ? /إضافة ملاحظة|أضف ملاحظة/i : /add note/i;
   await page.getByRole("button", { name: addNoteLabel }).click();
-  await page.getByRole("combobox").first().click();
+  const kindTrigger = page.getByRole("dialog").getByRole("combobox").first();
+  await kindTrigger.click();
+  const listbox = page.getByRole("listbox");
+  await listbox.waitFor({ state: "visible", timeout: 15_000 });
   await shot(page, `01-picker-open-${locale}.png`);
 
   await page.keyboard.press("Escape");
-  await page.getByRole("combobox").first().click();
+  await kindTrigger.click();
   const outboundLabel =
     locale === "ar" ? /اتصال صادر/i : /outbound call/i;
   await page.getByRole("option", { name: outboundLabel }).click();
+  const outcomeTrigger = page
+    .getByRole("dialog")
+    .getByRole("combobox")
+    .filter({ hasNotText: outboundLabel })
+    .first();
+  await outcomeTrigger.click();
   const noAnswerLabel = locale === "ar" ? /لم يرد/i : /no answer/i;
-  await page.getByRole("combobox").nth(1).click();
   await page.getByRole("option", { name: noAnswerLabel }).click();
   await shot(page, `02-outbound-no-answer-remind-${locale}.png`);
 
   await page.getByRole("button", { name: cancelLabel }).click();
   await page.getByRole("button", { name: addNoteLabel }).click();
-  await page.getByRole("combobox").first().click();
+  await kindTrigger.click();
   const deptLabel = locale === "ar" ? /طلب من إدارة/i : /department request/i;
   await page.getByRole("option", { name: deptLabel }).click();
   await shot(page, `03-department-request-${locale}.png`);
@@ -77,35 +107,52 @@ async function runLocale(locale: "en" | "ar") {
     select: { id: true },
   });
   if (!replyUnit) throw new Error(`Unit ${REPLY_UNIT_CODE} not found`);
-  await openTimeline(page, locale, replyUnit.id);
+  await openNotesTab(page, locale, replyUnit.id);
   const callsFilter = locale === "ar" ? /مكالمات/i : /^calls$/i;
   await page.getByRole("button", { name: callsFilter }).click();
   const awaitingPattern =
     locale === "ar" ? /في انتظار رد|بانتظار/i : /awaiting.*reply/i;
-  const awaitingCard = page.locator("article").filter({ hasText: awaitingPattern }).first();
+  const awaitingCard = page
+    .locator("article")
+    .filter({ hasText: awaitingPattern })
+    .first();
   await awaitingCard.waitFor({ state: "visible", timeout: 60_000 });
-  const replyLabel = locale === "ar" ? /^رد$/ : /^reply$/i;
-  await awaitingCard.getByRole("button", { name: replyLabel }).click({ timeout: 30_000 });
+  const replyLabel = locale === "ar" ? /رد/i : /reply/i;
+  await awaitingCard.getByRole("button", { name: replyLabel }).click({
+    timeout: 30_000,
+  });
   await shot(page, `04-call-log-reply-dialog-${locale}.png`);
 
   await page.getByRole("button", { name: cancelLabel }).click();
 
-  const repliedUnit = await prisma.unit.findFirst({
-    where: { unitCode: "CALLLOG-REPLIED" },
-    select: { id: true },
-  });
-  if (repliedUnit) {
-    await openTimeline(page, locale, repliedUnit.id);
-  }
-  await shot(page, `05-timeline-replied-badges-${locale}.png`);
+  await openNotesTab(page, locale, demoUnitId);
+  const card = timelineCard(page, locale);
+  await card.scrollIntoViewIfNeeded();
+  await page
+    .locator("article")
+    .filter({
+      hasText:
+        locale === "ar"
+          ? /سداد وأقساط|اتصال صادر|رد على مكالمة|تم الرد/i
+          : /payments|outbound call|call log reply|no answer|cs replied/i,
+    })
+    .first()
+    .scrollIntoViewIfNeeded();
+  await shot(page, `05-timeline-replied-badges-${locale}.png`, card);
 
   await browser.close();
 }
 
 async function main() {
   try {
-    await runLocale("en");
-    await runLocale("ar");
+    const demoUnit =
+      (await prisma.unit.findFirst({
+        where: { unitCode: UNIT_CODE },
+        select: { id: true },
+      })) ?? null;
+    if (!demoUnit) throw new Error(`Unit ${UNIT_CODE} not found — run seed first`);
+    await runLocale("en", demoUnit.id);
+    await runLocale("ar", demoUnit.id);
   } finally {
     await prisma.$disconnect();
   }

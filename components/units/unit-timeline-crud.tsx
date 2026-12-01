@@ -2,7 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Pencil, Phone, Plus, Trash2, PartyPopper } from "lucide-react";
+import {
+  MessageSquareReply,
+  Pencil,
+  Phone,
+  Plus,
+  Trash2,
+  PartyPopper,
+} from "lucide-react";
 import {
   createCsUnitNote,
   createTicket,
@@ -17,6 +24,12 @@ import {
   outboundOutcomeWantsRemindMe,
   type CsNoteKindPicker,
 } from "@/lib/tickets/cs-note-kind";
+import {
+  buildCsNoteKindSelectItems,
+  buildDepartmentModeLabels,
+  buildOpenUnitRequestSelectItems,
+  buildOutboundOutcomeSelectItems,
+} from "@/lib/tickets/cs-add-note-ui-items";
 import { CallLogReplyBadge } from "@/components/call-log/call-log-reply-badge";
 import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
 import { useRouter } from "@/i18n/navigation";
@@ -83,6 +96,47 @@ type TicketRow = {
   displayNotes: string;
   canEdit: boolean;
 };
+
+function DepartmentModeChoice({
+  value,
+  onChange,
+  linkLabel,
+  createLabel,
+  disabled,
+}: {
+  value: "link" | "create";
+  onChange: (mode: "link" | "create") => void;
+  linkLabel: string;
+  createLabel: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div
+      className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+      role="radiogroup"
+      aria-label={linkLabel}
+    >
+      <Button
+        type="button"
+        variant={value === "link" ? "default" : "outline"}
+        className="h-auto min-h-9 whitespace-normal py-2 text-start"
+        disabled={disabled}
+        onClick={() => onChange("link")}
+      >
+        {linkLabel}
+      </Button>
+      <Button
+        type="button"
+        variant={value === "create" ? "default" : "outline"}
+        className="h-auto min-h-9 whitespace-normal py-2 text-start"
+        disabled={disabled}
+        onClick={() => onChange("create")}
+      >
+        {createLabel}
+      </Button>
+    </div>
+  );
+}
 
 function Field({
   label,
@@ -442,10 +496,12 @@ function TicketCard({
               <Button
                 type="button"
                 size="sm"
-                variant="default"
+                variant="outline"
+                className="gap-1.5 border-sky-500/40 bg-sky-500/10 text-sky-900 hover:bg-sky-500/20 dark:text-sky-100"
                 disabled={pending}
                 onClick={() => onReplyToCall(ticket.id)}
               >
+                <MessageSquareReply className="size-4 shrink-0" aria-hidden />
                 {tUnits("csAddNote.replyButton")}
               </Button>
             </div>
@@ -541,21 +597,35 @@ export function UnitTimelineCrud({
 
   const useCsSimplifiedAddNote = !canManageTickets;
 
-  const csNoteKindItems = useMemo(() => {
-    const items: Record<string, string> = {};
-    for (const kind of CS_NOTE_KINDS) {
-      items[kind] = tEnums(`ticketNoteKind.${kind}`);
-    }
-    return items;
-  }, [tEnums]);
+  const csNoteKindItems = useMemo(
+    () =>
+      buildCsNoteKindSelectItems((kind) =>
+        tEnums(`ticketNoteKind.${kind}` as "ticketNoteKind.OUTBOUND_CALL")
+      ),
+    [tEnums]
+  );
 
-  const csOutboundOutcomeItems = useMemo(() => {
-    const items: Record<string, string> = {};
-    for (const outcome of OUTBOUND_CALL_OUTCOMES) {
-      items[outcome] = tEnums(`outboundCallOutcome.${outcome}`);
-    }
-    return items;
-  }, [tEnums]);
+  const csOutboundOutcomeItems = useMemo(
+    () =>
+      buildOutboundOutcomeSelectItems((outcome) =>
+        tEnums(`outboundCallOutcome.${outcome}` as "outboundCallOutcome.ANSWERED")
+      ),
+    [tEnums]
+  );
+
+  const csDepartmentModeLabels = useMemo(
+    () =>
+      buildDepartmentModeLabels(
+        tUnits("csAddNote.departmentLinkExisting"),
+        tUnits("csAddNote.departmentCreateNew")
+      ),
+    [tUnits]
+  );
+
+  const openUnitRequestItems = useMemo(
+    () => buildOpenUnitRequestSelectItems(openUnitRequestOptions),
+    [openUnitRequestOptions]
+  );
 
   function resetCsNoteDialog() {
     setCsDialogMode("add");
@@ -790,6 +860,7 @@ export function UnitTimelineCrud({
                 <Field label={tUnits("csAddNote.whatIsThisAbout")}>
                   <Select
                     value={csNoteKind}
+                    items={csNoteKindItems}
                     onValueChange={(value) => {
                       if (value) {
                         setCsNoteKind(value as CsNoteKindPicker);
@@ -800,7 +871,7 @@ export function UnitTimelineCrud({
                     }}
                     disabled={pending}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -813,26 +884,13 @@ export function UnitTimelineCrud({
                   </Select>
                 </Field>
                 <Field label={tUnits("csAddNote.departmentRequestTitle")}>
-                  <Select
+                  <DepartmentModeChoice
                     value={csDepartmentMode}
-                    onValueChange={(value) => {
-                      if (value === "create") setCsDepartmentMode("create");
-                      else if (value === "link") setCsDepartmentMode("link");
-                    }}
+                    linkLabel={csDepartmentModeLabels.link}
+                    createLabel={csDepartmentModeLabels.create}
                     disabled={pending}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="link">
-                        {tUnits("csAddNote.departmentLinkExisting")}
-                      </SelectItem>
-                      <SelectItem value="create">
-                        {tUnits("csAddNote.departmentCreateNew")}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
+                    onChange={setCsDepartmentMode}
+                  />
                 </Field>
                 <p className="text-sm text-muted-foreground">
                   {tUnits("csAddNote.departmentCreateHint")}
@@ -886,6 +944,7 @@ export function UnitTimelineCrud({
                           ? "GENERAL_FOLLOW_UP"
                           : csNoteKind
                       }
+                      items={csNoteKindItems}
                       onValueChange={(value) => {
                         if (value) {
                           setCsNoteKind(value as CsNoteKindPicker);
@@ -896,7 +955,7 @@ export function UnitTimelineCrud({
                       }}
                       disabled={pending}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -924,13 +983,14 @@ export function UnitTimelineCrud({
                   <Field label={tUnits("csAddNote.callOutcome")}>
                     <Select
                       value={csOutboundOutcome}
+                      items={csOutboundOutcomeItems}
                       onValueChange={(value) =>
                         setCsOutboundOutcome(value ?? "")
                       }
                       disabled={pending}
                       required
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue
                           placeholder={tUnits("csAddNote.callOutcomeRequired")}
                         />
@@ -949,28 +1009,16 @@ export function UnitTimelineCrud({
                 {csNoteKind === "DEPARTMENT_REQUEST" ? (
                   <>
                     <Field label={tUnits("csAddNote.departmentRequestTitle")}>
-                      <Select
+                      <DepartmentModeChoice
                         value={csDepartmentMode}
-                        onValueChange={(value) => {
-                          if (value === "link" || value === "create") {
-                            setCsDepartmentMode(value);
-                            setCsLinkedRequestId("");
-                          }
-                        }}
+                        linkLabel={csDepartmentModeLabels.link}
+                        createLabel={csDepartmentModeLabels.create}
                         disabled={pending}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="link">
-                            {tUnits("csAddNote.departmentLinkExisting")}
-                          </SelectItem>
-                          <SelectItem value="create">
-                            {tUnits("csAddNote.departmentCreateNew")}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
+                        onChange={(mode) => {
+                          setCsDepartmentMode(mode);
+                          setCsLinkedRequestId("");
+                        }}
+                      />
                     </Field>
                     {csDepartmentMode === "link" ? (
                       openUnitRequestOptions.length > 0 ? (
@@ -979,16 +1027,17 @@ export function UnitTimelineCrud({
                         >
                           <Select
                             value={csLinkedRequestId}
+                            items={openUnitRequestItems}
                             onValueChange={(value) =>
                               setCsLinkedRequestId(value ?? "")
                             }
                             disabled={pending}
                             required
                           >
-                            <SelectTrigger>
+                            <SelectTrigger className="w-full">
                               <SelectValue
                                 placeholder={tUnits(
-                                  "csAddNote.selectDepartmentRequest"
+                                  "csAddNote.chooseOpenRequest"
                                 )}
                               />
                             </SelectTrigger>
@@ -1029,6 +1078,7 @@ export function UnitTimelineCrud({
                       onChange={setCreateFollowUp}
                       disabled={pending}
                       locale={locale}
+                      placeholder={tUnits("csAddNote.pickFollowUpDate")}
                     />
                   </div>
                 ) : csNoteKind !== "OUTBOUND_CALL" ? (
