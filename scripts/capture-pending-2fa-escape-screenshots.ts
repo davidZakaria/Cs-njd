@@ -19,9 +19,15 @@ const EMAIL = "pending-2fa-screenshot@test.local";
 const PASSWORD = "TestPassword1234!";
 const FIXTURES_DIR = path.dirname(fileURLToPath(import.meta.url));
 
+async function contextClearCookies(page: import("playwright").Page) {
+  await page.context().clearCookies();
+}
+
 async function loginToVerify2fa(page: import("playwright").Page, locale: "en" | "ar") {
+  await contextClearCookies(page);
   await page.goto(`${BASE_URL}/${locale}/login`, { waitUntil: "domcontentloaded" });
-  await page.locator('input[name="email"]').waitFor({ state: "visible" });
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.locator('input[name="email"]').waitFor({ state: "visible", timeout: 90_000 });
   await page.locator('input[name="email"]').fill(EMAIL);
   await page.locator('input[name="password"]').fill(PASSWORD);
   const submit = page.locator('form button[type="submit"]');
@@ -69,7 +75,9 @@ async function main() {
 
   const useStatic = process.env.CAPTURE_STATIC_PREVIEW === "1";
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+  });
 
   for (const locale of ["en", "ar"] as const) {
     const page = await context.newPage();

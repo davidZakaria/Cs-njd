@@ -283,7 +283,7 @@ export default function Verify2FAPage() {
               </>
             ) : (
               <>
-            <p className="text-sm font-medium">{t("lostAuthenticatorTitle")}</p>
+                <p className="text-sm font-medium">{t("lostAuthenticatorTitle")}</p>
             <p className="text-sm text-muted-foreground">
               {t("lostAuthenticatorDescription")}
             </p>
@@ -325,18 +325,17 @@ export default function Verify2FAPage() {
                 )}
               </Button>
             ) : null}
+              </>
+            )}
 
-            <Button
+            <button
               type="button"
-              variant="link"
-              className="h-auto w-full px-0 text-sm font-normal text-muted-foreground"
+              className="w-full pt-1 text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:pointer-events-none disabled:opacity-50"
               disabled={busy}
               onClick={goToLogoutForAnotherAccount}
             >
               {t("backToLoginUseAnotherAccount")}
-            </Button>
-              </>
-            )}
+            </button>
           </div>
         </CardContent>
       </Card>
