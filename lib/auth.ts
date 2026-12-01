@@ -47,6 +47,7 @@ declare module "next-auth" {
     twoFactorVerified: boolean;
     requiresPasswordChange: boolean;
     sessionVersion: number;
+    twoFactorPendingSince?: number;
   }
 
   interface Session {
@@ -68,6 +69,7 @@ declare module "@auth/core/jwt" {
     twoFactorVerified: boolean;
     requiresPasswordChange: boolean;
     sessionVersion?: number;
+    twoFactorPendingSince?: number;
     error?: string;
   }
 }

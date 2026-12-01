@@ -33,11 +33,12 @@ export const authConfig = {
     authorized({ auth, request }) {
       const pathname = request.nextUrl.pathname;
       const isLogin = pathname.includes("/login");
+      const isLogout = pathname.includes("/logout");
       const is2fa =
         pathname.includes("/setup-2fa") ||
         pathname.includes("/verify-2fa") ||
         pathname.includes("/force-password-change");
-      if (isLogin || is2fa) return true;
+      if (isLogin || isLogout || is2fa) return true;
       if (auth?.error === SESSION_REVOKED_ERROR) return false;
       return !!auth?.user;
     },

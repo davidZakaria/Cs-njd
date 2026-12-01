@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { getSession, useSession } from "next-auth/react";
-import { AlertCircle, Clock, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Clock, Loader2, LogOut, RefreshCw } from "lucide-react";
 
 import {
   getPostAuthRedirect,
@@ -203,6 +203,10 @@ export default function Verify2FAPage() {
   const resetPending = resetStatus === "pending";
   const resetRejected = resetStatus === "rejected";
 
+  function goToLogoutForAnotherAccount() {
+    window.location.assign(`/${resolveLocale(locale)}/logout?signout=1`);
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-md">
@@ -323,6 +327,21 @@ export default function Verify2FAPage() {
             ) : null}
               </>
             )}
+          </div>
+
+          <div className="border-t pt-4">
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto w-full px-0 text-sm font-normal text-muted-foreground"
+              disabled={busy}
+              onClick={goToLogoutForAnotherAccount}
+            >
+              <span className="inline-flex items-center justify-center gap-2">
+                <LogOut className="size-4 shrink-0" aria-hidden />
+                <span>{t("backToLoginUseAnotherAccount")}</span>
+              </span>
+            </Button>
           </div>
         </CardContent>
       </Card>

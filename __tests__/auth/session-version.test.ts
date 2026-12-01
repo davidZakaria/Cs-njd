@@ -180,6 +180,80 @@ describe("Session Version & Revocation", () => {
       expect(result.sessionVersion).toBe(1);
     });
 
+    it("backfills twoFactorPendingSince from latest PASSWORD_OK while verify is pending", async () => {
+      const { applySessionVersionToToken } = await import("@/lib/auth/session-version");
+
+      mockPrismaUser.findUnique.mockResolvedValue({
+        id: "user-1",
+        sessionVersion: 1,
+        deletedAt: null,
+        role: "CS_AGENT",
+        is2FAEnabled: true,
+        requiresPasswordChange: false,
+        twoFactorSecret: "secret",
+      });
+
+      mockLoginHistory.findFirst.mockReset();
+      mockLoginHistory.findFirst
+        .mockResolvedValueOnce({ timestamp: new Date("2026-01-01T09:00:00Z") })
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          timestamp: new Date("2026-01-01T09:00:00Z"),
+        });
+
+      const token: JWT = {
+        id: "user-1",
+        role: "CS_AGENT",
+        is2FAEnabled: true,
+        needs2FASetup: false,
+        twoFactorVerified: false,
+        requiresPasswordChange: false,
+        sessionVersion: 1,
+      };
+
+      const result = await applySessionVersionToToken(token);
+
+      expect(result.twoFactorVerified).toBe(false);
+      expect(result.twoFactorPendingSince).toBe(
+        Math.floor(new Date("2026-01-01T09:00:00Z").getTime() / 1000)
+      );
+    });
+
+    it("clears twoFactorPendingSince after successful 2FA", async () => {
+      const { applySessionVersionToToken } = await import("@/lib/auth/session-version");
+
+      mockPrismaUser.findUnique.mockResolvedValue({
+        id: "user-1",
+        sessionVersion: 1,
+        deletedAt: null,
+        role: "CS_AGENT",
+        is2FAEnabled: true,
+        requiresPasswordChange: false,
+        twoFactorSecret: "secret",
+      });
+
+      mockLoginHistory.findFirst.mockReset();
+      mockLoginHistory.findFirst
+        .mockResolvedValueOnce({ timestamp: new Date("2026-01-01T09:00:00Z") })
+        .mockResolvedValueOnce({ timestamp: new Date("2026-01-01T09:05:00Z") });
+
+      const token: JWT = {
+        id: "user-1",
+        role: "CS_AGENT",
+        is2FAEnabled: true,
+        needs2FASetup: false,
+        twoFactorVerified: true,
+        requiresPasswordChange: false,
+        sessionVersion: 1,
+        twoFactorPendingSince: 1_700_000_000,
+      };
+
+      const result = await applySessionVersionToToken(token);
+
+      expect(result.twoFactorVerified).toBe(true);
+      expect(result.twoFactorPendingSince).toBeUndefined();
+    });
+
     it("bypasses 2FA for ENGINEER role", async () => {
       const { applySessionVersionToToken } = await import("@/lib/auth/session-version");
       
