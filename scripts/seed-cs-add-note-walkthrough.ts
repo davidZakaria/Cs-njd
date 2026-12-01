@@ -120,7 +120,7 @@ async function main() {
       status: "PENDING",
       pendingParty: "NONE",
       noteKind: "CALL_LOG_REPLY",
-      relatedCallTicketId: callReplied.id,
+      repliesToCallLogId: callReplied.id,
       agentId: csAgent.id,
       createdById: csAgent.id,
       createdAt: new Date("2026-11-18T10:00:00.000Z"),

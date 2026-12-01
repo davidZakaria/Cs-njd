@@ -3,6 +3,7 @@
 import { Check, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { CallLogRepliedBadgeLabel } from "@/components/call-log/call-log-replied-badge-label";
 import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
 import { formatDisplayDateTime } from "@/lib/format/datetime";
 import { Badge } from "@/components/ui/badge";
@@ -21,18 +22,18 @@ export function CallLogReplyBadge({
 
   if (reply.kind === "cs_replied" && reply.agentName && reply.repliedAt) {
     const time = formatDisplayDateTime(reply.repliedAt, locale);
-    const label = t("repliedBadge", { agent: reply.agentName, time });
     return (
       <Badge
         variant="outline"
-        title={label}
         className={cn(
           "border-emerald-500/50 bg-emerald-500/10 font-normal text-emerald-800 dark:text-emerald-300",
           className
         )}
       >
         <Check className="size-3 shrink-0" aria-hidden />
-        <span className="min-w-0 whitespace-normal">{label}</span>
+        <span className="min-w-0 whitespace-normal">
+          <CallLogRepliedBadgeLabel agent={reply.agentName} time={time} />
+        </span>
       </Badge>
     );
   }

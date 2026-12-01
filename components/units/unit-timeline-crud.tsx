@@ -81,6 +81,7 @@ type TimelineListFilter = "all" | "notes" | "calls";
 type TicketRow = {
   id: string;
   notes: string;
+  repliesToCallLogId?: string | null;
   category: string;
   categoryLabel: string;
   noteKind?: string | null;
@@ -357,6 +358,7 @@ function TicketCard({
   partyItems,
   categoryItems,
   locale,
+  inboundCallById,
   onSubmit,
   onDelete,
 }: {
@@ -372,6 +374,7 @@ function TicketCard({
   partyItems: Record<string, string>;
   categoryItems: Record<string, string>;
   locale: string;
+  inboundCallById: Map<string, TicketRow>;
   onSubmit: (formData: FormData) => void | Promise<void>;
   onDelete: (ticketId: string) => void | Promise<void>;
 }) {
@@ -381,6 +384,10 @@ function TicketCard({
   const hasCsNoteType = Boolean(ticket.noteKind ?? ticket.noteKindLabel);
   const isInboundCallLog =
     ticket.category === "FEEDBACK_HISTORY" && !hasCsNoteType;
+  const repliedCall =
+    ticket.repliesToCallLogId != null
+      ? inboundCallById.get(ticket.repliesToCallLogId)
+      : undefined;
   const isOutboundCallNote = ticket.noteKind === "OUTBOUND_CALL";
   const isCallLogStyled = isInboundCallLog || isOutboundCallNote;
   const isWorkflowEditing = workflowEditId === ticket.id;
@@ -400,7 +407,14 @@ function TicketCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          {ticket.noteKindLabel ? (
+          {isInboundCallLog ? (
+            <Badge
+              variant="outline"
+              className="border-sky-500/40 font-normal text-sky-800 dark:text-sky-200"
+            >
+              {tUnits("timelineCallBadge")}
+            </Badge>
+          ) : ticket.noteKindLabel ? (
             <Badge
               variant="outline"
               className={cn(
@@ -411,13 +425,7 @@ function TicketCard({
               {ticket.noteKindLabel}
             </Badge>
           ) : (
-            <Badge
-              variant="outline"
-              className={cn(
-                "font-normal",
-                isInboundCallLog && "border-sky-500/40"
-              )}
-            >
+            <Badge variant="outline" className="font-normal">
               {ticket.categoryLabel}
             </Badge>
           )}
@@ -432,13 +440,6 @@ function TicketCard({
                 </Badge>
               ) : null}
             </>
-          ) : isInboundCallLog ? (
-            <Badge
-              variant="outline"
-              className="border-sky-500/40 font-normal text-sky-800 dark:text-sky-200"
-            >
-              {tUnits("timelineCallBadge")}
-            </Badge>
           ) : null}
         </div>
         <time
@@ -457,8 +458,20 @@ function TicketCard({
 
       {!isWorkflowEditing ? (
         <>
+          {repliedCall ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {tUnits("csAddNote.replyLinkedToCall", {
+                time: repliedCall.createdAtLabel,
+              })}
+            </p>
+          ) : null}
           <p
-            className="mt-3 whitespace-pre-wrap text-sm leading-relaxed"
+            className={cn(
+              "whitespace-pre-wrap text-sm leading-relaxed",
+              repliedCall
+                ? "ms-3 mt-1 border-s-2 border-sky-500/30 ps-3"
+                : "mt-3"
+            )}
             dir="auto"
           >
             {ticket.displayNotes}
@@ -684,6 +697,21 @@ export function UnitTimelineCrud({
     return items;
   }, [labels]);
 
+  const inboundCallById = useMemo(() => {
+    const map = new Map<string, TicketRow>();
+    for (const row of tickets) {
+      const hasCsNoteType = Boolean(row.noteKind ?? row.noteKindLabel);
+      if (row.category === "FEEDBACK_HISTORY" && !hasCsNoteType) {
+        map.set(row.id, row);
+      }
+    }
+    return map;
+  }, [tickets]);
+
+  const replyTargetCall = csRelatedCallId
+    ? inboundCallById.get(csRelatedCallId)
+    : undefined;
+
   const filteredTickets = useMemo(() => {
     if (listFilter === "calls") {
       return tickets.filter((t) => t.category === "FEEDBACK_HISTORY");
@@ -782,7 +810,7 @@ export function UnitTimelineCrud({
                 onClick={() => setLogCallOpen(true)}
               >
                 <Phone className="size-3.5" />
-                {tWorkflow("logCall")}
+                {tWorkflow("logCallButton")}
               </Button>
             ) : null}
             {!hasResolvedCase ? (
@@ -847,6 +875,7 @@ export function UnitTimelineCrud({
             categoryItems={categoryItems}
             locale={locale}
             onSubmit={handleUpdate}
+            inboundCallById={inboundCallById}
             onDelete={handleDelete}
           />
         ))}
@@ -934,7 +963,7 @@ export function UnitTimelineCrud({
                 {csDialogMode === "reply" ? (
                   <input
                     type="hidden"
-                    name="relatedCallTicketId"
+                    name="repliesToCallLogId"
                     value={csRelatedCallId}
                   />
                 ) : null}
@@ -947,9 +976,27 @@ export function UnitTimelineCrud({
                   />
                 ) : null}
                 {csDialogMode === "reply" ? (
-                  <p className="text-sm text-muted-foreground">
-                    {tUnits("csAddNote.replyToCallHint")}
-                  </p>
+                  <div className="space-y-2">
+                    {replyTargetCall ? (
+                      <blockquote className="rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-2 text-sm dark:bg-sky-950/20">
+                        <p className="text-xs font-medium text-sky-900 dark:text-sky-100">
+                          {tUnits("csAddNote.replyToCallQuoted", {
+                            author: replyTargetCall.agentLabel,
+                            time: replyTargetCall.createdAtLabel,
+                          })}
+                        </p>
+                        <p
+                          className="mt-1 line-clamp-3 text-muted-foreground"
+                          dir="auto"
+                        >
+                          {replyTargetCall.displayNotes}
+                        </p>
+                      </blockquote>
+                    ) : null}
+                    <p className="text-sm text-muted-foreground">
+                      {tUnits("csAddNote.replyToCallHint")}
+                    </p>
+                  </div>
                 ) : (
                   <Field label={tUnits("csAddNote.whatIsThisAbout")}>
                     <Select
@@ -1233,7 +1280,7 @@ export function UnitTimelineCrud({
               onClick={handleLogCall}
               disabled={pending || !callNotes.trim()}
             >
-              {tActions("logCall")}
+              {tActions("logCallButton")}
             </Button>
           </DialogFooter>
         </DialogContent>

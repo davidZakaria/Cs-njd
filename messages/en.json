@@ -155,6 +155,7 @@
     "pendingParty": "Follow-up party (waiting on)",
     "nextFollowUpDate": "Next follow-up date",
     "logCall": "📞 Log call",
+    "logCallButton": "Log call",
     "searchShortcut": "Quick search (Cmd+K)",
     "override": {
       "title": "Management override",
@@ -253,7 +254,7 @@
     }
   },
   "resolutionModal": {
-    "triggerBtn": "✅ Resolve Case",
+    "triggerBtn": "✅ Complete handover",
     "title": "Pre-Flight Handover Check",
     "description": "All conditions below must be satisfied before this unit file can be closed permanently.",
     "checks": {
@@ -313,7 +314,8 @@
     "loggedBy": "Logged by {name}",
     "callLogReply": {
       "awaitingReply": "Awaiting CS reply",
-      "repliedBadge": "CS replied · {agent} · {time}"
+      "repliedBadge": "CS replied · {agent} · {time}",
+      "repliedBadgeLead": "CS replied"
     },
     "callLogFilters": {
       "all": "All",
@@ -394,6 +396,7 @@
   },
   "actions": {
     "logCall": "📞 Log call",
+    "logCallButton": "Log call",
     "searchShortcut": "Quick search (Cmd+K)",
     "searchPlaceholder": "Search phone, client, or unit code…",
     "searchGroupUnits": "Units",
@@ -1117,7 +1120,7 @@
       "callOutcome": "Call outcome",
       "callOutcomeRequired": "Select how the call went",
       "selectDepartmentRequest": "Which open request are you following up on?",
-      "noOpenRequests": "No open department requests on this unit. Choose “Create new request” instead.",
+      "noOpenRequests": "No open department requests on this unit. Choose “New request” instead.",
       "openRequestForm": "Open request form",
       "departmentRequestTitle": "Department request",
       "departmentLinkExisting": "Link to an open request",
@@ -1129,6 +1132,8 @@
       "pickFollowUpDate": "Pick a date",
       "replyToCallTitle": "Reply to call log",
       "replyToCallHint": "Your note will count as CS replied for this call.",
+      "replyToCallQuoted": "Call from {author} · {time}",
+      "replyLinkedToCall": "Reply to call of {time}",
       "replyButton": "Reply"
     },
     "timelineFilterAll": "All",
@@ -1272,7 +1277,7 @@
     "unit": "Unit",
     "client": "Client",
     "category": "Category",
-    "caseNotes": "Case Notes",
+    "caseNotes": "Case status notes",
     "agent": "CS Agent",
     "status": "Status",
     "assign": "Assign",

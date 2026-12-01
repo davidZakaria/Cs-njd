@@ -4,7 +4,11 @@ import { resolveCsAgentScope } from "@/lib/auth/cs-agent-scope";
 import { prisma, notDeleted } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  UnitProfileTabs,
+  type UnitProfileTab,
+} from "@/components/units/unit-profile-tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -266,7 +270,10 @@ export default async function UnitProfilePage({
     unitId: ticket.unitId,
     status: ticket.status,
     pendingParty: ticket.pendingParty,
-    relatedCallTicketId: ticket.relatedCallTicketId,
+    repliesToCallLogId: ticket.repliesToCallLogId,
+    category: ticket.category,
+    noteKind: ticket.noteKind,
+    notes: ticket.notes,
     createdAt: ticket.createdAt,
     updatedAt: ticket.updatedAt,
     createdBy: ticket.createdBy,
@@ -381,7 +388,7 @@ export default async function UnitProfilePage({
     canEditOperationsArchiveFiling ||
     isOperationsViewer ||
     (session?.user.role != null && isCsAgentRole(session.user.role));
-  const defaultTab =
+  const defaultTab: UnitProfileTab =
     tab === "timeline" || tab === "legal" || tab === "financials"
       ? tab
       : "client";
@@ -619,7 +626,7 @@ export default async function UnitProfilePage({
         </Alert>
       ) : null}
 
-      <Tabs defaultValue={defaultTab}>
+      <UnitProfileTabs defaultTab={defaultTab}>
         <TabsList>
           <TabsTrigger value="client">{t("clientInfo")}</TabsTrigger>
           <TabsTrigger value="financials">{t("financials")}</TabsTrigger>
@@ -880,6 +887,7 @@ export default async function UnitProfilePage({
                 dedupeTimelineTickets(unit.tickets).map(async (ticket) => ({
                   id: ticket.id,
                   notes: ticket.notes,
+                  repliesToCallLogId: ticket.repliesToCallLogId,
                   category: ticket.category,
                   categoryLabel: await labels.ticketCategory(ticket.category),
                   noteKind: ticket.noteKind,
@@ -952,7 +960,7 @@ export default async function UnitProfilePage({
             openUnitRequestOptions={openUnitRequestOptions}
           />
         </TabsContent>
-      </Tabs>
+      </UnitProfileTabs>
     </div>
   );
 }
