@@ -5,6 +5,7 @@ import "dotenv/config";
 import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
+import { normalizeCallLogNotesForStorage } from "../lib/calls/call-log-notes";
 import { dispatchCallLogActivity } from "../lib/notifications/dispatch-activity-notifications";
 
 const prisma = new PrismaClient();
@@ -99,7 +100,9 @@ async function main() {
   const ticketReplied = await prisma.ticket.create({
     data: {
       unitId: unitReplied.id,
-      notes: "📞 Client confirmed visit — awaiting CS reply demo",
+      notes: normalizeCallLogNotesForStorage(
+        "📞 Client confirmed visit — replied demo"
+      ),
       category: "FEEDBACK_HISTORY",
       status: "PENDING",
       agentId: community.id,
@@ -117,6 +120,29 @@ async function main() {
     ticketId: ticketReplied.id,
   });
 
+  const olderCall = await prisma.ticket.create({
+    data: {
+      unitId: unitReplied.id,
+      notes: normalizeCallLogNotesForStorage(
+        "📞 Earlier call on same unit — should stay awaiting"
+      ),
+      category: "FEEDBACK_HISTORY",
+      status: "PENDING",
+      agentId: community.id,
+      createdById: community.id,
+      pendingParty: "NONE",
+      createdAt: new Date("2026-11-22T09:00:00.000Z"),
+    },
+  });
+
+  await dispatchCallLogActivity({
+    actorUserId: community.id,
+    actorName: community.name ?? "Demo Community",
+    unit: unitContext(unitReplied),
+    notes: olderCall.notes,
+    ticketId: olderCall.id,
+  });
+
   await prisma.ticket.create({
     data: {
       unitId: unitReplied.id,
@@ -126,6 +152,8 @@ async function main() {
       agentId: csAgent.id,
       createdById: csAgent.id,
       pendingParty: "CLIENT",
+      noteKind: "CALL_LOG_REPLY",
+      repliesToCallLogId: ticketReplied.id,
       createdAt: new Date("2026-11-22T11:00:00.000Z"),
     },
   });
@@ -133,7 +161,7 @@ async function main() {
   const ticketAwaiting = await prisma.ticket.create({
     data: {
       unitId: unitAwaiting.id,
-      notes: "📞 Still awaiting CS follow-up",
+      notes: normalizeCallLogNotesForStorage("📞 Still awaiting CS follow-up"),
       category: "FEEDBACK_HISTORY",
       status: "PENDING",
       agentId: community.id,

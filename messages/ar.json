@@ -155,6 +155,7 @@
     "pendingParty": "جهة المتابعة (في انتظار)",
     "nextFollowUpDate": "تاريخ المتابعة القادم",
     "logCall": "📞 تسجيل مكالمة",
+    "logCallButton": "تسجيل مكالمة",
     "searchShortcut": "البحث السريع (Cmd+K)",
     "override": {
       "title": "تجاوز الإدارة",
@@ -313,7 +314,8 @@
     "loggedBy": "سجّلها {name}",
     "callLogReply": {
       "awaitingReply": "بانتظار رد خدمة العملاء",
-      "repliedBadge": "تم الرد من خدمة العملاء · {agent} · {time}"
+      "repliedBadge": "تم الرد من خدمة العملاء · {agent} · {time}",
+      "repliedBadgeLead": "تم الرد من خدمة العملاء"
     },
     "callLogFilters": {
       "all": "الكل",
@@ -394,6 +396,7 @@
   },
   "actions": {
     "logCall": "📞 تسجيل مكالمة",
+    "logCallButton": "تسجيل مكالمة",
     "searchShortcut": "البحث السريع (Cmd+K)",
     "searchPlaceholder": "ابحث بالهاتف أو العميل أو رقم الوحدة…",
     "searchGroupUnits": "الوحدات",
@@ -1119,7 +1122,7 @@
       "callOutcome": "نتيجة المكالمة",
       "callOutcomeRequired": "اختر نتيجة المكالمة",
       "selectDepartmentRequest": "أي طلب مفتوح تتابعه؟",
-      "noOpenRequests": "لا توجد طلبات إدارية مفتوحة. اختر «إنشاء طلب جديد».",
+      "noOpenRequests": "لا توجد طلبات إدارية مفتوحة. اختر «طلب جديد».",
       "openRequestForm": "فتح نموذج الطلب",
       "departmentRequestTitle": "طلب من إدارة",
       "departmentLinkExisting": "ربط بطلب مفتوح",
@@ -1131,6 +1134,8 @@
       "pickFollowUpDate": "اختر التاريخ",
       "replyToCallTitle": "رد على المكالمة",
       "replyToCallHint": "تُحسب ملاحظتك رداً من خدمة العملاء على هذه المكالمة.",
+      "replyToCallQuoted": "مكالمة من {author} · {time}",
+      "replyLinkedToCall": "رد على مكالمة بتاريخ {time}",
       "replyButton": "رد"
     },
     "timelineFilterAll": "الكل",

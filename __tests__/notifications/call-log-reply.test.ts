@@ -8,6 +8,62 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
+function csRow(
+  id: string,
+  at: string,
+  extra?: Partial<{
+    repliesToCallLogId: string | null;
+    status: string;
+    pendingParty: string;
+    updatedAt: string;
+    unitId: string;
+  }>
+) {
+  const when = new Date(at);
+  return {
+    id,
+    unitId: extra?.unitId ?? "unit-1",
+    status: extra?.status ?? "PENDING",
+    pendingParty: extra?.pendingParty ?? "NONE",
+    category: "GENERAL",
+    noteKind: null,
+    notes: "Follow-up",
+    createdAt: when,
+    updatedAt: extra?.updatedAt ? new Date(extra.updatedAt) : when,
+    agent: null,
+    repliesToCallLogId: extra?.repliesToCallLogId ?? null,
+    createdBy: {
+      id: "agent-1",
+      name: "CS Agent",
+      email: null,
+      role: "CS_AGENT" as const,
+    },
+  };
+}
+
+function callRow(id: string, at: string, unitId = "unit-1") {
+  const when = new Date(at);
+  return {
+    id,
+    unitId,
+    status: "PENDING" as const,
+    pendingParty: "CUSTOMER_SERVICE" as const,
+    category: "FEEDBACK_HISTORY" as const,
+    noteKind: null,
+    notes: "\u2063CL\u2063 Client called",
+    createdAt: when,
+    updatedAt: when,
+    agent: null,
+    repliesToCallLogId: null,
+    createdBy: {
+      id: "community-1",
+      name: "Community",
+      email: null,
+      role: "COMMUNITY_MANAGEMENT" as const,
+    },
+  };
+}
+
 describe("call log CS reply status", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -30,36 +86,8 @@ describe("call log CS reply status", () => {
         },
       ])
       .mockResolvedValueOnce([
-        {
-          id: "call-1",
-          unitId: "unit-1",
-          status: "PENDING",
-          pendingParty: "CUSTOMER_SERVICE",
-          createdAt: callAt,
-          updatedAt: callAt,
-          agent: null,
-          createdBy: {
-            id: "community-1",
-            name: "Community",
-            email: null,
-            role: "COMMUNITY_MANAGEMENT",
-          },
-        },
-        {
-          id: "note-1",
-          unitId: "unit-1",
-          status: "PENDING",
-          pendingParty: "NONE",
-          createdAt: replyAt,
-          updatedAt: replyAt,
-          agent: { id: "agent-1", name: "CS Agent", email: null },
-          createdBy: {
-            id: "agent-1",
-            name: "CS Agent",
-            email: null,
-            role: "CS_AGENT",
-          },
-        },
+        callRow("call-1", callAt.toISOString(), "unit-1"),
+        csRow("note-1", replyAt.toISOString()),
       ]);
 
     const { attachCallLogReplyToItems } = await import(
@@ -93,23 +121,7 @@ describe("call log CS reply status", () => {
           },
         },
       ])
-      .mockResolvedValueOnce([
-        {
-          id: "call-2",
-          unitId: "unit-2",
-          status: "PENDING",
-          pendingParty: "CUSTOMER_SERVICE",
-          createdAt: callAt,
-          updatedAt: callAt,
-          agent: null,
-          createdBy: {
-            id: "community-1",
-            name: "Community",
-            email: null,
-            role: "COMMUNITY_MANAGEMENT",
-          },
-        },
-      ]);
+      .mockResolvedValueOnce([callRow("call-2", callAt.toISOString(), "unit-2")]);
 
     const { attachCallLogReplyToItems } = await import(
       "@/lib/notifications/call-log-reply"
@@ -139,23 +151,7 @@ describe("call log CS reply status", () => {
           unit: { agentId: null, agent: null },
         },
       ])
-      .mockResolvedValueOnce([
-        {
-          id: "call-3",
-          unitId: "unit-3",
-          status: "PENDING",
-          pendingParty: "CUSTOMER_SERVICE",
-          createdAt: callAt,
-          updatedAt: callAt,
-          agent: null,
-          createdBy: {
-            id: "community-1",
-            name: "Community",
-            email: null,
-            role: "COMMUNITY_MANAGEMENT",
-          },
-        },
-      ]);
+      .mockResolvedValueOnce([callRow("call-3", callAt.toISOString(), "unit-3")]);
 
     const { attachCallLogReplyToItems } = await import(
       "@/lib/notifications/call-log-reply"
@@ -190,34 +186,15 @@ describe("call log CS reply status", () => {
         },
       ])
       .mockResolvedValueOnce([
+        callRow("call-4", callAt.toISOString(), "unit-4"),
         {
-          id: "call-4",
-          unitId: "unit-4",
-          status: "PENDING",
-          pendingParty: "CUSTOMER_SERVICE",
-          createdAt: callAt,
-          updatedAt: callAt,
-          agent: null,
-          createdBy: {
-            id: "community-1",
-            name: "Community",
-            email: null,
-            role: "COMMUNITY_MANAGEMENT",
-          },
-        },
-        {
-          id: "note-9",
-          unitId: "unit-4",
-          status: "PENDING",
-          pendingParty: "NONE",
-          createdAt: replyAt,
-          updatedAt: replyAt,
+          ...csRow("note-9", replyAt.toISOString(), { unitId: "unit-4" }),
           agent: { id: "other-cs", name: "Other CS", email: null },
           createdBy: {
             id: "other-cs",
             name: "Other CS",
             email: null,
-            role: "CS_AGENT",
+            role: "CS_AGENT" as const,
           },
         },
       ]);
@@ -238,41 +215,52 @@ describe("call log CS reply status", () => {
     });
   });
 
-  it("treats explicit call-log reply notes as CS replied", async () => {
+  it("treats explicit call-log reply notes as CS replied for that call only", async () => {
     const callAt = new Date("2026-05-01T10:00:00.000Z");
     const replyAt = new Date("2026-05-01T11:00:00.000Z");
 
-    const { findReplyForCallOnUnit } = await import(
+    const { buildCallLogReplyAssignments } = await import(
       "@/lib/notifications/call-log-reply"
     );
 
-    const reply = findReplyForCallOnUnit("call-linked", callAt.getTime(), [
+    const rows = [
+      callRow("call-linked", callAt.toISOString()),
       {
-        id: "call-linked",
-        unitId: "unit-5",
-        status: "PENDING",
-        pendingParty: "NONE",
-        relatedCallTicketId: null,
-        createdAt: callAt,
-        updatedAt: callAt,
-        createdBy: null,
+        ...csRow("reply-link", replyAt.toISOString()),
+        repliesToCallLogId: "call-linked",
       },
-      {
-        id: "reply-link",
-        unitId: "unit-5",
-        status: "PENDING",
-        pendingParty: "NONE",
-        relatedCallTicketId: "call-linked",
-        createdAt: replyAt,
-        updatedAt: replyAt,
-        createdBy: {
-          id: "cs-agent-2",
-          name: "Agent Two",
-          email: null,
-          role: "CS_AGENT",
-        },
-      },
-    ]);
-    expect(reply?.agentName).toBe("Agent Two");
+    ];
+    const map = buildCallLogReplyAssignments(
+      [{ id: "call-linked", createdAt: callAt }],
+      rows as import("@/lib/notifications/call-log-reply").UnitTicketReplyRow[]
+    );
+    expect(map.get("call-linked")?.agentName).toBe("CS Agent");
+  });
+
+  it("does not mark every older call when one legacy CS note is added", async () => {
+    const { buildCallLogReplyAssignments } = await import(
+      "@/lib/notifications/call-log-reply"
+    );
+
+    const call1At = new Date("2026-06-01T10:00:00.000Z");
+    const call2At = new Date("2026-06-01T11:00:00.000Z");
+    const replyAt = new Date("2026-06-01T12:00:00.000Z");
+
+    const unitTickets = [
+      callRow("call-a", call1At.toISOString()),
+      callRow("call-b", call2At.toISOString()),
+      csRow("note-legacy", replyAt.toISOString()),
+    ];
+
+    const map = buildCallLogReplyAssignments(
+      [
+        { id: "call-a", createdAt: call1At },
+        { id: "call-b", createdAt: call2At },
+      ],
+      unitTickets as import("@/lib/notifications/call-log-reply").UnitTicketReplyRow[]
+    );
+
+    expect(map.has("call-a")).toBe(false);
+    expect(map.get("call-b")?.agentName).toBe("CS Agent");
   });
 });

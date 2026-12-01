@@ -568,7 +568,7 @@ model Ticket {
   engineeringNotes String?
   noteKind               TicketNoteKind?
   outboundCallOutcome    OutboundCallOutcome?
-  relatedCallTicketId    String?
+  repliesToCallLogId     String?
   linkedUnitRequestId    String?
   resolvedAt       DateTime?
   deletedAt        DateTime?
@@ -591,6 +591,7 @@ model Ticket {
   @@index([nextFollowUpDate])
   @@index([resolvedAt])
   @@index([status, resolvedAt])
+  @@index([repliesToCallLogId])
 }
 
 enum NotificationKind {

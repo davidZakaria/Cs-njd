@@ -1,5 +1,12 @@
-import type { PendingParty, Role, TicketStatus } from "@prisma/client";
+import type {
+  PendingParty,
+  Role,
+  TicketCategory,
+  TicketNoteKind,
+  TicketStatus,
+} from "@prisma/client";
 
+import { isCallLogTicketRow } from "@/lib/tickets/cs-note-kind";
 import { parseCallLogTicketId } from "@/lib/notifications/call-log-dedupe";
 import {
   roleShowsCallLogReplyStatus,
@@ -30,10 +37,18 @@ export type UnitTicketReplyRow = {
   unitId: string;
   status: TicketStatus;
   pendingParty: PendingParty | null;
-  relatedCallTicketId?: string | null;
+  repliesToCallLogId?: string | null;
+  category?: TicketCategory;
+  noteKind?: TicketNoteKind | null;
+  notes?: string;
   createdAt: Date;
   updatedAt: Date;
-  createdBy: { id: string; name: string | null; email: string | null; role: Role } | null;
+  createdBy: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    role: Role;
+  } | null;
   agent?: { id: string; name: string | null; email: string | null } | null;
 };
 
@@ -52,59 +67,144 @@ function isPendingPartyAwayFromCs(pendingParty: PendingParty | null): boolean {
 }
 
 function considerCandidate(
-  best: { agentName: string; repliedAt: Date } | null,
+  best: { agentName: string; repliedAt: Date },
   candidate: { agentName: string; repliedAt: Date }
-): { agentName: string; repliedAt: Date } | null {
-  if (!best || candidate.repliedAt.getTime() < best.repliedAt.getTime()) {
+): { agentName: string; repliedAt: Date } {
+  if (candidate.repliedAt.getTime() < best.repliedAt.getTime()) {
     return candidate;
   }
   return best;
 }
 
-export function findReplyForCallOnUnit(
-  callTicketId: string,
-  callAt: number,
+function isInboundCallLogRow(row: UnitTicketReplyRow): boolean {
+  if (!row.category || row.notes == null) return false;
+  return isCallLogTicketRow({ category: row.category, notes: row.notes });
+}
+
+type LegacyReplyEvent = {
+  at: number;
+  agentName: string;
+  repliedAt: Date;
+};
+
+/**
+ * Assigns CS-replied status per inbound call on a unit.
+ *
+ * - Explicit: tickets with `repliesToCallLogId` mark only that call (Reply dialog).
+ * - Legacy (pre-link data): each qualifying ticket create/update consumes at most one
+ *   still-awaiting call — the latest inbound call logged strictly before that event.
+ */
+export function buildCallLogReplyAssignments(
+  callTickets: Array<{ id: string; createdAt: Date }>,
   unitTickets: UnitTicketReplyRow[]
-): { agentName: string; repliedAt: Date } | null {
-  let best: { agentName: string; repliedAt: Date } | null = null;
+): Map<string, { agentName: string; repliedAt: Date }> {
+  const callIdSet = new Set(callTickets.map((call) => call.id));
+  const callsSorted = [...callTickets].sort(
+    (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
+  );
+  const assignments = new Map<string, { agentName: string; repliedAt: Date }>();
 
   for (const row of unitTickets) {
-    if (row.relatedCallTicketId === callTicketId) {
-      const author = row.createdBy;
-      if (author && isQualifyingReplyAuthor(author.role)) {
-        best = considerCandidate(best, {
-          agentName: displayName(author),
-          repliedAt: row.createdAt,
-        });
-      }
-    }
-
-    if (row.id !== callTicketId && row.createdAt.getTime() > callAt) {
-      const author = row.createdBy;
-      if (author && isQualifyingReplyAuthor(author.role)) {
-        best = considerCandidate(best, {
-          agentName: displayName(author),
-          repliedAt: row.createdAt,
-        });
-      }
-    }
+    const targetId = row.repliesToCallLogId;
+    if (!targetId || !callIdSet.has(targetId)) continue;
+    const author = row.createdBy;
+    if (!author || !isQualifyingReplyAuthor(author.role)) continue;
+    const candidate = {
+      agentName: displayName(author),
+      repliedAt: row.createdAt,
+    };
+    const existing = assignments.get(targetId);
+    assignments.set(
+      targetId,
+      existing ? considerCandidate(existing, candidate) : candidate
+    );
   }
 
-  for (const row of unitTickets) {
-    if (!OPEN_STATUSES.includes(row.status)) continue;
-    if (!isPendingPartyAwayFromCs(row.pendingParty)) continue;
-    if (row.updatedAt.getTime() <= callAt) continue;
+  const legacyEvents: LegacyReplyEvent[] = [];
+  const earliestCallAt =
+    callsSorted.length > 0 ? callsSorted[0]!.createdAt.getTime() : Infinity;
 
+  for (const row of unitTickets) {
+    if (row.repliesToCallLogId) continue;
+    if (callIdSet.has(row.id)) continue;
     const author = row.createdBy;
     if (!author || !isQualifyingReplyAuthor(author.role)) continue;
 
-    best = considerCandidate(best, {
+    if (row.createdAt.getTime() > earliestCallAt) {
+      legacyEvents.push({
+        at: row.createdAt.getTime(),
+        agentName: displayName(author),
+        repliedAt: row.createdAt,
+      });
+      continue;
+    }
+
+    if (!OPEN_STATUSES.includes(row.status)) continue;
+    if (!isPendingPartyAwayFromCs(row.pendingParty)) continue;
+    if (row.updatedAt.getTime() <= earliestCallAt) continue;
+    if (row.updatedAt.getTime() <= row.createdAt.getTime()) continue;
+
+    legacyEvents.push({
+      at: row.updatedAt.getTime(),
       agentName: displayName(author),
       repliedAt: row.updatedAt,
     });
   }
 
-  return best;
+  legacyEvents.sort((a, b) => a.at - b.at || a.repliedAt.getTime() - b.repliedAt.getTime());
+
+  const awaitingCallIds = new Set(
+    callsSorted
+      .filter((call) => !assignments.has(call.id))
+      .map((call) => call.id)
+  );
+
+  for (const event of legacyEvents) {
+    let targetCall: { id: string; createdAt: Date } | null = null;
+    for (const call of callsSorted) {
+      if (!awaitingCallIds.has(call.id)) continue;
+      if (call.createdAt.getTime() < event.at) {
+        targetCall = call;
+      }
+    }
+    if (!targetCall) continue;
+
+    const existing = assignments.get(targetCall.id);
+    const next = {
+      agentName: event.agentName,
+      repliedAt: event.repliedAt,
+    };
+    assignments.set(
+      targetCall.id,
+      existing ? considerCandidate(existing, next) : next
+    );
+    awaitingCallIds.delete(targetCall.id);
+  }
+
+  return assignments;
+}
+
+export function findReplyForCallOnUnit(
+  callTicketId: string,
+  _callAt: number,
+  unitTickets: UnitTicketReplyRow[]
+): { agentName: string; repliedAt: Date } | null {
+  const callTickets = unitTickets
+    .filter(isInboundCallLogRow)
+    .map((row) => ({ id: row.id, createdAt: row.createdAt }));
+
+  if (!callTickets.some((call) => call.id === callTicketId)) {
+    const fallbackCall = unitTickets.find((row) => row.id === callTicketId);
+    if (fallbackCall) {
+      callTickets.push({
+        id: fallbackCall.id,
+        createdAt: fallbackCall.createdAt,
+      });
+    }
+  }
+
+  const assignments = buildCallLogReplyAssignments(callTickets, unitTickets);
+  return assignments.get(callTicketId) ?? null;
 }
 
 export async function attachCallLogReplyToItems(
@@ -150,19 +250,24 @@ export async function attachCallLogReplyToItems(
   const unitTickets =
     unitIds.length > 0
       ? await basePrisma.ticket.findMany({
-    where: { unitId: { in: unitIds }, deletedAt: null },
-    select: {
-      id: true,
-      unitId: true,
-      status: true,
-      pendingParty: true,
-      createdAt: true,
-      updatedAt: true,
-      agent: { select: { id: true, name: true, email: true } },
-      relatedCallTicketId: true,
-      createdBy: { select: { id: true, name: true, email: true, role: true } },
-    },
-  })
+          where: { unitId: { in: unitIds }, deletedAt: null },
+          select: {
+            id: true,
+            unitId: true,
+            status: true,
+            pendingParty: true,
+            category: true,
+            noteKind: true,
+            notes: true,
+            createdAt: true,
+            updatedAt: true,
+            agent: { select: { id: true, name: true, email: true } },
+            repliesToCallLogId: true,
+            createdBy: {
+              select: { id: true, name: true, email: true, role: true },
+            },
+          },
+        })
       : [];
 
   const ticketsByUnit = new Map<string, UnitTicketRow[]>();
@@ -188,11 +293,11 @@ export async function attachCallLogReplyToItems(
       info = { kind: "awaiting_cs_reply", agentName, repliedAt: null };
     } else {
       const rows = ticketsByUnit.get(call.unitId) ?? [];
-      const reply = findReplyForCallOnUnit(
-        call.id,
-        call.createdAt.getTime(),
-        rows
-      );
+      const inboundCalls = rows
+        .filter(isInboundCallLogRow)
+        .map((row) => ({ id: row.id, createdAt: row.createdAt }));
+      const assignments = buildCallLogReplyAssignments(inboundCalls, rows);
+      const reply = assignments.get(call.id);
 
       if (reply) {
         info = {

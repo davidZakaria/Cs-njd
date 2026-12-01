@@ -502,8 +502,10 @@ export async function createCsUnitNote(formData: FormData): Promise<ActionResult
   const unitId = String(formData.get("unitId") ?? "");
   const noteKindRaw = String(formData.get("noteKind") ?? "");
   const notesRaw = String(formData.get("notes") ?? "");
-  const relatedCallTicketId = String(
-    formData.get("relatedCallTicketId") ?? ""
+  const repliesToCallLogId = String(
+    formData.get("repliesToCallLogId") ??
+      formData.get("relatedCallTicketId") ??
+      ""
   ).trim();
   const linkedUnitRequestId = String(
     formData.get("linkedUnitRequestId") ?? ""
@@ -541,11 +543,11 @@ export async function createCsUnitNote(formData: FormData): Promise<ActionResult
   }
 
   if (noteKind === "CALL_LOG_REPLY") {
-    if (!relatedCallTicketId) {
+    if (!repliesToCallLogId) {
       return actionFail("Select the call log you are replying to");
     }
     const callTicket = await prisma.ticket.findFirst({
-      where: { id: relatedCallTicketId, unitId, deletedAt: null },
+      where: { id: repliesToCallLogId, unitId, deletedAt: null },
       select: { id: true, category: true, notes: true },
     });
     if (!callTicket || !isCallLogTicketRow(callTicket)) {
@@ -593,8 +595,8 @@ export async function createCsUnitNote(formData: FormData): Promise<ActionResult
         noteKind,
         outboundCallOutcome:
           noteKind === "OUTBOUND_CALL" ? outboundCallOutcome : null,
-        relatedCallTicketId:
-          noteKind === "CALL_LOG_REPLY" ? relatedCallTicketId : null,
+        repliesToCallLogId:
+          noteKind === "CALL_LOG_REPLY" ? repliesToCallLogId : null,
         linkedUnitRequestId: resolvedUnitRequestId,
         agentId: session.user.id,
         createdById: session.user.id,

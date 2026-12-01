@@ -714,13 +714,13 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
       const formData = new FormData();
       formData.set("unitId", "unit-1");
       formData.set("noteKind", "CALL_LOG_REPLY");
-      formData.set("relatedCallTicketId", "call-1");
+      formData.set("repliesToCallLogId", "call-1");
       formData.set("notes", "Replied to client");
 
       const result = await createCsUnitNote(formData);
       expect(result.success).toBe(true);
       expect(mockPrismaTicket.create.mock.calls.at(-1)?.[0]?.data).toMatchObject({
-        relatedCallTicketId: "call-1",
+        repliesToCallLogId: "call-1",
         noteKind: "CALL_LOG_REPLY",
       });
     });

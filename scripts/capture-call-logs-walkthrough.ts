@@ -1,5 +1,5 @@
 /**
- * Real-app Call Logs inbox screenshots (fake seed data).
+ * Real-app call log list, reply dialog, and thread screenshots (fake seed data).
  */
 import fs from "fs";
 import path from "path";
@@ -10,6 +10,7 @@ const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const ARTIFACT_ROOT = "/opt/cursor/artifacts";
 const TEST_PASSWORD = "TestPassword1234!";
 const TOTP_SECRET = "JBSWY3DPEHPK3PXP";
+const CS_EMAIL = "demo-cs@test.local";
 
 async function loginUser(page: Page, locale: "en" | "ar", email: string) {
   await page.goto(`${BASE_URL}/${locale}/login`, { waitUntil: "domcontentloaded" });
@@ -63,6 +64,40 @@ async function captureCallLogsTab(
   await screenshotLocator(panel, fileName);
 }
 
+async function captureUnitTimeline(
+  page: Page,
+  locale: "en" | "ar",
+  unitCode: string,
+  fileName: string
+) {
+  await page.goto(
+    `${BASE_URL}/${locale}/units?query=${encodeURIComponent(unitCode)}`,
+    { waitUntil: "domcontentloaded" }
+  );
+  const unitLink = page.getByRole("link", { name: new RegExp(unitCode, "i") }).first();
+  await unitLink.waitFor({ timeout: 60_000 });
+  await unitLink.click();
+  await page.getByRole("tab", { name: /timeline|الجدول الزمني/i }).click();
+  await page.getByRole("button", { name: /calls|المكالمات/i }).click();
+  const timelineCard = page.locator("article").first().locator("..").locator("..");
+  await screenshotLocator(timelineCard, fileName);
+}
+
+async function captureReplyDialog(
+  page: Page,
+  locale: "en" | "ar",
+  fileName: string
+) {
+  const replyButton = page
+    .getByRole("button", { name: /reply|رد/i })
+    .first();
+  await replyButton.waitFor({ timeout: 30_000 });
+  await replyButton.click();
+  const dialog = page.getByRole("dialog");
+  await screenshotLocator(dialog, fileName);
+  await page.keyboard.press("Escape");
+}
+
 async function main() {
   fs.mkdirSync(ARTIFACT_ROOT, { recursive: true });
   const browser = await chromium.launch({ headless: true });
@@ -79,20 +114,25 @@ async function main() {
       "demo-mgmt@test.local",
       `call_logs_inbox_manager_${locale}.png`
     );
-    await context.close();
-  }
-
-  {
-    const context = await browser.newContext({
-      locale: "en-US",
-      viewport: { width: 390, height: 844 },
-    });
-    const page = await context.newPage();
-    await captureCallLogsTab(
+    await captureUnitTimeline(
       page,
-      "en",
-      "demo-mgmt@test.local",
-      "call_logs_inbox_manager_mobile_390.png"
+      locale,
+      "CALLLOG-REPLIED",
+      `call_log_unit_list_${locale}.png`
+    );
+    await loginUser(page, locale, CS_EMAIL);
+    await captureUnitTimeline(
+      page,
+      locale,
+      "CALLLOG-AWAITING",
+      `call_log_unit_awaiting_${locale}.png`
+    );
+    await captureReplyDialog(page, locale, `call_log_reply_dialog_${locale}.png`);
+    await captureUnitTimeline(
+      page,
+      locale,
+      "CALLLOG-REPLIED",
+      `call_log_unit_thread_${locale}.png`
     );
     await context.close();
   }
