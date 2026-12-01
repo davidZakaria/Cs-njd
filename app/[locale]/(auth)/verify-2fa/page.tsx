@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { getSession, useSession } from "next-auth/react";
-import { AlertCircle, Clock, Loader2, LogOut, RefreshCw } from "lucide-react";
+import { AlertCircle, Clock, Loader2, RefreshCw } from "lucide-react";
 
 import {
   getPostAuthRedirect,
@@ -325,11 +325,7 @@ export default function Verify2FAPage() {
                 )}
               </Button>
             ) : null}
-              </>
-            )}
-          </div>
 
-          <div className="border-t pt-4">
             <Button
               type="button"
               variant="link"
@@ -337,11 +333,10 @@ export default function Verify2FAPage() {
               disabled={busy}
               onClick={goToLogoutForAnotherAccount}
             >
-              <span className="inline-flex items-center justify-center gap-2">
-                <LogOut className="size-4 shrink-0" aria-hidden />
-                <span>{t("backToLoginUseAnotherAccount")}</span>
-              </span>
+              {t("backToLoginUseAnotherAccount")}
             </Button>
+              </>
+            )}
           </div>
         </CardContent>
       </Card>
