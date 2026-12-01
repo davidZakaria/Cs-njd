@@ -42,6 +42,7 @@ async function ensureUser(email: string, name: string, role: Role) {
 
 async function main() {
   const csAgent = await ensureUser("demo-cs@test.local", "Demo CS Agent", "CS_AGENT");
+  await ensureUser("demo-cs-b@test.local", "Demo CS Agent B", "CS_AGENT");
   const manager = await ensureUser("demo-mgmt@test.local", "Demo Manager", "MANAGEMENT");
   const community = await ensureUser(
     "demo-community@test.local",
@@ -172,6 +173,8 @@ async function main() {
   console.log("Call log walkthrough seed complete");
   console.log(`Manager: demo-mgmt@test.local / ${TEST_PASSWORD}`);
   console.log(`CS agent: demo-cs@test.local / ${TEST_PASSWORD}`);
+  console.log(`CS agent B (cross-unit): demo-cs-b@test.local / ${TEST_PASSWORD}`);
+  console.log(`TOTP secret (shared): ${TOTP_SECRET}`);
 }
 
 main()

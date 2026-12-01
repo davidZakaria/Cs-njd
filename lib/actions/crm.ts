@@ -408,13 +408,11 @@ export async function createTicket(formData: FormData): Promise<ActionResult> {
   const communityAccess = await assertCommunityUnitAccess(session.user, unit);
   if (communityAccess) return communityAccess;
 
-  if (isCsAgentRole(session.user.role)) {
-    const scope = await resolveCsAgentScope(session.user);
-    if (
-      !canCreateOrUpdateCaseOnUnit(session.user.role, { unitAgentId: unit.agentId }, scope)
-    ) {
-      return actionFail("Unauthorized");
-    }
+  if (
+    isCsAgentRole(session.user.role) &&
+    !canCreateOrUpdateCaseOnUnit(session.user.role, { unitAgentId: unit.agentId })
+  ) {
+    return actionFail("Unauthorized");
   }
 
   const gateError = await assertCanResolveTicket(

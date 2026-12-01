@@ -1,8 +1,5 @@
 import { auth } from "@/lib/auth";
-import {
-  canAccessUnitAsCsAgent,
-  resolveCsAgentScope,
-} from "@/lib/auth/cs-agent-scope";
+import { canViewUnitProfile } from "@/lib/auth/role-permissions";
 import { prisma } from "@/lib/prisma";
 import { getCompanyProfileSettings } from "@/lib/system/settings-store";
 import { HandoverProtocolDocument } from "@/components/print/handover-protocol-document";
@@ -48,12 +45,7 @@ export default async function HandoverPrintPage({
 
   if (!unit) notFound();
 
-  const csScope =
-    session.user.role === "CS_AGENT"
-      ? await resolveCsAgentScope(session.user)
-      : null;
-
-  if (csScope && !canAccessUnitAsCsAgent(csScope, unit.agentId)) {
+  if (!canViewUnitProfile(session.user.role)) {
     redirect(`/${locale}/units`);
   }
 

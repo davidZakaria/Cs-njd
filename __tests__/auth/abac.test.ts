@@ -79,7 +79,7 @@ describe("ABAC - Attribute-Based Access Control", () => {
       expect(result).toBeNull();
     });
 
-    it("denies CS_AGENT from mutating another agent's ticket", async () => {
+    it("allows CS_AGENT to mutate tickets on any unit", async () => {
       const { assertCsAgentCanMutateTicket } = await import("@/lib/auth/abac");
       
       const user = { id: "cs-agent-1", role: "CS_AGENT" as Role };
@@ -90,9 +90,7 @@ describe("ABAC - Attribute-Based Access Control", () => {
       
       const result = await assertCsAgentCanMutateTicket(user, ticket);
       
-      expect(result).not.toBeNull();
-      expect(result?.success).toBe(false);
-      expect(result).toHaveProperty("error", "Unauthorized");
+      expect(result).toBeNull();
     });
 
     it("denies COMMUNITY_MANAGEMENT from mutating tickets", async () => {

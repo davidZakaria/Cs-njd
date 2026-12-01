@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Clock, Phone } from "lucide-react";
+import { Check, Clock, Phone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { ActivityNotificationItem } from "@/lib/actions/notifications";
@@ -22,23 +22,6 @@ function CallLogReplyBadge({
   locale: string;
 }) {
   const t = useTranslations("activityNotifications.callLogReply");
-
-  if (reply.kind === "no_agent") {
-    const label = t("noCsAgent");
-    return (
-      <Badge
-        variant="outline"
-        title={label}
-        className={cn(
-          statusBadgeClass,
-          "border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-        )}
-      >
-        <AlertTriangle className="size-3 shrink-0" aria-hidden />
-        <span className="min-w-0 whitespace-normal">{label}</span>
-      </Badge>
-    );
-  }
 
   if (reply.kind === "cs_replied" && reply.agentName && reply.repliedAt) {
     const time = formatDisplayDateTime(reply.repliedAt, locale);

@@ -313,13 +313,11 @@
     "loggedBy": "سجّلها {name}",
     "callLogReply": {
       "awaitingReply": "بانتظار رد خدمة العملاء",
-      "repliedBadge": "تم الرد من خدمة العملاء · {agent} · {time}",
-      "noCsAgent": "لا يوجد موظف خدمة عملاء"
+      "repliedBadge": "تم الرد من خدمة العملاء · {agent} · {time}"
     },
     "callLogFilters": {
       "all": "الكل",
       "awaiting_cs_reply": "بانتظار رد خدمة العملاء",
-      "no_agent": "بلا موظف",
       "emptyFilter": "لا توجد مكالمات تطابق هذا التصفية."
     },
     "emptyRequestsAndFiles": "لا تنبيهات طلبات أو نسخ ممسوحة بعد.",
