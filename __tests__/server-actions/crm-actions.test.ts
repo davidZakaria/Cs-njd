@@ -266,7 +266,7 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
       expect(result.success).toBe(true);
     });
 
-    it("denies CS_AGENT from updating another agent's ticket", async () => {
+    it("allows CS_AGENT to update workflow on another agent's unit ticket", async () => {
       mockAuth.mockResolvedValue(createMockSession({
         id: "cs-agent-1",
         role: "CS_AGENT",
@@ -277,6 +277,7 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
         unit: { id: "unit-1", agentId: "other-agent", unitCode: "A-101" },
       });
       mockPrismaTicket.findUnique.mockResolvedValue(ticket);
+      mockPrismaTicket.update.mockResolvedValue({ ...ticket, status: "ENGINEERING" });
       
       const { updateTicketStatus } = await import("@/lib/actions/crm");
       const formData = new FormData();
@@ -285,8 +286,7 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
       
       const result = await updateTicketStatus(formData);
       
-      expect(result.success).toBe(false);
-      expect(result).toHaveProperty("error", "Unauthorized");
+      expect(result.success).toBe(true);
     });
 
     it("allows SUPER_ADMIN to update any ticket", async () => {
@@ -672,7 +672,7 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
       );
     });
 
-    it("denies CS agent from creating ticket on another agent's unit", async () => {
+    it("allows CS agent to create a ticket on another agent's unit", async () => {
       const actorId = "cs-agent-2";
       const ownerId = "cs-agent-1";
       mockAuth.mockResolvedValue(createMockSession({
@@ -681,8 +681,15 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
         name: "Agent Two",
       }));
 
-      const unit = { id: "unit-1", agentId: ownerId, unitCode: "A-101" };
+      const unit = {
+        id: "unit-1",
+        agentId: ownerId,
+        unitCode: "A-101",
+        project: { id: "proj-jamila", name: "JAMILA NORTH COAST" },
+        client: { name: "Client" },
+      };
       mockPrismaUnit.findUnique.mockResolvedValue(unit);
+      mockPrismaTicket.create.mockResolvedValue({ id: "cross-unit-note" });
 
       const { createTicket } = await import("@/lib/actions/crm");
 
@@ -692,9 +699,48 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
 
       const result = await createTicket(formData);
 
+      expect(result.success).toBe(true);
+      expect(mockPrismaTicket.create).toHaveBeenCalled();
+    });
+
+    it("allows CS agent to log a call on another agent's unit", async () => {
+      mockAuth.mockResolvedValue(
+        createMockSession({ id: "cs-agent-2", role: "CS_AGENT" })
+      );
+      mockPrismaUnit.findUnique.mockResolvedValue({
+        id: "unit-1",
+        agentId: "cs-agent-1",
+        unitCode: "A-101",
+        agent: { id: "cs-agent-1" },
+        project: { id: "proj-jamila", name: "JAMILA NORTH COAST" },
+        client: { name: "Client" },
+      });
+      mockPrismaTicket.create.mockResolvedValue({ id: "call-3" });
+
+      const { logCallQuickAction } = await import("@/lib/actions/crm");
+      const result = await logCallQuickAction({
+        unitId: "unit-1",
+        notes: "Followed up for assigned colleague",
+      });
+
+      expect(result.success).toBe(true);
+      expect(mockPrismaTicket.create).toHaveBeenCalled();
+    });
+
+    it("denies ENGINEER from creating timeline tickets", async () => {
+      mockAuth.mockResolvedValue(
+        createMockSession({ id: "engineer-1", role: "ENGINEER" })
+      );
+
+      const { createTicket } = await import("@/lib/actions/crm");
+      const formData = new FormData();
+      formData.set("unitId", "unit-1");
+      formData.set("notes", "Should not create");
+
+      const result = await createTicket(formData);
+
       expect(result.success).toBe(false);
       expect(result).toHaveProperty("error", "Unauthorized");
-      expect(mockPrismaTicket.create).not.toHaveBeenCalled();
     });
 
     it("requires notes for ticket creation", async () => {

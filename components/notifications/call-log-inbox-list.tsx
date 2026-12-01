@@ -17,7 +17,12 @@ function matchesFilter(
 ): boolean {
   if (filter === "all") return true;
   if (!item.callLogReply) return filter === "awaiting_cs_reply";
-  if (filter === "no_agent") return item.callLogReply.kind === "no_agent";
+  if (filter === "no_agent") {
+    return (
+      item.callLogReply.kind === "awaiting_cs_reply" &&
+      !item.callLogReply.agentName
+    );
+  }
   if (filter === "awaiting_cs_reply") {
     return item.callLogReply.kind === "awaiting_cs_reply";
   }
@@ -45,7 +50,12 @@ export function CallLogInboxList({
     let noAgent = 0;
     for (const item of items) {
       if (item.callLogReply?.kind === "awaiting_cs_reply") awaiting += 1;
-      if (item.callLogReply?.kind === "no_agent") noAgent += 1;
+      if (
+        item.callLogReply?.kind === "awaiting_cs_reply" &&
+        !item.callLogReply.agentName
+      ) {
+        noAgent += 1;
+      }
     }
     return { all: items.length, awaiting_cs_reply: awaiting, no_agent: noAgent };
   }, [items]);

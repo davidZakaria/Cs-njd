@@ -17,14 +17,12 @@ type InboxRow = {
 
 const OPEN_STATUSES: TicketStatus[] = ["PENDING", "ENGINEERING", "LEGAL"];
 
-function isQualifyingReplyAuthor(
-  role: Role,
-  userId: string,
-  unitAgentId: string | null
-): boolean {
-  if (role === "MANAGEMENT" || role === "SUPER_ADMIN") return true;
-  if (role === "CS_AGENT" && unitAgentId && userId === unitAgentId) return true;
-  return false;
+function isQualifyingReplyAuthor(role: Role): boolean {
+  return (
+    role === "MANAGEMENT" ||
+    role === "SUPER_ADMIN" ||
+    role === "CS_AGENT"
+  );
 }
 
 type UnitTicketRow = {
@@ -63,7 +61,6 @@ function considerCandidate(
 function findReplyForCall(
   callTicketId: string,
   callAt: number,
-  unitAgentId: string | null,
   unitTickets: UnitTicketRow[]
 ): { agentName: string; repliedAt: Date } | null {
   let best: { agentName: string; repliedAt: Date } | null = null;
@@ -71,10 +68,7 @@ function findReplyForCall(
   for (const row of unitTickets) {
     if (row.id !== callTicketId && row.createdAt.getTime() > callAt) {
       const author = row.createdBy;
-      if (
-        author &&
-        isQualifyingReplyAuthor(author.role, author.id, unitAgentId)
-      ) {
+      if (author && isQualifyingReplyAuthor(author.role)) {
         best = considerCandidate(best, {
           agentName: displayName(author),
           repliedAt: row.createdAt,
@@ -88,15 +82,11 @@ function findReplyForCall(
     if (!isPendingPartyAwayFromCs(row.pendingParty)) continue;
     if (row.updatedAt.getTime() <= callAt) continue;
 
-    const actor =
-      row.createdBy &&
-      isQualifyingReplyAuthor(row.createdBy.role, row.createdBy.id, unitAgentId)
-        ? row.createdBy
-        : row.agent;
-    if (!actor) continue;
+    const author = row.createdBy;
+    if (!author || !isQualifyingReplyAuthor(author.role)) continue;
 
     best = considerCandidate(best, {
-      agentName: displayName(actor),
+      agentName: displayName(author),
       repliedAt: row.updatedAt,
     });
   }
@@ -143,10 +133,9 @@ export async function attachCallLogReplyToItems(
   });
 
   const unitIds = [...new Set(callTickets.map((t) => t.unitId))];
-  const needsUnitTicketScan = callTickets.some((t) => Boolean(t.unit.agentId));
 
   const unitTickets =
-    needsUnitTicketScan && unitIds.length > 0
+    unitIds.length > 0
       ? await basePrisma.ticket.findMany({
     where: { unitId: { in: unitIds }, deletedAt: null },
     select: {
@@ -181,16 +170,13 @@ export async function attachCallLogReplyToItems(
       null;
 
     let info: CallLogReplyInfo;
-    if (!unitAgentId) {
-      info = { kind: "no_agent", agentName: null, repliedAt: null };
-    } else if (!call) {
+    if (!call) {
       info = { kind: "awaiting_cs_reply", agentName, repliedAt: null };
     } else {
       const rows = ticketsByUnit.get(call.unitId) ?? [];
       const reply = findReplyForCall(
         call.id,
         call.createdAt.getTime(),
-        unitAgentId,
         rows
       );
 
@@ -203,7 +189,7 @@ export async function attachCallLogReplyToItems(
       } else {
         info = {
           kind: "awaiting_cs_reply",
-          agentName,
+          agentName: unitAgentId ? agentName : null,
           repliedAt: null,
         };
       }

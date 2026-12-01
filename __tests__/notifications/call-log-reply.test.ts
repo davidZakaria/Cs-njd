@@ -127,15 +127,35 @@ describe("call log CS reply status", () => {
     });
   });
 
-  it("reports no CS agent when unit is unassigned", async () => {
-    mockTicketFindMany.mockResolvedValueOnce([
-      {
-        id: "call-3",
-        unitId: "unit-3",
-        createdAt: new Date(),
-        unit: { agentId: null, agent: null },
-      },
-    ]);
+  it("awaits CS reply when unit is unassigned and no qualifying note yet", async () => {
+    const callAt = new Date("2026-11-22T10:00:00.000Z");
+
+    mockTicketFindMany
+      .mockResolvedValueOnce([
+        {
+          id: "call-3",
+          unitId: "unit-3",
+          createdAt: callAt,
+          unit: { agentId: null, agent: null },
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: "call-3",
+          unitId: "unit-3",
+          status: "PENDING",
+          pendingParty: "CUSTOMER_SERVICE",
+          createdAt: callAt,
+          updatedAt: callAt,
+          agent: null,
+          createdBy: {
+            id: "community-1",
+            name: "Community",
+            email: null,
+            role: "COMMUNITY_MANAGEMENT",
+          },
+        },
+      ]);
 
     const { attachCallLogReplyToItems } = await import(
       "@/lib/notifications/call-log-reply"
@@ -147,10 +167,74 @@ describe("call log CS reply status", () => {
     );
 
     expect(map.get("n-mgmt")).toEqual({
-      kind: "no_agent",
+      kind: "awaiting_cs_reply",
       agentName: null,
       repliedAt: null,
     });
-    expect(mockTicketFindMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks replied when a non-assigned CS agent adds a qualifying note", async () => {
+    const callAt = new Date("2026-11-22T10:00:00.000Z");
+    const replyAt = new Date("2026-11-22T11:00:00.000Z");
+
+    mockTicketFindMany
+      .mockResolvedValueOnce([
+        {
+          id: "call-4",
+          unitId: "unit-4",
+          createdAt: callAt,
+          unit: {
+            agentId: "assigned-agent",
+            agent: { id: "assigned-agent", name: "Owner", email: null },
+          },
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: "call-4",
+          unitId: "unit-4",
+          status: "PENDING",
+          pendingParty: "CUSTOMER_SERVICE",
+          createdAt: callAt,
+          updatedAt: callAt,
+          agent: null,
+          createdBy: {
+            id: "community-1",
+            name: "Community",
+            email: null,
+            role: "COMMUNITY_MANAGEMENT",
+          },
+        },
+        {
+          id: "note-9",
+          unitId: "unit-4",
+          status: "PENDING",
+          pendingParty: "NONE",
+          createdAt: replyAt,
+          updatedAt: replyAt,
+          agent: { id: "other-cs", name: "Other CS", email: null },
+          createdBy: {
+            id: "other-cs",
+            name: "Other CS",
+            email: null,
+            role: "CS_AGENT",
+          },
+        },
+      ]);
+
+    const { attachCallLogReplyToItems } = await import(
+      "@/lib/notifications/call-log-reply"
+    );
+
+    const map = await attachCallLogReplyToItems(
+      [{ id: "n-mgmt", dedupeKey: "call-log:call-4" }],
+      "MANAGEMENT"
+    );
+
+    expect(map.get("n-mgmt")).toEqual({
+      kind: "cs_replied",
+      agentName: "Other CS",
+      repliedAt: replyAt.toISOString(),
+    });
   });
 });

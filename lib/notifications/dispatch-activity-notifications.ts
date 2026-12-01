@@ -1,5 +1,4 @@
 import { formatCallLogNotesForDisplay } from "@/lib/calls/call-log-notes";
-import { resolveCsAgentScope } from "@/lib/auth/cs-agent-scope";
 import { isCommunityManagementRole } from "@/lib/auth/unit-roles";
 import { callLogDedupeKey } from "@/lib/notifications/call-log-dedupe";
 import { encodeBilingual } from "@/lib/notifications/bilingual";
@@ -50,14 +49,7 @@ async function resolveRecipientUserIds(unit: UnitContext): Promise<string[]> {
     }
 
     if (user.role === "CS_AGENT") {
-      const scope = await resolveCsAgentScope({
-        id: user.id,
-        email: user.email,
-        role: user.role,
-      });
-      if (unit.agentId && scope.effectiveAgentId === unit.agentId) {
-        recipientIds.add(user.id);
-      }
+      recipientIds.add(user.id);
     }
   }
 

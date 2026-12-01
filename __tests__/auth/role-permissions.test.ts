@@ -75,11 +75,9 @@ describe("role-permissions matrix", () => {
       expect(canUploadClientNationalIdScan(role)).toBe(true);
     });
 
-    it("keeps cases and handover checklist assignment-scoped", () => {
-      expect(
-        canCreateOrUpdateCaseOnUnit(role, assigned, csScope)
-      ).toBe(true);
-      expect(canCreateOrUpdateCaseOnUnit(role, other, csScope)).toBe(false);
+    it("may create or update cases on any unit; handover checklist stays assignment-scoped", () => {
+      expect(canCreateOrUpdateCaseOnUnit(role, assigned, csScope)).toBe(true);
+      expect(canCreateOrUpdateCaseOnUnit(role, other, csScope)).toBe(true);
       expect(canEditCsHandoverChecklist(role, assigned, csScope)).toBe(true);
       expect(canEditCsHandoverChecklist(role, other, csScope)).toBe(false);
     });

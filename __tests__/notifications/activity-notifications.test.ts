@@ -35,7 +35,7 @@ describe("dispatch call log activity", () => {
     client: { name: "Client A" },
   };
 
-  it("notifies management and assigned CS agent for every call", async () => {
+  it("notifies management, community, and every CS agent for every call", async () => {
     mockUserFindMany.mockResolvedValue([
       { id: "mgmt-1", role: "MANAGEMENT", email: "m@njd.com" },
       { id: "agent-1", role: "CS_AGENT", email: "a@njd.com" },
@@ -61,7 +61,7 @@ describe("dispatch call log activity", () => {
     expect(userIds).toContain("mgmt-1");
     expect(userIds).toContain("agent-1");
     expect(userIds).toContain("community-1");
-    expect(userIds).not.toContain("agent-2");
+    expect(userIds).toContain("agent-2");
     const actorRow = payload.data.find(
       (row: { userId: string }) => row.userId === "community-1"
     );

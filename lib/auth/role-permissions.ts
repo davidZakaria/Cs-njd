@@ -65,14 +65,12 @@ export function canCommunityActOnUnit(project: ProjectRef): boolean {
 
 export function canCreateOrUpdateCaseOnUnit(
   role: Role,
-  assignment: UnitAssignment,
-  scope?: CsAgentScope | null
+  _assignment?: UnitAssignment,
+  _scope?: CsAgentScope | null
 ): boolean {
   if (isCommunityManagementRole(role)) return false;
   if (isAdminUnitManager(role) || role === "SUPER_ADMIN") return true;
-  if (isCsAgentRole(role) && scope) {
-    return isCsAgentAssignedToUnit(scope, assignment);
-  }
+  if (isCsAgentRole(role)) return true;
   return false;
 }
 

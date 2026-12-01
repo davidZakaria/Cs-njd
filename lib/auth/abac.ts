@@ -1,7 +1,6 @@
 import type { Role } from "@prisma/client";
 
 import { actionFail, type ActionResult } from "@/lib/actions/result";
-import { isCaseOwnedByUser } from "@/lib/cases/ownership";
 import {
   canAccessUnitAsCsAgent,
   resolveCsAgentScope,
@@ -9,7 +8,10 @@ import {
 } from "@/lib/auth/cs-agent-scope";
 import { canManageUnitTickets } from "@/lib/auth/unit-ticket-access";
 import { isCommunityManagedProject } from "@/lib/auth/community-project-scope";
-import { isCommunityManagementRole } from "@/lib/auth/unit-roles";
+import {
+  isCommunityManagementRole,
+  isCsAgentRole,
+} from "@/lib/auth/unit-roles";
 
 export async function assertCsAgentCanMutateTicket(
   user: SessionUserForScope,
@@ -23,22 +25,11 @@ export async function assertCsAgentCanMutateTicket(
     return actionFail("Unauthorized");
   }
 
-  if (user.role !== "CS_AGENT") {
-    return actionFail("Unauthorized");
+  if (isCsAgentRole(user.role)) {
+    return null;
   }
 
-  const scope = await resolveCsAgentScope(user);
-  if (
-    !isCaseOwnedByUser(
-      ticket.agentId,
-      ticket.unit.agentId,
-      scope.effectiveAgentId
-    )
-  ) {
-    return actionFail("Unauthorized");
-  }
-
-  return null;
+  return actionFail("Unauthorized");
 }
 
 export async function assertCsAgentUnitAccess(
