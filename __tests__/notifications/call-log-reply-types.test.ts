@@ -18,14 +18,16 @@ describe("roleShowsCallLogReplyStatus", () => {
 });
 
 describe("roleShowsCallLogReplyOnUnitTimeline", () => {
-  it("includes community and CS agents", () => {
-    expect(roleShowsCallLogReplyOnUnitTimeline("COMMUNITY_MANAGEMENT")).toBe(
-      true
-    );
+  it("includes CS and management only", () => {
     expect(roleShowsCallLogReplyOnUnitTimeline("CS_AGENT")).toBe(true);
+    expect(roleShowsCallLogReplyOnUnitTimeline("MANAGEMENT")).toBe(true);
+    expect(roleShowsCallLogReplyOnUnitTimeline("SUPER_ADMIN")).toBe(true);
   });
 
-  it("excludes operations", () => {
+  it("excludes community and operations", () => {
+    expect(roleShowsCallLogReplyOnUnitTimeline("COMMUNITY_MANAGEMENT")).toBe(
+      false
+    );
     expect(roleShowsCallLogReplyOnUnitTimeline("OPERATIONS")).toBe(false);
   });
 });

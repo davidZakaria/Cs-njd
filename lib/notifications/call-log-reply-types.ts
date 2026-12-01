@@ -16,7 +16,11 @@ export function roleShowsCallLogReplyStatus(role: Role | string): boolean {
   );
 }
 
-/** Unit timeline: inbox roles plus CS agents (Reply button is CS-only). */
+/** Unit timeline badges (excludes community; Reply is CS-only). */
 export function roleShowsCallLogReplyOnUnitTimeline(role: Role | string): boolean {
-  return roleShowsCallLogReplyStatus(role) || role === "CS_AGENT";
+  return (
+    role === "CS_AGENT" ||
+    role === "MANAGEMENT" ||
+    role === "SUPER_ADMIN"
+  );
 }

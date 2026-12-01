@@ -6,10 +6,7 @@ import path from "path";
 import { chromium, type Locator, type Page } from "playwright";
 import { PrismaClient } from "@prisma/client";
 
-import {
-  loginWalkthroughCommunity,
-  loginWalkthroughCsAgent,
-} from "./lib/playwright-walkthrough-login";
+import { loginWalkthroughCsAgent } from "./lib/playwright-walkthrough-login";
 
 const prisma = new PrismaClient();
 
@@ -160,20 +157,45 @@ async function runLocale(locale: "en" | "ar", demoUnitId: string) {
   await browser.close();
 }
 
-async function captureCommunityTimelineAr(demoUnitId: string) {
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await loginWalkthroughCommunity(page, BASE_URL, "ar");
-  await openNotesTab(page, "ar", demoUnitId);
-  await page.getByRole("button", { name: /مكالمات/i }).click();
-  const card = timelineCard(page, "ar");
-  await card.scrollIntoViewIfNeeded();
-  const replyCount = await page.getByRole("button", { name: /^رد$/i }).count();
-  if (replyCount > 0) {
-    throw new Error("Community user must not see Reply on call logs");
+async function capturePickerAndReplyDialogs(demoUnitId: string) {
+  for (const locale of ["en", "ar"] as const) {
+    const cancelLabel = locale === "ar" ? /إلغاء/i : /cancel/i;
+    const browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await loginWalkthroughCsAgent(page, BASE_URL, locale);
+    await openNotesTab(page, locale, demoUnitId);
+    const addNoteLabel =
+      locale === "ar" ? /إضافة ملاحظة|أضف ملاحظة/i : /add note/i;
+    await page.getByRole("button", { name: addNoteLabel }).click();
+    const kindTrigger = page.getByRole("dialog").getByRole("combobox").first();
+    await kindTrigger.click();
+    await page.getByRole("listbox").waitFor({ state: "visible", timeout: 15_000 });
+    await shot(page, `01-picker-open-${locale}.png`);
+    await page.getByRole("button", { name: cancelLabel }).click();
+
+    const replyUnit = await prisma.unit.findFirst({
+      where: { unitCode: REPLY_UNIT_CODE },
+      select: { id: true },
+    });
+    if (!replyUnit) throw new Error(`Unit ${REPLY_UNIT_CODE} not found`);
+    await openNotesTab(page, locale, replyUnit.id);
+    await page.getByRole("button", { name: locale === "ar" ? /مكالمات/i : /^calls$/i }).click();
+    const awaitingCard = page
+      .locator("article")
+      .filter({
+        hasText:
+          locale === "ar" ? /في انتظار رد|بانتظار/i : /awaiting.*reply/i,
+      })
+      .first();
+    await awaitingCard.waitFor({ state: "visible", timeout: 60_000 });
+    const replyLabel = locale === "ar" ? /رد/i : /reply/i;
+    await awaitingCard.getByRole("button", { name: replyLabel }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor({ state: "visible", timeout: 15_000 });
+    await page.waitForTimeout(350);
+    await shot(page, `04-call-log-reply-dialog-${locale}.png`);
+    await browser.close();
   }
-  await shot(page, "06-community-timeline-badge-ar.png", card);
-  await browser.close();
 }
 
 async function main() {
@@ -184,14 +206,12 @@ async function main() {
         select: { id: true },
       })) ?? null;
     if (!demoUnit) throw new Error(`Unit ${UNIT_CODE} not found — run seed first`);
-    const mode = process.env.CAPTURE_MODE ?? "full";
-    if (mode === "ar-focus") {
-      await runLocale("ar", demoUnit.id);
-      await captureCommunityTimelineAr(demoUnit.id);
-    } else {
+    const mode = process.env.CAPTURE_MODE ?? "dialogs-only";
+    if (mode === "full") {
       await runLocale("en", demoUnit.id);
       await runLocale("ar", demoUnit.id);
-      await captureCommunityTimelineAr(demoUnit.id);
+    } else {
+      await capturePickerAndReplyDialogs(demoUnit.id);
     }
   } finally {
     await prisma.$disconnect();
