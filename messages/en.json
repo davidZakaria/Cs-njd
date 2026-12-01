@@ -1109,6 +1109,15 @@
     "notesPlaceholder": "Notes",
     "noTickets": "No tickets yet",
     "reopenCaseHint": "Use ↩ Reopen Case above to reverse closure.",
+    "csAddNote": {
+      "whatIsThisAbout": "What is this about?",
+      "selectCallLog": "Which call log are you replying to?",
+      "selectDepartmentRequest": "Which open request are you following up on?",
+      "noCallLogs": "No call logs on this unit yet. Log a call first or choose another note type.",
+      "noOpenRequests": "No open department requests on this unit. Use “New department request” to open one.",
+      "openRequestForm": "Open request form",
+      "newRequestHint": "This opens the department request form for this unit. No timeline note is saved until you submit a request."
+    },
     "timelineFilterAll": "All",
     "timelineFilterNotes": "Notes",
     "timelineFilterCalls": "Calls",
@@ -1806,6 +1815,15 @@
       "FEEDBACK_HISTORY": "Old Feedback",
       "LEGAL": "Legal",
       "GENERAL": "General"
+    },
+    "ticketNoteKind": {
+      "CALL_LOG_REPLY": "Call log reply",
+      "OUTBOUND_CALL": "Outbound call",
+      "GENERAL_FOLLOW_UP": "General follow-up",
+      "HANDOVER_FOLLOW_UP": "Handover / delivery follow-up",
+      "PAYMENT_REMINDER": "Payment reminder",
+      "CHASE_DEPARTMENT_REQUEST": "Chasing a department request",
+      "NEW_DEPARTMENT_REQUEST": "New department request"
     },
     "role": {
       "CS_AGENT": "CS Agent",

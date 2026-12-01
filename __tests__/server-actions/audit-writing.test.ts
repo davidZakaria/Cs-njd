@@ -99,19 +99,46 @@ describe("server actions write audit context for mutations", () => {
     });
   });
 
-  it("createTicket records the acting user for the case create", async () => {
+  it("createCsUnitNote records the acting user for the case create", async () => {
     const actorId = "cs-agent-1";
     mockAuth.mockResolvedValue(session({ id: actorId, role: "CS_AGENT" }));
     mockPrismaUnit.findUnique.mockResolvedValue({
       id: "unit-1",
       agentId: actorId,
       unitCode: "A-101",
+      project: { id: "p1", name: "Jamila" },
+      client: { name: "Client" },
+    });
+
+    const { createCsUnitNote } = await import("@/lib/actions/crm");
+    const formData = new FormData();
+    formData.set("unitId", "unit-1");
+    formData.set("noteKind", "GENERAL_FOLLOW_UP");
+    formData.set("notes", "New case notes");
+
+    const result = await createCsUnitNote(formData);
+
+    expect(result.success).toBe(true);
+    expect(auditRows).toContainEqual({
+      userId: actorId,
+      tableName: "Ticket",
+      action: "CREATE",
+    });
+  });
+
+  it("createTicket records the acting user for management timeline create", async () => {
+    const actorId = "mgmt-1";
+    mockAuth.mockResolvedValue(session({ id: actorId, role: "MANAGEMENT" }));
+    mockPrismaUnit.findUnique.mockResolvedValue({
+      id: "unit-1",
+      agentId: "cs-agent-1",
+      unitCode: "A-101",
     });
 
     const { createTicket } = await import("@/lib/actions/crm");
     const formData = new FormData();
     formData.set("unitId", "unit-1");
-    formData.set("notes", "New case notes");
+    formData.set("notes", "Management note");
 
     const result = await createTicket(formData);
 

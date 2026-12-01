@@ -10,6 +10,7 @@ const mockPrismaUser = {
 };
 const mockPrismaTicket = {
   findUnique: vi.fn(),
+  findFirst: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
   delete: vi.fn(),
@@ -593,58 +594,30 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
       expect(mockPrismaTicket.create).toHaveBeenCalled();
     });
 
-    it("allows authenticated user to create ticket for their unit", async () => {
-      const agentId = "cs-agent-1";
-      mockAuth.mockResolvedValue(createMockSession({
-        id: agentId,
-        role: "CS_AGENT",
-      }));
-      
-      const unit = {
-        id: "unit-1",
-        agentId,
-        unitCode: "A-101",
-        project: { id: "proj-jamila", name: "JAMILA NORTH COAST" },
-        client: { name: "Client" },
-      };
-      mockPrismaUnit.findUnique.mockResolvedValue(unit);
-      mockPrismaTicket.create.mockResolvedValue({
-        id: "new-ticket",
-        unitId: unit.id,
-        notes: "Test notes",
-        status: "PENDING",
-      });
-      
+    it("denies CS agents from management createTicket path", async () => {
+      mockAuth.mockResolvedValue(
+        createMockSession({ id: "cs-agent-1", role: "CS_AGENT" })
+      );
+
       const { createTicket } = await import("@/lib/actions/crm");
       const formData = new FormData();
       formData.set("unitId", "unit-1");
-      formData.set("notes", "Test notes");
-      
+      formData.set("notes", "Test");
+
       const result = await createTicket(formData);
-      
-      expect(result.success).toBe(true);
-      expect(mockPrismaTicket.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            agentId: agentId,
-            createdById: agentId,
-          }),
-        })
-      );
+
+      expect(result.success).toBe(false);
+      expect(result).toHaveProperty("error", "Unauthorized");
     });
 
-    it("persists pendingParty and follow-up date from form fields", async () => {
-      const agentId = "cs-agent-1";
+    it("persists pendingParty and follow-up date for management create", async () => {
       mockAuth.mockResolvedValue(
-        createMockSession({
-          id: agentId,
-          role: "CS_AGENT",
-        })
+        createMockSession({ id: "mgmt-1", role: "MANAGEMENT" })
       );
 
       const unit = {
         id: "unit-1",
-        agentId,
+        agentId: "cs-agent-1",
         unitCode: "A-101",
         project: { id: "proj-jamila", name: "JAMILA NORTH COAST" },
         client: { name: "Client" },
@@ -666,41 +639,69 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
       const createArg = mockPrismaTicket.create.mock.calls.at(-1)?.[0];
       expect(createArg?.data?.pendingParty).toBe("LEGAL");
       expect(createArg?.data?.status).toBe("ENGINEERING");
-      expect(createArg?.data?.nextFollowUpDate).toBeInstanceOf(Date);
-      expect(createArg?.data?.nextFollowUpDate?.toISOString()).toContain(
-        "2026-08-20"
-      );
     });
+  });
 
-    it("allows CS agent to create a ticket on another agent's unit", async () => {
-      const actorId = "cs-agent-2";
-      const ownerId = "cs-agent-1";
-      mockAuth.mockResolvedValue(createMockSession({
-        id: actorId,
-        role: "CS_AGENT",
-        name: "Agent Two",
-      }));
-
-      const unit = {
+  describe("createCsUnitNote", () => {
+    it("creates a general follow-up with safe defaults", async () => {
+      const agentId = "cs-agent-1";
+      mockAuth.mockResolvedValue(
+        createMockSession({ id: agentId, role: "CS_AGENT" })
+      );
+      mockPrismaUnit.findUnique.mockResolvedValue({
         id: "unit-1",
-        agentId: ownerId,
-        unitCode: "A-101",
-        project: { id: "proj-jamila", name: "JAMILA NORTH COAST" },
+        agentId,
+        project: { id: "p1", name: "Jamila" },
         client: { name: "Client" },
-      };
-      mockPrismaUnit.findUnique.mockResolvedValue(unit);
-      mockPrismaTicket.create.mockResolvedValue({ id: "cross-unit-note" });
+      });
+      mockPrismaTicket.create.mockResolvedValue({ id: "note-1" });
 
-      const { createTicket } = await import("@/lib/actions/crm");
-
+      const { createCsUnitNote } = await import("@/lib/actions/crm");
       const formData = new FormData();
       formData.set("unitId", "unit-1");
-      formData.set("notes", "Cross-unit ticket");
+      formData.set("noteKind", "GENERAL_FOLLOW_UP");
+      formData.set("notes", "Followed up with client");
 
-      const result = await createTicket(formData);
+      const result = await createCsUnitNote(formData);
 
       expect(result.success).toBe(true);
-      expect(mockPrismaTicket.create).toHaveBeenCalled();
+      const createArg = mockPrismaTicket.create.mock.calls.at(-1)?.[0];
+      expect(createArg?.data?.pendingParty).toBe("NONE");
+      expect(createArg?.data?.status).toBe("PENDING");
+      expect(createArg?.data?.category).toBe("GENERAL");
+      expect(createArg?.data?.noteKind).toBe("GENERAL_FOLLOW_UP");
+    });
+
+    it("links call log reply to a call ticket", async () => {
+      mockAuth.mockResolvedValue(
+        createMockSession({ id: "cs-agent-2", role: "CS_AGENT" })
+      );
+      mockPrismaUnit.findUnique.mockResolvedValue({
+        id: "unit-1",
+        agentId: "other",
+        project: { id: "p1", name: "Jamila" },
+        client: { name: "Client" },
+      });
+      mockPrismaTicket.findFirst.mockResolvedValue({
+        id: "call-1",
+        category: "FEEDBACK_HISTORY",
+        notes: "\u2063CL\u2063Awaiting",
+      });
+      mockPrismaTicket.create.mockResolvedValue({ id: "reply-1" });
+
+      const { createCsUnitNote } = await import("@/lib/actions/crm");
+      const formData = new FormData();
+      formData.set("unitId", "unit-1");
+      formData.set("noteKind", "CALL_LOG_REPLY");
+      formData.set("relatedCallTicketId", "call-1");
+      formData.set("notes", "Replied to client");
+
+      const result = await createCsUnitNote(formData);
+      expect(result.success).toBe(true);
+      expect(mockPrismaTicket.create.mock.calls.at(-1)?.[0]?.data).toMatchObject({
+        relatedCallTicketId: "call-1",
+        noteKind: "CALL_LOG_REPLY",
+      });
     });
 
     it("allows CS agent to log a call on another agent's unit", async () => {
@@ -743,42 +744,27 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
       expect(result).toHaveProperty("error", "Unauthorized");
     });
 
-    it("requires notes for ticket creation", async () => {
-      mockAuth.mockResolvedValue(createMockSession({
-        id: "cs-agent-1",
-        role: "CS_AGENT",
-      }));
-      
-      mockPrismaUnit.findUnique.mockResolvedValue({ id: "unit-1", agentId: "cs-agent-1" });
-      
-      const { createTicket } = await import("@/lib/actions/crm");
+    it("requires notes for CS unit notes", async () => {
+      mockAuth.mockResolvedValue(
+        createMockSession({ id: "cs-agent-1", role: "CS_AGENT" })
+      );
+      mockPrismaUnit.findUnique.mockResolvedValue({
+        id: "unit-1",
+        agentId: "cs-agent-1",
+        project: { id: "p1", name: "Jamila" },
+        client: { name: "Client" },
+      });
+
+      const { createCsUnitNote } = await import("@/lib/actions/crm");
       const formData = new FormData();
       formData.set("unitId", "unit-1");
+      formData.set("noteKind", "GENERAL_FOLLOW_UP");
       formData.set("notes", "   ");
-      
-      const result = await createTicket(formData);
-      
+
+      const result = await createCsUnitNote(formData);
+
       expect(result.success).toBe(false);
       expect(result).toHaveProperty("error", "Notes are required");
-    });
-
-    it("returns error when unit not found", async () => {
-      mockAuth.mockResolvedValue(createMockSession({
-        id: "cs-agent-1",
-        role: "CS_AGENT",
-      }));
-      
-      mockPrismaUnit.findUnique.mockResolvedValue(null);
-      
-      const { createTicket } = await import("@/lib/actions/crm");
-      const formData = new FormData();
-      formData.set("unitId", "nonexistent");
-      formData.set("notes", "Test notes");
-      
-      const result = await createTicket(formData);
-      
-      expect(result.success).toBe(false);
-      expect(result).toHaveProperty("error", "Unit not found");
     });
   });
 

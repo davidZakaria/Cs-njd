@@ -1106,6 +1106,15 @@
     "deliveryDate": "تاريخ التسليم",
     "addFeedback": "إضافة ملاحظة",
     "reopenCaseHint": "استخدم زر «إعادة فتح البلاغ» أعلاه لإلغاء الإغلاق.",
+    "csAddNote": {
+      "whatIsThisAbout": "ما موضوع الملاحظة؟",
+      "selectCallLog": "أي مكالمة ترد عليها؟",
+      "selectDepartmentRequest": "أي طلب مفتوح تتابعه؟",
+      "noCallLogs": "لا توجد مكالمات مسجّلة على هذه الوحدة بعد. سجّل مكالمة أو اختر نوع ملاحظة آخر.",
+      "noOpenRequests": "لا توجد طلبات إدارية مفتوحة على هذه الوحدة. استخدم «طلب جديد من إدارة» لفتح طلب.",
+      "openRequestForm": "فتح نموذج الطلب",
+      "newRequestHint": "يفتح نموذج طلب الإدارة لهذه الوحدة. لن تُحفظ ملاحظة على الخط الزمني حتى تُرسِل الطلب."
+    },
     "timelineFilterAll": "الكل",
     "timelineFilterNotes": "ملاحظات",
     "timelineFilterCalls": "مكالمات",
@@ -1806,6 +1815,15 @@
       "FEEDBACK_HISTORY": "ملاحظات سابقة",
       "LEGAL": "قانوني",
       "GENERAL": "عام"
+    },
+    "ticketNoteKind": {
+      "CALL_LOG_REPLY": "رد على مكالمة",
+      "OUTBOUND_CALL": "مكالمة صادرة",
+      "GENERAL_FOLLOW_UP": "متابعة عامة",
+      "HANDOVER_FOLLOW_UP": "متابعة استلام / تسليم",
+      "PAYMENT_REMINDER": "تذكير بالسداد",
+      "CHASE_DEPARTMENT_REQUEST": "متابعة طلب مع إدارة",
+      "NEW_DEPARTMENT_REQUEST": "طلب جديد من إدارة"
     },
     "role": {
       "CS_AGENT": "موظف خدمة العملاء",

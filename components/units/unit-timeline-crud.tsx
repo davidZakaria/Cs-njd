@@ -4,12 +4,23 @@ import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Pencil, Phone, Plus, Trash2, PartyPopper } from "lucide-react";
 import {
+  createCsUnitNote,
   createTicket,
   deleteTicket,
   logCallQuickAction,
   updateTicketDetails,
   updateTicketStatus,
 } from "@/lib/actions/crm";
+import {
+  CS_NOTE_KINDS,
+  CS_NOTE_KIND_NEW_DEPARTMENT_REQUEST,
+  type CsNoteKindUi,
+} from "@/lib/tickets/cs-note-kind";
+
+type CsAddNotePickerValue =
+  | CsNoteKindUi
+  | typeof CS_NOTE_KIND_NEW_DEPARTMENT_REQUEST;
+import { useRouter } from "@/i18n/navigation";
 import { useCrudToast } from "@/hooks/use-crud-toast";
 import { useDomainLabels } from "@/hooks/use-domain-labels";
 import { ResolveCaseModal } from "@/components/cases/resolve-case-modal";
@@ -60,6 +71,7 @@ type TicketRow = {
   notes: string;
   category: string;
   categoryLabel: string;
+  noteKindLabel?: string | null;
   statusLabel: string;
   status: string;
   pendingParty: string;
@@ -325,12 +337,18 @@ function TicketCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge
-            variant="outline"
-            className={cn("font-normal", isCallLog && "border-sky-500/40")}
-          >
-            {ticket.categoryLabel}
-          </Badge>
+          {ticket.noteKindLabel ? (
+            <Badge variant="outline" className="font-normal">
+              {ticket.noteKindLabel}
+            </Badge>
+          ) : (
+            <Badge
+              variant="outline"
+              className={cn("font-normal", isCallLog && "border-sky-500/40")}
+            >
+              {ticket.categoryLabel}
+            </Badge>
+          )}
           {!isCallLog ? (
             <>
               <Badge variant="secondary" className="font-normal">
@@ -443,6 +461,8 @@ export function UnitTimelineCrud({
   gateContext,
   hideAddFeedback = false,
   canLogCall = true,
+  callLogPickerOptions = [],
+  openUnitRequestOptions = [],
 }: {
   unitId: string;
   tickets: TicketRow[];
@@ -460,9 +480,13 @@ export function UnitTimelineCrud({
   gateContext: SerializedResolutionContext;
   hideAddFeedback?: boolean;
   canLogCall?: boolean;
+  callLogPickerOptions?: Array<{ id: string; label: string }>;
+  openUnitRequestOptions?: Array<{ id: string; label: string }>;
 }) {
   const locale = useLocale();
+  const router = useRouter();
   const tCases = useTranslations("cases");
+  const tEnums = useTranslations("enums");
   const tCommon = useTranslations("common");
   const tActions = useTranslations("actions");
   const tWorkflow = useTranslations("workflow");
@@ -480,6 +504,23 @@ export function UnitTimelineCrud({
   const [createParty, setCreateParty] = useState("NONE");
   const [createCategory, setCreateCategory] = useState("GENERAL");
   const [createFollowUp, setCreateFollowUp] = useState("");
+  const [csNoteKind, setCsNoteKind] =
+    useState<CsAddNotePickerValue>("GENERAL_FOLLOW_UP");
+  const [csRelatedCallId, setCsRelatedCallId] = useState("");
+  const [csLinkedRequestId, setCsLinkedRequestId] = useState("");
+
+  const useCsSimplifiedAddNote = !canManageTickets;
+
+  const csNoteKindItems = useMemo(() => {
+    const items: Record<string, string> = {};
+    for (const kind of CS_NOTE_KINDS) {
+      items[kind] = tEnums(`ticketNoteKind.${kind}`);
+    }
+    items[CS_NOTE_KIND_NEW_DEPARTMENT_REQUEST] = tEnums(
+      `ticketNoteKind.${CS_NOTE_KIND_NEW_DEPARTMENT_REQUEST}`
+    );
+    return items;
+  }, [tEnums]);
 
   const partyItems = useMemo(() => {
     const items: Record<string, string> = {};
@@ -511,6 +552,20 @@ export function UnitTimelineCrud({
     notify(await createTicket(formData), "created");
     setAddNoteOpen(false);
     setCreateFollowUp("");
+  }
+
+  async function handleCsCreate(formData: FormData) {
+    notify(await createCsUnitNote(formData), "created");
+    setAddNoteOpen(false);
+    setCreateFollowUp("");
+    setCsRelatedCallId("");
+    setCsLinkedRequestId("");
+    setCsNoteKind("GENERAL_FOLLOW_UP");
+  }
+
+  function openNewDepartmentRequestForm() {
+    setAddNoteOpen(false);
+    router.push(`/requests?unitId=${encodeURIComponent(unitId)}`);
   }
 
   async function handleUpdate(formData: FormData) {
@@ -653,75 +708,276 @@ export function UnitTimelineCrud({
           <DialogHeader>
             <DialogTitle>{addFeedbackLabel}</DialogTitle>
           </DialogHeader>
-          <form action={handleCreate} className="space-y-3">
-            <input type="hidden" name="unitId" value={unitId} />
-            <input type="hidden" name="status" value={createStatus} readOnly />
-            <Field label={tCases("caseNotes")}>
-              <Textarea
-                name="notes"
-                placeholder={notesPlaceholder}
-                required
-                disabled={pending}
-                rows={4}
-                className="min-h-[5rem] resize-y"
-              />
-            </Field>
-            <div className="grid gap-3">
-              {canManageTickets ? (
-                <Field label={tCases("category")}>
+          {useCsSimplifiedAddNote ? (
+            csNoteKind === CS_NOTE_KIND_NEW_DEPARTMENT_REQUEST ? (
+              <div className="space-y-4">
+                <Field label={tUnits("csAddNote.whatIsThisAbout")}>
+                  <Select
+                    value={csNoteKind}
+                    onValueChange={(value) => {
+                      if (value) setCsNoteKind(value as CsAddNotePickerValue);
+                    }}
+                    disabled={pending}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(csNoteKindItems).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <p className="text-sm text-muted-foreground">
+                  {tUnits("csAddNote.newRequestHint")}
+                </p>
+                <DialogFooter className="gap-2 sm:gap-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setAddNoteOpen(false)}
+                    disabled={pending}
+                  >
+                    {tCommon("cancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={openNewDepartmentRequestForm}
+                    disabled={pending}
+                  >
+                    {tUnits("csAddNote.openRequestForm")}
+                  </Button>
+                </DialogFooter>
+              </div>
+            ) : (
+              <form action={handleCsCreate} className="space-y-3">
+                <input type="hidden" name="unitId" value={unitId} />
+                <input type="hidden" name="noteKind" value={csNoteKind} />
+                {csNoteKind === "CALL_LOG_REPLY" ? (
+                  <input
+                    type="hidden"
+                    name="relatedCallTicketId"
+                    value={csRelatedCallId}
+                  />
+                ) : null}
+                {csNoteKind === "CHASE_DEPARTMENT_REQUEST" ? (
+                  <input
+                    type="hidden"
+                    name="linkedUnitRequestId"
+                    value={csLinkedRequestId}
+                  />
+                ) : null}
+                <Field label={tUnits("csAddNote.whatIsThisAbout")}>
+                  <Select
+                    value={csNoteKind}
+                    onValueChange={(value) => {
+                      if (value) {
+                        setCsNoteKind(value as CsAddNotePickerValue);
+                        setCsRelatedCallId("");
+                        setCsLinkedRequestId("");
+                      }
+                    }}
+                    disabled={pending}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CS_NOTE_KINDS.map((kind) => (
+                        <SelectItem key={kind} value={kind}>
+                          {csNoteKindItems[kind]}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={CS_NOTE_KIND_NEW_DEPARTMENT_REQUEST}>
+                        {
+                          csNoteKindItems[CS_NOTE_KIND_NEW_DEPARTMENT_REQUEST]
+                        }
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                {csNoteKind === "CALL_LOG_REPLY" ? (
+                  callLogPickerOptions.length > 0 ? (
+                    <Field label={tUnits("csAddNote.selectCallLog")}>
+                      <Select
+                        value={csRelatedCallId}
+                        onValueChange={(value) =>
+                          setCsRelatedCallId(value ?? "")
+                        }
+                        disabled={pending}
+                        required
+                      >
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={tUnits("csAddNote.selectCallLog")}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {callLogPickerOptions.map((row) => (
+                            <SelectItem key={row.id} value={row.id}>
+                              {row.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {tUnits("csAddNote.noCallLogs")}
+                    </p>
+                  )
+                ) : null}
+                {csNoteKind === "CHASE_DEPARTMENT_REQUEST" ? (
+                  openUnitRequestOptions.length > 0 ? (
+                    <Field label={tUnits("csAddNote.selectDepartmentRequest")}>
+                      <Select
+                        value={csLinkedRequestId}
+                        onValueChange={(value) =>
+                          setCsLinkedRequestId(value ?? "")
+                        }
+                        disabled={pending}
+                        required
+                      >
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={tUnits(
+                              "csAddNote.selectDepartmentRequest"
+                            )}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {openUnitRequestOptions.map((row) => (
+                            <SelectItem key={row.id} value={row.id}>
+                              {row.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {tUnits("csAddNote.noOpenRequests")}
+                    </p>
+                  )
+                ) : null}
+                <Field label={tCases("caseNotes")}>
+                  <Textarea
+                    name="notes"
+                    placeholder={notesPlaceholder}
+                    required
+                    disabled={pending}
+                    rows={4}
+                    className="min-h-[5rem] resize-y"
+                  />
+                </Field>
+                <CalendarDatePickerField
+                  id="create-follow-up"
+                  label={tWorkflow("nextFollowUpDate")}
+                  name="nextFollowUpDate"
+                  value={createFollowUp}
+                  onChange={setCreateFollowUp}
+                  disabled={pending}
+                  locale={locale}
+                />
+                <DialogFooter className="gap-2 sm:gap-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setAddNoteOpen(false)}
+                    disabled={pending}
+                  >
+                    {tCommon("cancel")}
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={
+                      pending ||
+                      (csNoteKind === "CALL_LOG_REPLY" &&
+                        (!csRelatedCallId || callLogPickerOptions.length === 0)) ||
+                      (csNoteKind === "CHASE_DEPARTMENT_REQUEST" &&
+                        (!csLinkedRequestId ||
+                          openUnitRequestOptions.length === 0))
+                    }
+                  >
+                    {tCommon("save")}
+                  </Button>
+                </DialogFooter>
+              </form>
+            )
+          ) : (
+            <form action={handleCreate} className="space-y-3">
+              <input type="hidden" name="unitId" value={unitId} />
+              <input type="hidden" name="status" value={createStatus} readOnly />
+              <Field label={tCases("caseNotes")}>
+                <Textarea
+                  name="notes"
+                  placeholder={notesPlaceholder}
+                  required
+                  disabled={pending}
+                  rows={4}
+                  className="min-h-[5rem] resize-y"
+                />
+              </Field>
+              <div className="grid gap-3">
+                {canManageTickets ? (
+                  <Field label={tCases("category")}>
+                    <SelectWithHidden
+                      name="category"
+                      value={createCategory}
+                      onValueChange={setCreateCategory}
+                      items={categoryItems}
+                      disabled={pending}
+                    />
+                  </Field>
+                ) : null}
+                <Field label={tCases("status")}>
                   <SelectWithHidden
-                    name="category"
-                    value={createCategory}
-                    onValueChange={setCreateCategory}
-                    items={categoryItems}
+                    name="status"
+                    value={createStatus}
+                    onValueChange={setCreateStatus}
+                    items={Object.fromEntries(
+                      WORKFLOW_STATUSES.map((s) => [s, statusItems[s]])
+                    )}
                     disabled={pending}
                   />
                 </Field>
-              ) : null}
-              <Field label={tCases("status")}>
-                <SelectWithHidden
-                  name="status"
-                  value={createStatus}
-                  onValueChange={setCreateStatus}
-                  items={Object.fromEntries(
-                    WORKFLOW_STATUSES.map((s) => [s, statusItems[s]])
-                  )}
+                <Field label={tWorkflow("pendingParty")}>
+                  <SelectWithHidden
+                    name="pendingParty"
+                    value={createParty}
+                    onValueChange={setCreateParty}
+                    items={partyItems}
+                    disabled={pending}
+                  />
+                </Field>
+                <CalendarDatePickerField
+                  id="create-follow-up"
+                  label={tWorkflow("nextFollowUpDate")}
+                  name="nextFollowUpDate"
+                  value={createFollowUp}
+                  onChange={setCreateFollowUp}
                   disabled={pending}
+                  locale={locale}
                 />
-              </Field>
-              <Field label={tWorkflow("pendingParty")}>
-                <SelectWithHidden
-                  name="pendingParty"
-                  value={createParty}
-                  onValueChange={setCreateParty}
-                  items={partyItems}
+              </div>
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAddNoteOpen(false)}
                   disabled={pending}
-                />
-              </Field>
-              <CalendarDatePickerField
-                id="create-follow-up"
-                label={tWorkflow("nextFollowUpDate")}
-                name="nextFollowUpDate"
-                value={createFollowUp}
-                onChange={setCreateFollowUp}
-                disabled={pending}
-                locale={locale}
-              />
-            </div>
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAddNoteOpen(false)}
-                disabled={pending}
-              >
-                {tCommon("cancel")}
-              </Button>
-              <Button type="submit" disabled={pending}>
-                {tCommon("save")}
-              </Button>
-            </DialogFooter>
-          </form>
+                >
+                  {tCommon("cancel")}
+                </Button>
+                <Button type="submit" disabled={pending}>
+                  {tCommon("save")}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
 

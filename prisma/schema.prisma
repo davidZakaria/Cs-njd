@@ -128,6 +128,16 @@ enum TicketCategory {
   GENERAL
 }
 
+/** CS “Add note” intent (nullable on legacy tickets). */
+enum TicketNoteKind {
+  CALL_LOG_REPLY
+  OUTBOUND_CALL
+  GENERAL_FOLLOW_UP
+  HANDOVER_FOLLOW_UP
+  PAYMENT_REMINDER
+  CHASE_DEPARTMENT_REQUEST
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -550,6 +560,9 @@ model Ticket {
   pendingParty     PendingParty?  @default(NONE)
   nextFollowUpDate DateTime?
   engineeringNotes String?
+  noteKind             TicketNoteKind?
+  relatedCallTicketId  String?
+  linkedUnitRequestId  String?
   resolvedAt       DateTime?
   deletedAt        DateTime?
   createdAt        DateTime       @default(now())
