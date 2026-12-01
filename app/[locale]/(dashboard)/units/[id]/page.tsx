@@ -20,7 +20,15 @@ import { UnitDocumentUpload } from "@/components/units/unit-document-upload";
 import { LegalBlockBanner } from "@/components/units/legal-block-banner";
 import { CsAgentPreviewBanner } from "@/components/layout/cs-agent-preview-banner";
 import { resolveSignedProtocolAccess } from "@/lib/auth/signed-protocol-access";
-import { formatCallLogNotesForDisplay } from "@/lib/calls/call-log-notes";
+import {
+  callLogNotesSnippetForInbox,
+  formatCallLogNotesForDisplay,
+} from "@/lib/calls/call-log-notes";
+import { isCallLogTicketRow } from "@/lib/tickets/cs-note-kind";
+import { computeCallLogReplyMapForUnit } from "@/lib/notifications/call-log-reply-unit";
+import type { UnitTicketReplyRow } from "@/lib/notifications/call-log-reply";
+import { roleShowsCallLogReplyOnUnitTimeline } from "@/lib/notifications/call-log-reply-types";
+import { UnitRequestStatus } from "@prisma/client";
 import { isAwaitingResponseNote } from "@/lib/import/master-cases";
 import { getDomainLabels } from "@/lib/i18n/domain-labels";
 import { getWhatsAppTemplateSetting } from "@/lib/system/settings-store";
@@ -140,7 +148,12 @@ export default async function UnitProfilePage({
       finishing: true,
       tickets: {
         where: notDeleted,
-        include: { agent: true },
+        include: {
+          agent: true,
+          createdBy: {
+            select: { id: true, name: true, email: true, role: true },
+          },
+        },
         orderBy: { createdAt: "desc" },
       },
     },
@@ -247,6 +260,41 @@ export default async function UnitProfilePage({
     unit.tickets.find((ticket) => ticket.status !== "RESOLVED") ?? null;
   const resolvedTicket =
     unit.tickets.find((ticket) => ticket.status === "RESOLVED") ?? null;
+
+  const timelineReplyRows: UnitTicketReplyRow[] = unit.tickets.map((ticket) => ({
+    id: ticket.id,
+    unitId: ticket.unitId,
+    status: ticket.status,
+    pendingParty: ticket.pendingParty,
+    relatedCallTicketId: ticket.relatedCallTicketId,
+    createdAt: ticket.createdAt,
+    updatedAt: ticket.updatedAt,
+    createdBy: ticket.createdBy,
+    agent: ticket.agent,
+  }));
+  const callLogTickets = unit.tickets.filter((ticket) =>
+    isCallLogTicketRow(ticket)
+  );
+  const callLogReplyByTicketId = computeCallLogReplyMapForUnit(
+    callLogTickets.map((t) => ({ id: t.id, createdAt: t.createdAt })),
+    timelineReplyRows
+  );
+  const showCallLogReplyOnTimeline =
+    session?.user?.role != null &&
+    roleShowsCallLogReplyOnUnitTimeline(session.user.role);
+
+  const openUnitRequestOptions = await Promise.all(
+    unitRequests
+      .filter(
+        (request) =>
+          request.status === UnitRequestStatus.PENDING ||
+          request.status === UnitRequestStatus.DRAFT
+      )
+      .map(async (request) => ({
+        id: request.id,
+        label: await labels.unitRequestType(request.type),
+      }))
+  );
 
   const gateContext: SerializedResolutionContext = {
     ticketPendingParty: activeTicket?.pendingParty ?? "NONE",
@@ -834,6 +882,18 @@ export default async function UnitProfilePage({
                   notes: ticket.notes,
                   category: ticket.category,
                   categoryLabel: await labels.ticketCategory(ticket.category),
+                  noteKind: ticket.noteKind,
+                  noteKindLabel: ticket.noteKind
+                    ? ticket.noteKind === "OUTBOUND_CALL" &&
+                      ticket.outboundCallOutcome
+                      ? `${await labels.ticketNoteKind(ticket.noteKind)} · ${await labels.outboundCallOutcome(ticket.outboundCallOutcome)}`
+                      : await labels.ticketNoteKind(ticket.noteKind)
+                    : null,
+                  callLogReply:
+                    showCallLogReplyOnTimeline &&
+                    isCallLogTicketRow(ticket)
+                      ? (callLogReplyByTicketId.get(ticket.id) ?? null)
+                      : null,
                   status: ticket.status,
                   pendingParty: ticket.pendingParty ?? "NONE",
                   pendingPartyLabel: await labels.pendingParty(
@@ -883,6 +943,13 @@ export default async function UnitProfilePage({
             }
             canBypassGates={session?.user?.role === "SUPER_ADMIN"}
             canLogCall={canLogCall && !isOperationsViewer}
+            canReplyToCallLogs={
+              session?.user?.role != null &&
+              isCsAgentRole(session.user.role) &&
+              canCreateCaseOnUnit &&
+              !isOperationsViewer
+            }
+            openUnitRequestOptions={openUnitRequestOptions}
           />
         </TabsContent>
       </Tabs>

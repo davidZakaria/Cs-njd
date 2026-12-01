@@ -4,16 +4,17 @@ import { authenticator } from "otplib";
 const TOTP_SECRET = "JBSWY3DPEHPK3PXP";
 
 /** Client-side NextAuth login — wait for hydration so the form does not GET-submit. */
-export async function loginWalkthroughCsAgent(
+async function loginWalkthroughUser(
   page: Page,
   baseUrl: string,
-  locale: "en" | "ar"
+  locale: "en" | "ar",
+  email: string
 ) {
   await page.goto(`${baseUrl}/${locale}/login`, { waitUntil: "domcontentloaded" });
   await page.locator('input[name="email"]').waitFor({ state: "visible" });
   await page.waitForLoadState("networkidle").catch(() => {});
 
-  await page.locator('input[name="email"]').fill("demo-cs@test.local");
+  await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill("TestPassword1234!");
   const submit = page.locator('form button[type="submit"]');
   await submit.waitFor({ state: "visible" });
@@ -38,4 +39,20 @@ export async function loginWalkthroughCsAgent(
       page.getByRole("button", { name: /continue|متابعة/i }).click(),
     ]);
   }
+}
+
+export async function loginWalkthroughCsAgent(
+  page: Page,
+  baseUrl: string,
+  locale: "en" | "ar"
+) {
+  await loginWalkthroughUser(page, baseUrl, locale, "demo-cs@test.local");
+}
+
+export async function loginWalkthroughCommunity(
+  page: Page,
+  baseUrl: string,
+  locale: "en" | "ar"
+) {
+  await loginWalkthroughUser(page, baseUrl, locale, "demo-community@test.local");
 }

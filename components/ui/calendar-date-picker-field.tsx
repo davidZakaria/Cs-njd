@@ -33,6 +33,7 @@ export function CalendarDatePickerField({
   locale,
   name,
   required,
+  placeholder,
 }: {
   id: string;
   label: string;
@@ -42,7 +43,9 @@ export function CalendarDatePickerField({
   locale: string;
   name?: string;
   required?: boolean;
+  placeholder?: string;
 }) {
+  const emptyLabel = placeholder?.trim() || "—";
   const dateLocale = locale === "ar" ? ar : enUS;
   const selected = parseDateValue(value);
 
@@ -70,7 +73,7 @@ export function CalendarDatePickerField({
               <CalendarIcon className="size-4 opacity-60" />
               {selected
                 ? format(selected, "PPP", { locale: dateLocale })
-                : "—"}
+                : emptyLabel}
             </Button>
           }
         />

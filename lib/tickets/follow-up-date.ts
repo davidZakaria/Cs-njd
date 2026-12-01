@@ -30,3 +30,19 @@ export function followUpDateToInputValue(
   const d = String(date.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
+
+/** Start of today in UTC (calendar pickers use UTC noon for stored days). */
+function startOfTodayUtc(): Date {
+  const now = new Date();
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0)
+  );
+}
+
+export function isFollowUpDateInPast(
+  value: FormDataEntryValue | null | undefined
+): boolean {
+  const parsed = parseFollowUpCalendarDay(value);
+  if (!parsed) return false;
+  return parsed.getTime() < startOfTodayUtc().getTime();
+}

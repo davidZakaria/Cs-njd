@@ -237,4 +237,42 @@ describe("call log CS reply status", () => {
       repliedAt: replyAt.toISOString(),
     });
   });
+
+  it("treats explicit call-log reply notes as CS replied", async () => {
+    const callAt = new Date("2026-05-01T10:00:00.000Z");
+    const replyAt = new Date("2026-05-01T11:00:00.000Z");
+
+    const { findReplyForCallOnUnit } = await import(
+      "@/lib/notifications/call-log-reply"
+    );
+
+    const reply = findReplyForCallOnUnit("call-linked", callAt.getTime(), [
+      {
+        id: "call-linked",
+        unitId: "unit-5",
+        status: "PENDING",
+        pendingParty: "NONE",
+        relatedCallTicketId: null,
+        createdAt: callAt,
+        updatedAt: callAt,
+        createdBy: null,
+      },
+      {
+        id: "reply-link",
+        unitId: "unit-5",
+        status: "PENDING",
+        pendingParty: "NONE",
+        relatedCallTicketId: "call-linked",
+        createdAt: replyAt,
+        updatedAt: replyAt,
+        createdBy: {
+          id: "cs-agent-2",
+          name: "Agent Two",
+          email: null,
+          role: "CS_AGENT",
+        },
+      },
+    ]);
+    expect(reply?.agentName).toBe("Agent Two");
+  });
 });

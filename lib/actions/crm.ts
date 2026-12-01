@@ -71,9 +71,27 @@ import {
   TICKET_CATEGORIES,
   ticketManageSchema,
 } from "@/lib/validations/ticket";
-import { Prisma, type PendingParty, type Role, type TicketCategory } from "@prisma/client";
+import {
+  Prisma,
+  type PendingParty,
+  type Role,
+  type TicketCategory,
+  type OutboundCallOutcome,
+  type TicketNoteKind,
+  UnitRequestStatus,
+} from "@prisma/client";
+import {
+  categoryForCsNoteKind,
+  isCallLogTicketRow,
+  isCsNoteKind,
+  isOutboundCallOutcome,
+  prepareCsNoteBody,
+} from "@/lib/tickets/cs-note-kind";
 import { resolvedAtForStatusChange } from "@/lib/tickets/resolved-at";
-import { parseFollowUpCalendarDay } from "@/lib/tickets/follow-up-date";
+import {
+  isFollowUpDateInPast,
+  parseFollowUpCalendarDay,
+} from "@/lib/tickets/follow-up-date";
 
 async function assertSingleEngineerAccount(
   excludeUserId?: string
@@ -377,6 +395,12 @@ export async function createTicket(formData: FormData): Promise<ActionResult> {
   if (!canCreateTicketOnAnyUnit(session.user.role)) {
     return actionFail("Unauthorized");
   }
+  if (
+    isCsAgentRole(session.user.role) &&
+    !canManageUnitTickets(session.user)
+  ) {
+    return actionFail("Unauthorized");
+  }
 
   const unitId = String(formData.get("unitId"));
   const notes = String(formData.get("notes") ?? "");
@@ -457,6 +481,128 @@ export async function createTicket(formData: FormData): Promise<ActionResult> {
     managementOverride: managementOverride ?? false,
     actorName,
   });
+
+  revalidateTicketPaths(unitId);
+  return actionOk();
+}
+
+export async function createCsUnitNote(formData: FormData): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user) return actionFail("Unauthorized");
+  if (!isCsAgentRole(session.user.role)) {
+    return actionFail("Unauthorized");
+  }
+  if (canManageUnitTickets(session.user)) {
+    return actionFail("Unauthorized");
+  }
+  if (!canCreateTicketOnAnyUnit(session.user.role)) {
+    return actionFail("Unauthorized");
+  }
+
+  const unitId = String(formData.get("unitId") ?? "");
+  const noteKindRaw = String(formData.get("noteKind") ?? "");
+  const notesRaw = String(formData.get("notes") ?? "");
+  const relatedCallTicketId = String(
+    formData.get("relatedCallTicketId") ?? ""
+  ).trim();
+  const linkedUnitRequestId = String(
+    formData.get("linkedUnitRequestId") ?? ""
+  ).trim();
+  const nextFollowUpDateRaw = formData.get("nextFollowUpDate");
+  if (isFollowUpDateInPast(nextFollowUpDateRaw)) {
+    return actionFail("Follow-up date cannot be in the past");
+  }
+  const nextFollowUpDate = parseFollowUpDate(nextFollowUpDateRaw);
+  const outboundOutcomeRaw = String(
+    formData.get("outboundCallOutcome") ?? ""
+  ).trim();
+
+  if (!unitId) return actionFail("Unit not found");
+  if (!isCsNoteKind(noteKindRaw)) {
+    return actionFail("Invalid note type");
+  }
+  const noteKind = noteKindRaw as TicketNoteKind;
+  const notes = prepareCsNoteBody(noteKind, notesRaw);
+  if (!notes) return actionFail("Notes are required");
+
+  const unit = await prisma.unit.findUnique({
+    where: { id: unitId },
+    include: {
+      project: { select: { id: true, name: true } },
+      client: { select: { name: true } },
+    },
+  });
+  if (!unit) return actionFail("Unit not found");
+
+  if (
+    !canCreateOrUpdateCaseOnUnit(session.user.role, { unitAgentId: unit.agentId })
+  ) {
+    return actionFail("Unauthorized");
+  }
+
+  if (noteKind === "CALL_LOG_REPLY") {
+    if (!relatedCallTicketId) {
+      return actionFail("Select the call log you are replying to");
+    }
+    const callTicket = await prisma.ticket.findFirst({
+      where: { id: relatedCallTicketId, unitId, deletedAt: null },
+      select: { id: true, category: true, notes: true },
+    });
+    if (!callTicket || !isCallLogTicketRow(callTicket)) {
+      return actionFail("Invalid call log");
+    }
+  }
+
+  let resolvedUnitRequestId: string | null = null;
+  let outboundCallOutcome: OutboundCallOutcome | null = null;
+  if (noteKind === "OUTBOUND_CALL") {
+    if (!isOutboundCallOutcome(outboundOutcomeRaw)) {
+      return actionFail("Select call outcome");
+    }
+    outboundCallOutcome = outboundOutcomeRaw;
+  }
+
+  if (noteKind === "DEPARTMENT_REQUEST") {
+    if (!linkedUnitRequestId) {
+      return actionFail("Select the department request you are following up on");
+    }
+    const request = await prisma.unitRequest.findFirst({
+      where: {
+        id: linkedUnitRequestId,
+        unitId,
+        deletedAt: null,
+        status: { in: [UnitRequestStatus.PENDING, UnitRequestStatus.DRAFT] },
+      },
+      select: { id: true },
+    });
+    if (!request) return actionFail("Invalid department request");
+    resolvedUnitRequestId = request.id;
+  }
+
+  const category = categoryForCsNoteKind(noteKind);
+  const status = "PENDING" as const;
+  const pendingParty = "NONE" as const;
+
+  await withAudit(() =>
+    prisma.ticket.create({
+      data: {
+        unitId,
+        notes,
+        status,
+        category,
+        noteKind,
+        outboundCallOutcome:
+          noteKind === "OUTBOUND_CALL" ? outboundCallOutcome : null,
+        relatedCallTicketId:
+          noteKind === "CALL_LOG_REPLY" ? relatedCallTicketId : null,
+        linkedUnitRequestId: resolvedUnitRequestId,
+        agentId: session.user.id,
+        createdById: session.user.id,
+        pendingParty,
+        nextFollowUpDate,
+      },
+    })
+  );
 
   revalidateTicketPaths(unitId);
   return actionOk();

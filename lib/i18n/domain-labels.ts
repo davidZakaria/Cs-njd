@@ -24,6 +24,11 @@ export async function getDomainLabels(locale: string) {
     handoverStatus: (value: string) => enumLabel(tEnums, "handoverStatus", value),
     ticketStatus: (value: string) => enumLabel(tEnums, "ticketStatus", value),
     ticketCategory: (value: string) => enumLabel(tEnums, "ticketCategory", value),
+    ticketNoteKind: (value: string) => enumLabel(tEnums, "ticketNoteKind", value),
+    outboundCallOutcome: (value: string) =>
+      enumLabel(tEnums, "outboundCallOutcome", value),
+    unitRequestType: (value: string) =>
+      enumLabel(tEnums, "unitRequestType", value),
     role: (value: string) => enumLabel(tEnums, "role", value),
     finishingType: (value: string) => enumLabel(tEnums, "finishingType", value),
     finishingPackage: (value: string) => enumLabel(tEnums, "finishingPackage", value),

@@ -1109,6 +1109,25 @@
     "notesPlaceholder": "Notes",
     "noTickets": "No tickets yet",
     "reopenCaseHint": "Use ↩ Reopen Case above to reverse closure.",
+    "csAddNote": {
+      "whatIsThisAbout": "What is this about?",
+      "callOutcome": "Call outcome",
+      "callOutcomeRequired": "Select how the call went",
+      "selectDepartmentRequest": "Which open request are you following up on?",
+      "noOpenRequests": "No open department requests on this unit. Choose “Create new request” instead.",
+      "openRequestForm": "Open request form",
+      "departmentRequestTitle": "Department request",
+      "departmentLinkExisting": "Link to an open request",
+      "departmentCreateNew": "New request",
+      "chooseOpenRequest": "Choose request…",
+      "departmentCreateHint": "Opens the department request form for this unit (no timeline note until you submit the request).",
+      "handoverHint": "Includes handover extension annex follow-up.",
+      "remindMeOn": "Remind me on…",
+      "pickFollowUpDate": "Pick a date",
+      "replyToCallTitle": "Reply to call log",
+      "replyToCallHint": "Your note will count as CS replied for this call.",
+      "replyButton": "Reply"
+    },
     "timelineFilterAll": "All",
     "timelineFilterNotes": "Notes",
     "timelineFilterCalls": "Calls",
@@ -1806,6 +1825,19 @@
       "FEEDBACK_HISTORY": "Old Feedback",
       "LEGAL": "Legal",
       "GENERAL": "General"
+    },
+    "ticketNoteKind": {
+      "CALL_LOG_REPLY": "Call log reply",
+      "OUTBOUND_CALL": "Outbound call",
+      "GENERAL_FOLLOW_UP": "General follow-up",
+      "HANDOVER_FOLLOW_UP": "Handover follow-up",
+      "PAYMENTS": "Payments & installments",
+      "DEPARTMENT_REQUEST": "Department request"
+    },
+    "outboundCallOutcome": {
+      "ANSWERED": "Answered",
+      "NO_ANSWER": "No answer",
+      "UNREACHABLE": "Unreachable"
     },
     "role": {
       "CS_AGENT": "CS Agent",

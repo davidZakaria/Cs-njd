@@ -25,16 +25,19 @@ function isQualifyingReplyAuthor(role: Role): boolean {
   );
 }
 
-type UnitTicketRow = {
+export type UnitTicketReplyRow = {
   id: string;
   unitId: string;
   status: TicketStatus;
   pendingParty: PendingParty | null;
+  relatedCallTicketId?: string | null;
   createdAt: Date;
   updatedAt: Date;
   createdBy: { id: string; name: string | null; email: string | null; role: Role } | null;
-  agent: { id: string; name: string | null; email: string | null } | null;
+  agent?: { id: string; name: string | null; email: string | null } | null;
 };
+
+type UnitTicketRow = UnitTicketReplyRow;
 
 function displayName(user: {
   name: string | null;
@@ -58,14 +61,24 @@ function considerCandidate(
   return best;
 }
 
-function findReplyForCall(
+export function findReplyForCallOnUnit(
   callTicketId: string,
   callAt: number,
-  unitTickets: UnitTicketRow[]
+  unitTickets: UnitTicketReplyRow[]
 ): { agentName: string; repliedAt: Date } | null {
   let best: { agentName: string; repliedAt: Date } | null = null;
 
   for (const row of unitTickets) {
+    if (row.relatedCallTicketId === callTicketId) {
+      const author = row.createdBy;
+      if (author && isQualifyingReplyAuthor(author.role)) {
+        best = considerCandidate(best, {
+          agentName: displayName(author),
+          repliedAt: row.createdAt,
+        });
+      }
+    }
+
     if (row.id !== callTicketId && row.createdAt.getTime() > callAt) {
       const author = row.createdBy;
       if (author && isQualifyingReplyAuthor(author.role)) {
@@ -146,6 +159,7 @@ export async function attachCallLogReplyToItems(
       createdAt: true,
       updatedAt: true,
       agent: { select: { id: true, name: true, email: true } },
+      relatedCallTicketId: true,
       createdBy: { select: { id: true, name: true, email: true, role: true } },
     },
   })
@@ -174,7 +188,7 @@ export async function attachCallLogReplyToItems(
       info = { kind: "awaiting_cs_reply", agentName, repliedAt: null };
     } else {
       const rows = ticketsByUnit.get(call.unitId) ?? [];
-      const reply = findReplyForCall(
+      const reply = findReplyForCallOnUnit(
         call.id,
         call.createdAt.getTime(),
         rows

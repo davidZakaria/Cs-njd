@@ -15,3 +15,12 @@ export function roleShowsCallLogReplyStatus(role: Role | string): boolean {
     role === "COMMUNITY_MANAGEMENT"
   );
 }
+
+/** Unit timeline badges (excludes community; Reply is CS-only). */
+export function roleShowsCallLogReplyOnUnitTimeline(role: Role | string): boolean {
+  return (
+    role === "CS_AGENT" ||
+    role === "MANAGEMENT" ||
+    role === "SUPER_ADMIN"
+  );
+}
