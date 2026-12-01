@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const statusBadgeClass =
-  "h-auto min-h-5 w-full max-w-full shrink-0 justify-start whitespace-nowrap sm:max-w-[16rem]";
+  "h-auto min-h-5 w-full max-w-full shrink-0 justify-start text-start leading-snug sm:max-w-[22rem]";
 
 function CallLogReplyBadge({
   reply,
@@ -35,7 +35,7 @@ function CallLogReplyBadge({
         )}
       >
         <AlertTriangle className="size-3 shrink-0" aria-hidden />
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 whitespace-normal">{label}</span>
       </Badge>
     );
   }
@@ -53,7 +53,7 @@ function CallLogReplyBadge({
         )}
       >
         <Check className="size-3 shrink-0" aria-hidden />
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 whitespace-normal">{label}</span>
       </Badge>
     );
   }
@@ -69,7 +69,7 @@ function CallLogReplyBadge({
       )}
     >
       <Clock className="size-3 shrink-0" aria-hidden />
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 whitespace-normal">{label}</span>
     </Badge>
   );
 }
