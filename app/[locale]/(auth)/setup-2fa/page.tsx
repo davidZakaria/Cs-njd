@@ -11,7 +11,7 @@ import {
 } from "@/lib/auth-redirect";
 import type { ActionResult } from "@/lib/actions/result";
 import {
-  isKnownSetupErrorCode,
+  getSetupErrorMessageKey,
   postAuthPathAfterBlockedSetup,
   SETUP_QR_RESET_ERRORS,
   shouldRedirectWhenSetupBlocked,
@@ -98,17 +98,12 @@ export default function Setup2FAPage() {
 
   const resolveSetupError = useCallback(
     (code: string | undefined) => {
-      if (!code) return t("qrLoadFailed");
-      if (code === "Unauthorized") return t("verifyErrors.SESSION_EXPIRED");
-      if (code === "SETUP_EXPIRED") {
-        return t("setupExpired");
+      const key = getSetupErrorMessageKey(code);
+      if (key.startsWith("verifyErrors.")) {
+        const verifyKey = key.slice("verifyErrors.".length);
+        return t(`verifyErrors.${verifyKey}` as "verifyErrors.SESSION_EXPIRED");
       }
-      if (code === "QR_GENERATION_FAILED") return t("qrLoadFailed");
-      if (code === "INVALID_CODE") return t("verifyErrors.INVALID_CODE");
-      if (isKnownSetupErrorCode(code)) {
-        return t(`verifyErrors.${code}` as "verifyErrors.SESSION_EXPIRED");
-      }
-      return code;
+      return t(key as "qrLoadFailed");
     },
     [t]
   );

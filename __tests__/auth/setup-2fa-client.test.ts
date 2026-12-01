@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  getSetupErrorMessageKey,
   isKnownSetupErrorCode,
   postAuthPathAfterBlockedSetup,
   shouldRedirectWhenSetupBlocked,
@@ -25,6 +26,17 @@ describe("setup-2fa-client", () => {
         twoFactorVerified: true,
       })
     ).toBe("/en/dashboard");
+  });
+
+  it("maps setup errors to message keys without leaking raw codes", () => {
+    expect(getSetupErrorMessageKey("RATE_LIMITED")).toBe("setupRateLimited");
+    expect(getSetupErrorMessageKey("SETUP_NOT_ALLOWED")).toBe(
+      "verifyErrors.SETUP_NOT_ALLOWED"
+    );
+    expect(getSetupErrorMessageKey("SOME_NEW_CODE")).toBe(
+      "setupUnexpectedError"
+    );
+    expect(getSetupErrorMessageKey(undefined)).toBe("qrLoadFailed");
   });
 
   it("routes unverified users to verify-2fa after blocked setup", () => {

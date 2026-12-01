@@ -543,6 +543,8 @@
     "loadingQr": "Loading QR code…",
     "qrAlt": "Two-factor authentication QR code",
     "qrLoadFailed": "Could not load the QR code.",
+    "setupRateLimited": "Too many attempts. Wait a minute and try again.",
+    "setupUnexpectedError": "Something went wrong during setup. Please try again.",
     "setupExpired": "Setup expired. Tap Start over and scan the new QR code.",
     "retryQr": "Retry QR code",
     "startOver": "Start over",

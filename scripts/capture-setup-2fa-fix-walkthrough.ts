@@ -29,6 +29,7 @@ const SETUP_SLOT_EMAILS = {
   "confirm-ar": "2fa-walk-confirm-ar@test.local",
   "startover-en": "2fa-walk-startover-en@test.local",
   "startover-ar": "2fa-walk-startover-ar@test.local",
+  "rate-ar": "2fa-walk-rate-ar@test.local",
 } as const;
 
 async function loginUser(
@@ -226,9 +227,32 @@ async function captureSetupNotAllowedRedirect(page: Page, locale: "en" | "ar") {
   });
 }
 
+async function captureRateLimited(
+  page: Page,
+  locale: "ar",
+  prisma: PrismaClient,
+  email: string
+) {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await ensureSetupSlotUser(prisma, email);
+  await loginToSetup(page, locale, email);
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await page.reload({ waitUntil: "networkidle" });
+  }
+  await page
+    .getByRole("alert")
+    .filter({ hasText: /محاولات كثيرة\. انتظر دقيقة/i })
+    .waitFor({ state: "visible", timeout: 30_000 });
+  await page.screenshot({
+    path: path.join(OUT_DIR, `setup-2fa-rate-limited-${locale}.png`),
+    fullPage: true,
+  });
+}
+
 async function main() {
   assertLocalWalkthroughDatabase();
 
+  const only = process.env.WALKTHROUGH_ONLY?.trim();
   const prisma = new PrismaClient();
   try {
     fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -237,6 +261,20 @@ async function main() {
     context.setDefaultTimeout(60_000);
 
     try {
+      if (only === "rate-limited") {
+        const ratePage = await context.newPage();
+        await ratePage.setViewportSize({ width: 1440, height: 900 });
+        await captureRateLimited(
+          ratePage,
+          "ar",
+          prisma,
+          SETUP_SLOT_EMAILS["rate-ar"]
+        );
+        await ratePage.close();
+        console.log("Screenshots written to:", OUT_DIR);
+        return;
+      }
+
       for (const locale of ["en", "ar"] as const) {
         const page = await context.newPage();
         await page.setViewportSize({ width: 1440, height: 900 });
@@ -283,6 +321,16 @@ async function main() {
         await page.close();
         await context.clearCookies();
       }
+
+      const ratePage = await context.newPage();
+      await ratePage.setViewportSize({ width: 1440, height: 900 });
+      await captureRateLimited(
+        ratePage,
+        "ar",
+        prisma,
+        SETUP_SLOT_EMAILS["rate-ar"]
+      );
+      await ratePage.close();
 
       console.log("Screenshots written to:", OUT_DIR);
     } finally {

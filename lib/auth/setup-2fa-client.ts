@@ -35,6 +35,32 @@ export function isKnownSetupErrorCode(
   return (KNOWN_SETUP_ERROR_CODES as readonly string[]).includes(code);
 }
 
+export type SetupAuthMessageKey =
+  | "qrLoadFailed"
+  | "setupExpired"
+  | "setupRateLimited"
+  | "setupUnexpectedError";
+
+export type SetupErrorMessageKey =
+  | SetupAuthMessageKey
+  | `verifyErrors.${KnownSetupErrorCode}`;
+
+/** Maps API error codes to auth message keys; never returns raw codes. */
+export function getSetupErrorMessageKey(
+  code: string | undefined
+): SetupErrorMessageKey {
+  if (!code) return "qrLoadFailed";
+  if (code === "Unauthorized") return "verifyErrors.SESSION_EXPIRED";
+  if (code === "SETUP_EXPIRED") return "setupExpired";
+  if (code === "QR_GENERATION_FAILED") return "qrLoadFailed";
+  if (code === "INVALID_CODE") return "verifyErrors.INVALID_CODE";
+  if (code === "RATE_LIMITED") return "setupRateLimited";
+  if (isKnownSetupErrorCode(code)) {
+    return `verifyErrors.${code}`;
+  }
+  return "setupUnexpectedError";
+}
+
 export function shouldRedirectWhenSetupBlocked(
   error: string | undefined
 ): boolean {
