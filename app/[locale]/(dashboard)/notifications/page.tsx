@@ -9,10 +9,7 @@ import {
   getMyInboxUnreadCounts,
 } from "@/lib/actions/notifications";
 import { canAccessRoute, getHomeRoute } from "@/lib/rbac";
-import {
-  inboxTabFromParam,
-  type InboxTabKey,
-} from "@/lib/notifications/inbox-types";
+import { inboxTabFromParam } from "@/lib/notifications/inbox-types";
 
 export const dynamic = "force-dynamic";
 
@@ -35,15 +32,11 @@ export default async function ActivityNotificationsPage({
     redirect(`/${locale}${getHomeRoute(session.user.role)}`);
   }
 
-  const tabs: InboxTabKey[] = ["callLogs", "requestsAndFiles", "overdueTasks"];
-
-  const [callLogs, requestsAndFiles, overdueTasks, unreadCounts] =
-    await Promise.all([
-      getMyActivityNotifications("callLogs"),
-      getMyActivityNotifications("requestsAndFiles"),
-      getMyActivityNotifications("overdueTasks"),
-      getMyInboxUnreadCounts(),
-    ]);
+  const [callLogs, requestsAndFiles, unreadCounts] = await Promise.all([
+    getMyActivityNotifications("callLogs"),
+    getMyActivityNotifications("requestsAndFiles"),
+    getMyInboxUnreadCounts(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -60,8 +53,7 @@ export default async function ActivityNotificationsPage({
             requestsAndFiles.success && requestsAndFiles.items
               ? requestsAndFiles.items
               : [],
-          overdueTasks:
-            overdueTasks.success && overdueTasks.items ? overdueTasks.items : [],
+          overdueTasks: [],
         }}
         initialUnreadCounts={unreadCounts}
       />

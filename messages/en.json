@@ -152,7 +152,7 @@
     "actionBlocked": "Action not allowed for security reasons."
   },
   "workflow": {
-    "pendingParty": "Pending with",
+    "pendingParty": "Follow-up party (waiting on)",
     "nextFollowUpDate": "Next follow-up date",
     "logCall": "📞 Log call",
     "searchShortcut": "Quick search (Cmd+K)",
@@ -307,18 +307,18 @@
   },
   "activityNotifications": {
     "title": "Notifications",
-    "subtitle": "Call activity, request and scanned-copy alerts, and overdue unit cycle digests.",
+    "subtitle": "Call activity and request or scanned-copy alerts.",
     "markAllRead": "Mark tab as read",
     "emptyCallLogs": "No logged calls yet. When someone logs a call, it will appear here.",
     "loggedBy": "Logged by {name}",
-    "callLogSeen": {
-      "seenBadge": "Seen · {agent} · {time}",
-      "notSeenYet": "Not seen yet",
+    "callLogReply": {
+      "awaitingReply": "Awaiting CS reply",
+      "repliedBadge": "CS replied · {agent} · {time}",
       "noCsAgent": "No CS agent assigned"
     },
     "callLogFilters": {
       "all": "All",
-      "not_seen": "Not seen",
+      "awaiting_cs_reply": "Awaiting CS reply",
       "no_agent": "No agent",
       "emptyFilter": "No call logs match this filter."
     },
@@ -1052,7 +1052,7 @@
     "financials": "Finishing Financials",
     "finishingDetails": "Finishing Details",
     "legalStatus": "Legal / Handover",
-    "timeline": "CS Feedback Timeline",
+    "timeline": "Customer service notes log",
     "phone1": "Phone 1",
     "phone2": "Phone 2",
     "contactRestricted": "Restricted",
@@ -1106,10 +1106,16 @@
     "actionLabel": "Action",
     "contractDate": "Contract date",
     "deliveryDate": "Delivery date",
-    "addFeedback": "Add Feedback",
+    "addFeedback": "Add note",
     "deleteTicketConfirm": "Remove this timeline entry? This cannot be undone.",
     "notesPlaceholder": "Notes",
-    "noTickets": "No tickets yet"
+    "noTickets": "No tickets yet",
+    "reopenCaseHint": "Use ↩ Reopen Case above to reverse closure.",
+    "timelineFilterAll": "All",
+    "timelineFilterNotes": "Notes",
+    "timelineFilterCalls": "Calls",
+    "timelineCallBadge": "Call log",
+    "updateWorkflow": "Update"
   },
   "users": {
     "title": "Users",

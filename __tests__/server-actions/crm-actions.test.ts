@@ -633,6 +633,45 @@ describe("CRM Server Actions - Authentication & RBAC", () => {
       );
     });
 
+    it("persists pendingParty and follow-up date from form fields", async () => {
+      const agentId = "cs-agent-1";
+      mockAuth.mockResolvedValue(
+        createMockSession({
+          id: agentId,
+          role: "CS_AGENT",
+        })
+      );
+
+      const unit = {
+        id: "unit-1",
+        agentId,
+        unitCode: "A-101",
+        project: { id: "proj-jamila", name: "JAMILA NORTH COAST" },
+        client: { name: "Client" },
+      };
+      mockPrismaUnit.findUnique.mockResolvedValue(unit);
+      mockPrismaTicket.create.mockResolvedValue({ id: "new-ticket" });
+
+      const { createTicket } = await import("@/lib/actions/crm");
+      const formData = new FormData();
+      formData.set("unitId", "unit-1");
+      formData.set("notes", "Workflow note");
+      formData.set("status", "ENGINEERING");
+      formData.set("pendingParty", "LEGAL");
+      formData.set("nextFollowUpDate", "2026-08-20");
+
+      const result = await createTicket(formData);
+
+      expect(result.success).toBe(true);
+      const createArg = mockPrismaTicket.create.mock.calls.at(-1)?.[0];
+      expect(createArg?.data?.pendingParty).toBe("LEGAL");
+      expect(createArg?.data?.status).toBe("ENGINEERING");
+      expect(createArg?.data?.nextFollowUpDate).toBeInstanceOf(Date);
+      expect(createArg?.data?.nextFollowUpDate?.toISOString()).toContain(
+        "2026-08-20"
+      );
+    });
+
     it("denies CS agent from creating ticket on another agent's unit", async () => {
       const actorId = "cs-agent-2";
       const ownerId = "cs-agent-1";

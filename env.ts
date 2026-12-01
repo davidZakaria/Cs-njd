@@ -26,6 +26,10 @@ export const env = createEnv({
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
+    UNIT_CYCLE_OVERDUE_INBOX_NOTIFICATIONS: z.preprocess(
+      (value) => value === "true" || value === true,
+      z.boolean().default(false)
+    ),
   },
   client: {},
   runtimeEnv: {
@@ -47,6 +51,8 @@ export const env = createEnv({
     S3_UPLOAD_PREFIX: process.env.S3_UPLOAD_PREFIX,
     S3_BACKUP_PREFIX: process.env.S3_BACKUP_PREFIX,
     NODE_ENV: process.env.NODE_ENV,
+    UNIT_CYCLE_OVERDUE_INBOX_NOTIFICATIONS:
+      process.env.UNIT_CYCLE_OVERDUE_INBOX_NOTIFICATIONS,
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
   emptyStringAsUndefined: true,

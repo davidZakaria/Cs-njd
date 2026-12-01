@@ -1,5 +1,6 @@
 import type { Role, UnitCycleStageKey } from "@prisma/client";
 
+import { env } from "@/env";
 import type { EscalationJobRunOptions } from "@/lib/cron/escalation-job-options";
 import { projectNameToSlug } from "@/lib/cases/cases-filter-url";
 import { resolveActiveUserIdsForRoles } from "@/lib/notifications/inbox-recipients";
@@ -93,26 +94,28 @@ export async function runUnitCycleEscalationJob(
       });
       preview.wouldTouchStageCount += group.rows.length;
     } else {
-      const stageLabels = unitCycleStageLabelEnAr(group.stageKey);
-      const projectSlug = projectNameToSlug(group.projectName);
-      const link = buildOverdueTasksPageUrl({
-        project: projectSlug,
-        stage: group.stageKey,
-      });
-      const dedupeKey = `unit-cycle-overdue-mgmt:${group.projectId}:${group.stageKey}:${dayKey}`;
+      if (env.UNIT_CYCLE_OVERDUE_INBOX_NOTIFICATIONS) {
+        const stageLabels = unitCycleStageLabelEnAr(group.stageKey);
+        const projectSlug = projectNameToSlug(group.projectName);
+        const link = buildOverdueTasksPageUrl({
+          project: projectSlug,
+          stage: group.stageKey,
+        });
+        const dedupeKey = `unit-cycle-overdue-mgmt:${group.projectId}:${group.stageKey}:${dayKey}`;
 
-      const created = await notifyRolesInboxTab({
-        roles: ["MANAGEMENT", "SUPER_ADMIN"],
-        inboxTab: "OVERDUE_TASKS",
-        titleEn: "Overdue unit cycle stages",
-        titleAr: "مراحل دورة وحدة متأخرة",
-        messageEn: `${group.projectName}: ${group.unitCount} unit(s) overdue in ${stageLabels.en}`,
-        messageAr: `${group.projectName}: ${group.unitCount} وحدة متأخرة في ${stageLabels.ar}`,
-        link,
-        dedupeKey,
-      });
+        const created = await notifyRolesInboxTab({
+          roles: ["MANAGEMENT", "SUPER_ADMIN"],
+          inboxTab: "OVERDUE_TASKS",
+          titleEn: "Overdue unit cycle stages",
+          titleAr: "مراحل دورة وحدة متأخرة",
+          messageEn: `${group.projectName}: ${group.unitCount} unit(s) overdue in ${stageLabels.en}`,
+          messageAr: `${group.projectName}: ${group.unitCount} وحدة متأخرة في ${stageLabels.ar}`,
+          link,
+          dedupeKey,
+        });
 
-      notified += created;
+        notified += created;
+      }
 
       for (const row of group.rows) {
         await touchStageEscalation(prisma, row, now, dayKey);
@@ -132,7 +135,7 @@ export async function runUnitCycleEscalationJob(
         userId: ownerGroup.userId,
         unitCodes: ownerGroup.rows.map((row) => row.unitCode),
       });
-    } else {
+    } else if (env.UNIT_CYCLE_OVERDUE_INBOX_NOTIFICATIONS) {
       const sent = await notifyUserInboxTab({
         userId: ownerGroup.userId,
         inboxTab: "OVERDUE_TASKS",
@@ -158,7 +161,7 @@ export async function runUnitCycleEscalationJob(
           poolGroup.ownerRole,
         ]),
       });
-    } else {
+    } else if (env.UNIT_CYCLE_OVERDUE_INBOX_NOTIFICATIONS) {
       const created = await notifyRolesInboxTab({
         roles: [poolGroup.ownerRole],
         inboxTab: "OVERDUE_TASKS",

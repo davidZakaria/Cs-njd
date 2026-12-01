@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Pencil, Trash2, PartyPopper } from "lucide-react";
+import { Pencil, Phone, Plus, Trash2, PartyPopper } from "lucide-react";
 import {
   createTicket,
   deleteTicket,
@@ -25,9 +25,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -38,8 +36,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CalendarDatePickerField } from "@/components/ui/calendar-date-picker-field";
 import { cn } from "@/lib/utils";
-import { formatDate } from "@/lib/format/datetime";
+import { formatDisplayDateTime } from "@/lib/format/datetime";
+import { followUpDateToInputValue } from "@/lib/tickets/follow-up-date";
 
 const WORKFLOW_STATUSES = ["PENDING", "ENGINEERING", "LEGAL"] as const;
 const PENDING_PARTIES = [
@@ -53,6 +53,8 @@ const PENDING_PARTIES = [
   "CUSTOMER_SERVICE",
 ] as const;
 
+type TimelineListFilter = "all" | "notes" | "calls";
+
 type TicketRow = {
   id: string;
   notes: string;
@@ -64,24 +66,11 @@ type TicketRow = {
   pendingPartyLabel: string;
   nextFollowUpDate: string;
   agentLabel: string;
+  createdAt: string;
   createdAtLabel: string;
   displayNotes: string;
   canEdit: boolean;
 };
-
-function toDateInput(value: string): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toISOString().slice(0, 10);
-}
-
-function formatFollowUpLabel(value: string, locale: string): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return formatDate(date, locale);
-}
 
 function Field({
   label,
@@ -100,116 +89,83 @@ function Field({
   );
 }
 
-function CsQuickUpdateForm({
-  ticket,
-  statusItems,
-  partyItems,
-  pending,
-  onSubmit,
+function SelectWithHidden({
+  name,
+  value,
+  onValueChange,
+  items,
+  disabled,
+  triggerClassName,
 }: {
-  ticket: TicketRow;
-  statusItems: Record<string, string>;
-  partyItems: Record<string, string>;
-  pending: boolean;
-  onSubmit: (formData: FormData) => void | Promise<void>;
+  name: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  items: Record<string, string>;
+  disabled?: boolean;
+  triggerClassName?: string;
 }) {
-  const tCommon = useTranslations("common");
-  const tCases = useTranslations("cases");
-  const tWorkflow = useTranslations("workflow");
-  const [status, setStatus] = useState(ticket.status);
-
   return (
-    <form
-      action={onSubmit}
-      className="mt-3 flex flex-wrap items-end gap-2 border-t border-border/60 pt-3"
-    >
-      <input type="hidden" name="id" value={ticket.id} />
-      <input type="hidden" name="status" value={status} />
-      <Field label={tWorkflow("pendingParty")} className="min-w-[9rem] flex-1">
-        <Select
-          name="pendingParty"
-          defaultValue={ticket.pendingParty}
-          items={partyItems}
-          disabled={pending}
-        >
-          <SelectTrigger className="h-9">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {PENDING_PARTIES.map((party) => (
-              <SelectItem key={party} value={party}>
-                {partyItems[party]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-      <Field label={tCases("status")} className="min-w-[8rem]">
-        <Select
-          value={status}
-          onValueChange={(next) => {
-            if (next != null) {
-              setStatus(next);
-            }
-          }}
-          items={statusItems}
-          disabled={pending}
-        >
-          <SelectTrigger className="h-9">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {WORKFLOW_STATUSES.map((item) => (
-              <SelectItem key={item} value={item}>
-                {statusItems[item]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-      <Field label={tWorkflow("nextFollowUpDate")} className="min-w-[9.5rem]">
-        <Input
-          name="nextFollowUpDate"
-          type="date"
-          defaultValue={toDateInput(ticket.nextFollowUpDate)}
-          disabled={pending}
-          className="h-9"
-        />
-      </Field>
-      <Button type="submit" size="sm" className="h-9" disabled={pending}>
-        {tCommon("save")}
-      </Button>
-    </form>
+    <>
+      <input type="hidden" name={name} value={value} readOnly />
+      <Select
+        value={value}
+        onValueChange={(next) => {
+          if (next != null) onValueChange(next);
+        }}
+        items={items}
+        disabled={disabled}
+      >
+        <SelectTrigger className={cn("h-9 bg-background", triggerClassName)}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.keys(items).map((key) => (
+            <SelectItem key={key} value={key}>
+              {items[key]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
   );
 }
 
-function ManagementEditForm({
+function WorkflowEditForm({
   ticket,
   statusItems,
   partyItems,
   categoryItems,
+  canManageTickets,
   pending,
+  locale,
   onSubmit,
-  onDelete,
   onCancel,
+  onDelete,
 }: {
   ticket: TicketRow;
   statusItems: Record<string, string>;
   partyItems: Record<string, string>;
   categoryItems: Record<string, string>;
+  canManageTickets: boolean;
   pending: boolean;
+  locale: string;
   onSubmit: (formData: FormData) => void | Promise<void>;
-  onDelete: (ticketId: string) => void | Promise<void>;
   onCancel: () => void;
+  onDelete?: (ticketId: string) => void | Promise<void>;
 }) {
   const t = useTranslations("units");
   const tCases = useTranslations("cases");
   const tCommon = useTranslations("common");
   const tWorkflow = useTranslations("workflow");
   const [status, setStatus] = useState(ticket.status);
+  const [pendingParty, setPendingParty] = useState(ticket.pendingParty);
+  const [category, setCategory] = useState(ticket.category);
+  const [followUp, setFollowUp] = useState(
+    followUpDateToInputValue(ticket.nextFollowUpDate)
+  );
 
   async function handleDelete() {
-    if (!window.confirm(t("deleteTicketConfirm"))) return;
+    if (!onDelete || !window.confirm(t("deleteTicketConfirm"))) return;
     await onDelete(ticket.id);
   }
 
@@ -219,43 +175,35 @@ function ManagementEditForm({
       className="mt-3 space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3"
     >
       <input type="hidden" name="id" value={ticket.id} />
-      <input
-        type="hidden"
-        name="status"
-        value={ticket.status === "RESOLVED" ? ticket.status : status}
-      />
+      {ticket.status === "RESOLVED" ? (
+        <input type="hidden" name="status" value="RESOLVED" readOnly />
+      ) : null}
 
-      <Field label={tCases("caseNotes")}>
-        <Textarea
-          name="notes"
-          defaultValue={ticket.notes}
-          rows={4}
-          disabled={pending}
-          required
-          className="min-h-[5rem] resize-y bg-background"
-        />
-      </Field>
+      {canManageTickets ? (
+        <Field label={tCases("caseNotes")}>
+          <Textarea
+            name="notes"
+            defaultValue={ticket.notes}
+            rows={4}
+            disabled={pending}
+            required
+            className="min-h-[5rem] resize-y bg-background"
+          />
+        </Field>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={tCases("category")}>
-          <Select
-            name="category"
-            defaultValue={ticket.category}
-            items={categoryItems}
-            disabled={pending}
-          >
-            <SelectTrigger className="h-9 bg-background">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TICKET_CATEGORIES.map((category) => (
-                <SelectItem key={category} value={category}>
-                  {categoryItems[category]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+        {canManageTickets ? (
+          <Field label={tCases("category")}>
+            <SelectWithHidden
+              name="category"
+              value={category}
+              onValueChange={setCategory}
+              items={categoryItems}
+              disabled={pending}
+            />
+          </Field>
+        ) : null}
         <Field label={tCases("status")}>
           {ticket.status === "RESOLVED" ? (
             <>
@@ -263,61 +211,39 @@ function ManagementEditForm({
                 {statusItems.RESOLVED}
               </p>
               <p className="text-xs text-muted-foreground">
-                Use ↩ Reopen Case above to reverse closure.
+                {t("reopenCaseHint")}
               </p>
             </>
           ) : (
-            <Select
+            <SelectWithHidden
+              name="status"
               value={status}
-              onValueChange={(next) => {
-                if (next != null) {
-                  setStatus(next);
-                }
-              }}
-              items={statusItems}
+              onValueChange={setStatus}
+              items={Object.fromEntries(
+                WORKFLOW_STATUSES.map((s) => [s, statusItems[s]])
+              )}
               disabled={pending}
-            >
-              <SelectTrigger className="h-9 bg-background">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {WORKFLOW_STATUSES.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {statusItems[item]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           )}
         </Field>
         <Field label={tWorkflow("pendingParty")}>
-          <Select
+          <SelectWithHidden
             name="pendingParty"
-            defaultValue={ticket.pendingParty}
+            value={pendingParty}
+            onValueChange={setPendingParty}
             items={partyItems}
             disabled={pending}
-          >
-            <SelectTrigger className="h-9 bg-background">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PENDING_PARTIES.map((party) => (
-                <SelectItem key={party} value={party}>
-                  {partyItems[party]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label={tWorkflow("nextFollowUpDate")}>
-          <Input
-            name="nextFollowUpDate"
-            type="date"
-            defaultValue={toDateInput(ticket.nextFollowUpDate)}
-            disabled={pending}
-            className="h-9 bg-background"
           />
         </Field>
+        <CalendarDatePickerField
+          id={`follow-up-${ticket.id}`}
+          label={tWorkflow("nextFollowUpDate")}
+          name="nextFollowUpDate"
+          value={followUp}
+          onChange={setFollowUp}
+          disabled={pending}
+          locale={locale}
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/40 pt-3">
@@ -330,17 +256,19 @@ function ManagementEditForm({
         >
           {tCommon("cancel")}
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="text-destructive hover:text-destructive"
-          disabled={pending}
-          onClick={handleDelete}
-        >
-          <Trash2 className="size-3.5" />
-          {tCommon("delete")}
-        </Button>
+        {canManageTickets && onDelete ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="text-destructive hover:text-destructive"
+            disabled={pending}
+            onClick={handleDelete}
+          >
+            <Trash2 className="size-3.5" />
+            {tCommon("delete")}
+          </Button>
+        ) : null}
         <Button type="submit" size="sm" disabled={pending}>
           {tCommon("save")}
         </Button>
@@ -352,54 +280,87 @@ function ManagementEditForm({
 function TicketCard({
   ticket,
   statusItems,
-  partyItems,
-  categoryItems,
   pending,
   canManageTickets,
-  isEditing,
-  onEdit,
-  onCancelEdit,
+  workflowEditId,
+  onStartWorkflowEdit,
+  onCancelWorkflowEdit,
+  partyItems,
+  categoryItems,
+  locale,
   onSubmit,
   onDelete,
 }: {
   ticket: TicketRow;
   statusItems: Record<string, string>;
-  partyItems: Record<string, string>;
-  categoryItems: Record<string, string>;
   pending: boolean;
   canManageTickets: boolean;
-  isEditing: boolean;
-  onEdit: () => void;
-  onCancelEdit: () => void;
+  workflowEditId: string | null;
+  onStartWorkflowEdit: () => void;
+  onCancelWorkflowEdit: () => void;
+  partyItems: Record<string, string>;
+  categoryItems: Record<string, string>;
+  locale: string;
   onSubmit: (formData: FormData) => void | Promise<void>;
   onDelete: (ticketId: string) => void | Promise<void>;
 }) {
-  const locale = useLocale();
   const tCommon = useTranslations("common");
   const tWorkflow = useTranslations("workflow");
+  const tUnits = useTranslations("units");
+  const isCallLog = ticket.category === "FEEDBACK_HISTORY";
+  const isWorkflowEditing = workflowEditId === ticket.id;
 
-  const followUpLabel = formatFollowUpLabel(ticket.nextFollowUpDate, locale);
+  const followUpLabel = ticket.nextFollowUpDate
+    ? formatDisplayDateTime(ticket.nextFollowUpDate, locale)
+    : "";
 
   return (
-    <article className="rounded-xl border border-border/70 bg-card/40 p-4 shadow-sm">
+    <article
+      className={cn(
+        "rounded-xl border p-4 shadow-sm",
+        isCallLog
+          ? "border-sky-500/30 bg-sky-500/5 dark:bg-sky-950/20"
+          : "border-border/70 bg-card/40"
+      )}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className="font-normal">
+          <Badge
+            variant="outline"
+            className={cn("font-normal", isCallLog && "border-sky-500/40")}
+          >
             {ticket.categoryLabel}
           </Badge>
-          <Badge variant="secondary" className="font-normal">
-            {ticket.statusLabel}
-          </Badge>
-          {ticket.pendingParty !== "NONE" ? (
-            <Badge variant="outline" className="font-normal">
-              {ticket.pendingPartyLabel}
+          {!isCallLog ? (
+            <>
+              <Badge variant="secondary" className="font-normal">
+                {ticket.statusLabel}
+              </Badge>
+              {ticket.pendingParty !== "NONE" ? (
+                <Badge variant="outline" className="font-normal">
+                  {ticket.pendingPartyLabel}
+                </Badge>
+              ) : null}
+            </>
+          ) : (
+            <Badge
+              variant="outline"
+              className="border-sky-500/40 font-normal text-sky-800 dark:text-sky-200"
+            >
+              {tUnits("timelineCallBadge")}
             </Badge>
-          ) : null}
+          )}
         </div>
-        <time className="text-xs text-muted-foreground">{ticket.createdAtLabel}</time>
+        <time
+          className="text-xs text-muted-foreground"
+          dateTime={ticket.createdAt}
+          title={ticket.createdAtLabel}
+        >
+          {ticket.createdAtLabel}
+        </time>
       </div>
 
-      {!isEditing ? (
+      {!isWorkflowEditing ? (
         <>
           <p
             className="mt-3 whitespace-pre-wrap text-sm leading-relaxed"
@@ -409,7 +370,7 @@ function TicketCard({
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span>{ticket.agentLabel}</span>
-            {followUpLabel ? (
+            {followUpLabel && !isCallLog ? (
               <>
                 <span aria-hidden>·</span>
                 <span>
@@ -418,45 +379,49 @@ function TicketCard({
               </>
             ) : null}
           </div>
-          {ticket.canEdit && canManageTickets ? (
-            <div className="mt-3 flex justify-end gap-2 border-t border-border/40 pt-3">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={pending}
-                onClick={onEdit}
-              >
-                <Pencil className="size-3.5" />
-                {tCommon("edit")}
-              </Button>
+          {ticket.canEdit &&
+          ticket.status !== "RESOLVED" &&
+          (canManageTickets || !isCallLog) ? (
+            <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-border/40 pt-3">
+              {canManageTickets ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={onStartWorkflowEdit}
+                >
+                  <Pencil className="size-3.5" />
+                  {tCommon("edit")}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={onStartWorkflowEdit}
+                >
+                  {tUnits("updateWorkflow")}
+                </Button>
+              )}
             </div>
           ) : null}
         </>
-      ) : null}
-
-      {ticket.canEdit && canManageTickets && isEditing ? (
-        <ManagementEditForm
+      ) : (
+        <WorkflowEditForm
           ticket={ticket}
           statusItems={statusItems}
           partyItems={partyItems}
           categoryItems={categoryItems}
+          canManageTickets={canManageTickets}
           pending={pending}
+          locale={locale}
           onSubmit={onSubmit}
-          onDelete={onDelete}
-          onCancel={onCancelEdit}
+          onCancel={onCancelWorkflowEdit}
+          onDelete={canManageTickets ? onDelete : undefined}
         />
-      ) : null}
-
-      {ticket.canEdit && !canManageTickets && ticket.status !== "RESOLVED" ? (
-        <CsQuickUpdateForm
-          ticket={ticket}
-          statusItems={statusItems}
-          partyItems={partyItems}
-          pending={pending}
-          onSubmit={onSubmit}
-        />
-      ) : null}
+      )}
     </article>
   );
 }
@@ -496,16 +461,25 @@ export function UnitTimelineCrud({
   hideAddFeedback?: boolean;
   canLogCall?: boolean;
 }) {
+  const locale = useLocale();
   const tCases = useTranslations("cases");
   const tCommon = useTranslations("common");
   const tActions = useTranslations("actions");
   const tWorkflow = useTranslations("workflow");
   const tResolution = useTranslations("resolutionModal");
+  const tUnits = useTranslations("units");
   const labels = useDomainLabels();
   const { pending, notify, runAction } = useCrudToast();
   const [logCallOpen, setLogCallOpen] = useState(false);
+  const [addNoteOpen, setAddNoteOpen] = useState(false);
   const [callNotes, setCallNotes] = useState("📞 ");
-  const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
+  const [workflowEditId, setWorkflowEditId] = useState<string | null>(null);
+  const [listFilter, setListFilter] = useState<TimelineListFilter>("all");
+
+  const [createStatus, setCreateStatus] = useState("PENDING");
+  const [createParty, setCreateParty] = useState("NONE");
+  const [createCategory, setCreateCategory] = useState("GENERAL");
+  const [createFollowUp, setCreateFollowUp] = useState("");
 
   const partyItems = useMemo(() => {
     const items: Record<string, string> = {};
@@ -523,8 +497,20 @@ export function UnitTimelineCrud({
     return items;
   }, [labels]);
 
+  const filteredTickets = useMemo(() => {
+    if (listFilter === "calls") {
+      return tickets.filter((t) => t.category === "FEEDBACK_HISTORY");
+    }
+    if (listFilter === "notes") {
+      return tickets.filter((t) => t.category !== "FEEDBACK_HISTORY");
+    }
+    return tickets;
+  }, [tickets, listFilter]);
+
   async function handleCreate(formData: FormData) {
     notify(await createTicket(formData), "created");
+    setAddNoteOpen(false);
+    setCreateFollowUp("");
   }
 
   async function handleUpdate(formData: FormData) {
@@ -532,7 +518,7 @@ export function UnitTimelineCrud({
       ? await updateTicketDetails(formData)
       : await updateTicketStatus(formData);
     if (result.success) {
-      setEditingTicketId(null);
+      setWorkflowEditId(null);
     }
     notify(result, "saved");
   }
@@ -540,7 +526,7 @@ export function UnitTimelineCrud({
   async function handleDelete(ticketId: string) {
     const result = await deleteTicket(ticketId);
     if (result.success) {
-      setEditingTicketId(null);
+      setWorkflowEditId(null);
     }
     notify(result, "deleted");
   }
@@ -559,12 +545,44 @@ export function UnitTimelineCrud({
     setLogCallOpen(false);
   }
 
+  const filterButtons: Array<{ key: TimelineListFilter; label: string }> = [
+    { key: "all", label: tUnits("timelineFilterAll") },
+    { key: "notes", label: tUnits("timelineFilterNotes") },
+    { key: "calls", label: tUnits("timelineFilterCalls") },
+  ];
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-      <Card className="shadow-sm">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
+    <Card className="shadow-sm">
+      <CardHeader className="space-y-3 pb-3">
+        <div className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-lg">{timelineLabel}</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
+            {!hideAddFeedback ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8"
+                disabled={pending}
+                onClick={() => setAddNoteOpen(true)}
+              >
+                <Plus className="size-3.5" />
+                {addFeedbackLabel}
+              </Button>
+            ) : null}
+            {canLogCall ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8"
+                disabled={pending}
+                onClick={() => setLogCallOpen(true)}
+              >
+                <Phone className="size-3.5" />
+                {tWorkflow("logCall")}
+              </Button>
+            ) : null}
             {!hasResolvedCase ? (
               <ResolveCaseModal
                 ticketId={activeTicketId}
@@ -580,94 +598,64 @@ export function UnitTimelineCrud({
                 disabled={pending}
               />
             ) : null}
-            {canLogCall ? (
-              <Dialog open={logCallOpen} onOpenChange={setLogCallOpen}>
-                <DialogTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-8"
-                    />
-                  }
-                >
-                  {tWorkflow("logCall")}
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-md">
-                  <DialogHeader>
-                    <DialogTitle>{tWorkflow("logCall")}</DialogTitle>
-                  </DialogHeader>
-                  <Field label={tCases("caseNotes")}>
-                    <Textarea
-                      value={callNotes}
-                      onChange={(event) => setCallNotes(event.target.value)}
-                      rows={4}
-                      disabled={pending}
-                    />
-                  </Field>
-                  <DialogFooter>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setLogCallOpen(false)}
-                      disabled={pending}
-                    >
-                      {tCommon("cancel")}
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={handleLogCall}
-                      disabled={pending || !callNotes.trim()}
-                    >
-                      {tActions("logCall")}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            ) : null}
           </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {tickets.length === 0 && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {noTicketsLabel}
-            </p>
-          )}
-          {tickets.map((ticket) => (
-            <TicketCard
-              key={ticket.id}
-              ticket={ticket}
-              statusItems={statusItems}
-              partyItems={partyItems}
-              categoryItems={categoryItems}
-              pending={pending}
-              canManageTickets={canManageTickets}
-              isEditing={editingTicketId === ticket.id}
-              onEdit={() => setEditingTicketId(ticket.id)}
-              onCancelEdit={() => setEditingTicketId(null)}
-              onSubmit={handleUpdate}
-              onDelete={handleDelete}
-            />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {filterButtons.map((chip) => (
+            <Button
+              key={chip.key}
+              type="button"
+              size="sm"
+              variant={listFilter === chip.key ? "default" : "outline"}
+              className="h-8 rounded-full px-3 text-xs"
+              onClick={() => setListFilter(chip.key)}
+            >
+              {chip.label}
+            </Button>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {hideAddFeedback ? (
+          <Alert className="border-emerald-600/40 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/30 dark:text-emerald-50">
+            <PartyPopper className="text-emerald-600" />
+            <AlertDescription className="col-start-2 text-sm leading-relaxed text-emerald-900 dark:text-emerald-50">
+              {tResolution("alreadyResolved")}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {filteredTickets.length === 0 && (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {noTicketsLabel}
+          </p>
+        )}
+        {filteredTickets.map((ticket) => (
+          <TicketCard
+            key={ticket.id}
+            ticket={ticket}
+            statusItems={statusItems}
+            pending={pending}
+            canManageTickets={canManageTickets}
+            workflowEditId={workflowEditId}
+            onStartWorkflowEdit={() => setWorkflowEditId(ticket.id)}
+            onCancelWorkflowEdit={() => setWorkflowEditId(null)}
+            partyItems={partyItems}
+            categoryItems={categoryItems}
+            locale={locale}
+            onSubmit={handleUpdate}
+            onDelete={handleDelete}
+          />
+        ))}
+      </CardContent>
 
-      <Card className="h-fit shadow-sm">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">{addFeedbackLabel}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {hideAddFeedback ? (
-            <Alert className="border-emerald-600/40 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/30 dark:text-emerald-50">
-              <PartyPopper className="text-emerald-600" />
-              <AlertDescription className="col-start-2 text-sm leading-relaxed text-emerald-900 dark:text-emerald-50">
-                {tResolution("alreadyResolved")}
-              </AlertDescription>
-            </Alert>
-          ) : (
+      <Dialog open={addNoteOpen} onOpenChange={setAddNoteOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{addFeedbackLabel}</DialogTitle>
+          </DialogHeader>
           <form action={handleCreate} className="space-y-3">
             <input type="hidden" name="unitId" value={unitId} />
+            <input type="hidden" name="status" value={createStatus} readOnly />
             <Field label={tCases("caseNotes")}>
               <Textarea
                 name="notes"
@@ -681,81 +669,94 @@ export function UnitTimelineCrud({
             <div className="grid gap-3">
               {canManageTickets ? (
                 <Field label={tCases("category")}>
-                  <Select
+                  <SelectWithHidden
                     name="category"
-                    defaultValue="GENERAL"
+                    value={createCategory}
+                    onValueChange={setCreateCategory}
                     items={categoryItems}
                     disabled={pending}
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TICKET_CATEGORIES.map((category) => (
-                        <SelectItem key={category} value={category}>
-                          {categoryItems[category]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  />
                 </Field>
               ) : null}
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                <Field label={tCases("status")}>
-                  <Select
-                    name="status"
-                    defaultValue="PENDING"
-                    items={statusItems}
-                    disabled={pending}
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {WORKFLOW_STATUSES.map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {statusItems[status]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field label={tWorkflow("pendingParty")}>
-                  <Select
-                    name="pendingParty"
-                    defaultValue="NONE"
-                    items={partyItems}
-                    disabled={pending}
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PENDING_PARTIES.map((party) => (
-                        <SelectItem key={party} value={party}>
-                          {partyItems[party]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-              <Field label={tWorkflow("nextFollowUpDate")}>
-                <Input
-                  name="nextFollowUpDate"
-                  type="date"
+              <Field label={tCases("status")}>
+                <SelectWithHidden
+                  name="status"
+                  value={createStatus}
+                  onValueChange={setCreateStatus}
+                  items={Object.fromEntries(
+                    WORKFLOW_STATUSES.map((s) => [s, statusItems[s]])
+                  )}
                   disabled={pending}
-                  className="h-9"
                 />
               </Field>
+              <Field label={tWorkflow("pendingParty")}>
+                <SelectWithHidden
+                  name="pendingParty"
+                  value={createParty}
+                  onValueChange={setCreateParty}
+                  items={partyItems}
+                  disabled={pending}
+                />
+              </Field>
+              <CalendarDatePickerField
+                id="create-follow-up"
+                label={tWorkflow("nextFollowUpDate")}
+                name="nextFollowUpDate"
+                value={createFollowUp}
+                onChange={setCreateFollowUp}
+                disabled={pending}
+                locale={locale}
+              />
             </div>
-            <Button type="submit" className="w-full" disabled={pending}>
-              {tCommon("save")}
-            </Button>
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAddNoteOpen(false)}
+                disabled={pending}
+              >
+                {tCommon("cancel")}
+              </Button>
+              <Button type="submit" disabled={pending}>
+                {tCommon("save")}
+              </Button>
+            </DialogFooter>
           </form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={logCallOpen} onOpenChange={setLogCallOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{tWorkflow("logCall")}</DialogTitle>
+          </DialogHeader>
+          <Field label={tCases("caseNotes")}>
+            <Textarea
+              value={callNotes}
+              onChange={(event) => setCallNotes(event.target.value)}
+              rows={4}
+              disabled={pending}
+            />
+          </Field>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setLogCallOpen(false)}
+              disabled={pending}
+            >
+              {tCommon("cancel")}
+            </Button>
+            <Button
+              type="button"
+              onClick={handleLogCall}
+              disabled={pending || !callNotes.trim()}
+            >
+              {tActions("logCall")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
   );
 }

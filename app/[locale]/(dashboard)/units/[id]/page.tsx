@@ -59,7 +59,11 @@ import {
 import { orderedUnitOwners } from "@/lib/units/unit-owners";
 import { getAssignableAgentUsers } from "@/lib/units/assignable-agents";
 import type { SerializedResolutionContext } from "@/lib/workflow/resolution-checklist";
-import { formatDateTime, formatDisplayDate } from "@/lib/format/datetime";
+import {
+  formatDateTime,
+  formatDisplayDate,
+  formatDisplayDateTime,
+} from "@/lib/format/datetime";
 import { dedupeTimelineTickets } from "@/lib/cases/timeline-dedupe";
 import { formatPhoneForDisplay } from "@/lib/phone/display";
 import {
@@ -840,7 +844,11 @@ export default async function UnitProfilePage({
                   agentLabel: ticket.agent
                     ? await labels.staffName(ticket.agent.name)
                     : labels.unassigned,
-                  createdAtLabel: formatDateTime(ticket.createdAt, locale),
+                  createdAt: ticket.createdAt.toISOString(),
+                  createdAtLabel: formatDisplayDateTime(
+                    ticket.createdAt,
+                    locale
+                  ),
                   displayNotes: isAwaitingResponseNote(ticket.notes)
                     ? tCases("awaitingResponse")
                     : formatCallLogNotesForDisplay(ticket.notes),

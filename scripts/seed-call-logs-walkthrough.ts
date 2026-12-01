@@ -78,15 +78,15 @@ async function main() {
     return unit;
   }
 
-  const unitAssigned = await ensureUnit("CALLLOG-SEEN", csAgent.id);
-  const unitPending = await ensureUnit("CALLLOG-PENDING", csAgent.id);
+  const unitReplied = await ensureUnit("CALLLOG-REPLIED", csAgent.id);
+  const unitAwaiting = await ensureUnit("CALLLOG-AWAITING", csAgent.id);
   const unitNoAgent = await ensureUnit("CALLLOG-NOAGENT", null);
 
   await prisma.notification.deleteMany({
     where: { inboxTab: "CALL_LOG" },
   });
 
-  const unitContext = (unit: typeof unitAssigned) => ({
+  const unitContext = (unit: typeof unitReplied) => ({
     id: unit.id,
     unitCode: unit.unitCode,
     agentId: unit.agentId,
@@ -95,10 +95,44 @@ async function main() {
     client: { name: client.name },
   });
 
-  const ticketSeen = await prisma.ticket.create({
+  const ticketReplied = await prisma.ticket.create({
     data: {
-      unitId: unitAssigned.id,
-      notes: "📞 Client confirmed visit — seen demo",
+      unitId: unitReplied.id,
+      notes: "📞 Client confirmed visit — awaiting CS reply demo",
+      category: "FEEDBACK_HISTORY",
+      status: "PENDING",
+      agentId: community.id,
+      createdById: community.id,
+      pendingParty: "NONE",
+      createdAt: new Date("2026-11-22T10:00:00.000Z"),
+    },
+  });
+
+  await dispatchCallLogActivity({
+    actorUserId: community.id,
+    actorName: community.name ?? "Demo Community",
+    unit: unitContext(unitReplied),
+    notes: ticketReplied.notes,
+    ticketId: ticketReplied.id,
+  });
+
+  await prisma.ticket.create({
+    data: {
+      unitId: unitReplied.id,
+      notes: "تابعنا مع العميل وأكد الموعد.",
+      category: "GENERAL",
+      status: "PENDING",
+      agentId: csAgent.id,
+      createdById: csAgent.id,
+      pendingParty: "CLIENT",
+      createdAt: new Date("2026-11-22T11:00:00.000Z"),
+    },
+  });
+
+  const ticketAwaiting = await prisma.ticket.create({
+    data: {
+      unitId: unitAwaiting.id,
+      notes: "📞 Still awaiting CS follow-up",
       category: "FEEDBACK_HISTORY",
       status: "PENDING",
       agentId: community.id,
@@ -110,38 +144,9 @@ async function main() {
   await dispatchCallLogActivity({
     actorUserId: community.id,
     actorName: community.name ?? "Demo Community",
-    unit: unitContext(unitAssigned),
-    notes: ticketSeen.notes,
-    ticketId: ticketSeen.id,
-  });
-
-  const seenAt = new Date("2026-11-22T14:30:00.000Z");
-  await prisma.notification.updateMany({
-    where: {
-      userId: csAgent.id,
-      dedupeKey: `call-log:${ticketSeen.id}`,
-    },
-    data: { isRead: true, readAt: seenAt },
-  });
-
-  const ticketPending = await prisma.ticket.create({
-    data: {
-      unitId: unitPending.id,
-      notes: "📞 Not opened by CS yet — pending demo",
-      category: "FEEDBACK_HISTORY",
-      status: "PENDING",
-      agentId: community.id,
-      createdById: community.id,
-      pendingParty: "NONE",
-    },
-  });
-
-  await dispatchCallLogActivity({
-    actorUserId: community.id,
-    actorName: community.name ?? "Demo Community",
-    unit: unitContext(unitPending),
-    notes: ticketPending.notes,
-    ticketId: ticketPending.id,
+    unit: unitContext(unitAwaiting),
+    notes: ticketAwaiting.notes,
+    ticketId: ticketAwaiting.id,
   });
 
   const ticketNoAgent = await prisma.ticket.create({

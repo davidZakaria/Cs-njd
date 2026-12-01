@@ -14,6 +14,7 @@ import {
 } from "@/lib/actions/notifications";
 import {
   inboxTabQueryParam,
+  VISIBLE_ACTIVITY_INBOX_TABS,
   type InboxTabKey,
 } from "@/lib/notifications/inbox-types";
 import { CallLogInboxList } from "@/components/notifications/call-log-inbox-list";
@@ -25,7 +26,7 @@ import { cn } from "@/lib/utils";
 
 const POLL_MS = 30_000;
 
-const TAB_KEYS: InboxTabKey[] = ["callLogs", "requestsAndFiles", "overdueTasks"];
+const TAB_KEYS = VISIBLE_ACTIVITY_INBOX_TABS;
 
 function TabCountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
@@ -56,10 +57,9 @@ export function NotificationsInbox({
   const [pending, startTransition] = useTransition();
 
   const refresh = useCallback(async () => {
-    const [callLogs, requestsAndFiles, overdueTasks, counts] = await Promise.all([
+    const [callLogs, requestsAndFiles, counts] = await Promise.all([
       getMyActivityNotifications("callLogs"),
       getMyActivityNotifications("requestsAndFiles"),
-      getMyActivityNotifications("overdueTasks"),
       getMyInboxUnreadCounts(),
     ]);
 
@@ -69,8 +69,7 @@ export function NotificationsInbox({
         requestsAndFiles.success && requestsAndFiles.items
           ? requestsAndFiles.items
           : [],
-      overdueTasks:
-        overdueTasks.success && overdueTasks.items ? overdueTasks.items : [],
+      overdueTasks: [],
     });
     setUnreadCounts(counts);
   }, []);
@@ -109,11 +108,7 @@ export function NotificationsInbox({
   function renderList(tab: InboxTabKey) {
     const items = itemsByTab[tab];
     const emptyKey =
-      tab === "callLogs"
-        ? "emptyCallLogs"
-        : tab === "requestsAndFiles"
-          ? "emptyRequestsAndFiles"
-          : "emptyOverdueTasks";
+      tab === "callLogs" ? "emptyCallLogs" : "emptyRequestsAndFiles";
 
     if (tab === "callLogs" && items.length > 0) {
       return (
@@ -192,9 +187,7 @@ export function NotificationsInbox({
                   count={
                     tab === "callLogs"
                       ? unreadCounts.callLogs
-                      : tab === "requestsAndFiles"
-                        ? unreadCounts.requestsAndFiles
-                        : unreadCounts.overdueTasks
+                      : unreadCounts.requestsAndFiles
                   }
                 />
               </TabsTrigger>
@@ -205,9 +198,7 @@ export function NotificationsInbox({
             <TabsContent key={tab} value={tab} className="space-y-3">
               {(tab === "callLogs"
                 ? unreadCounts.callLogs
-                : tab === "requestsAndFiles"
-                  ? unreadCounts.requestsAndFiles
-                  : unreadCounts.overdueTasks) > 0 ? (
+                : unreadCounts.requestsAndFiles) > 0 ? (
                 <div className="flex justify-end">
                   <Button
                     type="button"

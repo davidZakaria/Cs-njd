@@ -152,7 +152,7 @@
     "actionBlocked": "⚠️ إجراء غير مسموح لدواعي أمنية."
   },
   "workflow": {
-    "pendingParty": "جهة العطلة (في انتظار)",
+    "pendingParty": "جهة المتابعة (في انتظار)",
     "nextFollowUpDate": "تاريخ المتابعة القادم",
     "logCall": "📞 تسجيل مكالمة",
     "searchShortcut": "البحث السريع (Cmd+K)",
@@ -253,7 +253,7 @@
     }
   },
   "resolutionModal": {
-    "triggerBtn": "✅ إتمام التسليم (Resolve Case)",
+    "triggerBtn": "✅ إتمام التسليم",
     "title": "مراجعة شروط الاستلام النهائي (Pre-Flight Check)",
     "description": "يجب استيفاء جميع الشروط التالية قبل إغلاق ملف الوحدة نهائياً.",
     "checks": {
@@ -307,18 +307,18 @@
   },
   "activityNotifications": {
     "title": "الإشعارات",
-    "subtitle": "سجل المكالمات، تنبيهات الطلبات والنسخ الممسوحة، وملخصات مراحل الدورة المتأخرة.",
+    "subtitle": "سجل المكالمات وتنبيهات الطلبات والنسخ الممسوحة.",
     "markAllRead": "تعليم التبويب كمقروء",
     "emptyCallLogs": "لا توجد مكالمات مسجّلة بعد. عند تسجيل مكالمة ستظهر هنا.",
     "loggedBy": "سجّلها {name}",
-    "callLogSeen": {
-      "seenBadge": "تمت المشاهدة · {agent} · {time}",
-      "notSeenYet": "لم تُشاهَد بعد",
+    "callLogReply": {
+      "awaitingReply": "بانتظار رد خدمة العملاء",
+      "repliedBadge": "تم الرد من خدمة العملاء · {agent} · {time}",
       "noCsAgent": "لا يوجد موظف خدمة عملاء"
     },
     "callLogFilters": {
       "all": "الكل",
-      "not_seen": "لم تُشاهَد",
+      "awaiting_cs_reply": "بانتظار رد خدمة العملاء",
       "no_agent": "بلا موظف",
       "emptyFilter": "لا توجد مكالمات تطابق هذا التصفية."
     },
@@ -1107,6 +1107,12 @@
     "contractDate": "تاريخ العقد",
     "deliveryDate": "تاريخ التسليم",
     "addFeedback": "إضافة ملاحظة",
+    "reopenCaseHint": "استخدم زر «إعادة فتح البلاغ» أعلاه لإلغاء الإغلاق.",
+    "timelineFilterAll": "الكل",
+    "timelineFilterNotes": "ملاحظات",
+    "timelineFilterCalls": "مكالمات",
+    "timelineCallBadge": "سجل مكالمة",
+    "updateWorkflow": "تحديث",
     "deleteTicketConfirm": "حذف هذا السجل من الخط الزمني؟ لا يمكن التراجع عن ذلك.",
     "notesPlaceholder": "اكتب الملاحظة هنا...",
     "noTickets": "لا توجد بلاغات بعد"
