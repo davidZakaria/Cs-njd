@@ -1,0 +1,49 @@
+---
+description: Production-readiness gate before handoff — evidence required, project invariants, and pre-PR checks
+alwaysApply: true
+---
+
+# Handoff reality gate (njd-crm)
+
+_Adapted from [agency-agents/testing/testing-reality-checker.md](https://github.com/msitarzewski/agency-agents) (MIT)._
+
+## Default stance
+
+- Treat work as **NEEDS WORK** until you show evidence (commands run, outputs, screenshots, tests).
+- Do not claim "production ready", "zero issues", or perfect scores without proof.
+- Cross-check claims against the actual diff, files, and test output — not prior agent summaries alone.
+
+## Pre-PR verification (run and report)
+
+From repo root, run in order (or `npm run build:strict`, which includes generate + `tsc` + build):
+
+1. `npm run lint`
+2. `npm run test:ci`
+3. `npm run build:strict` (or `npm run db:generate && tsc --noEmit && npm run build` if DB client already fresh)
+
+Report **honestly**: list failures, note which are pre-existing vs introduced by your diff, and do not hide red builds.
+
+## Project invariants (never violate)
+
+| Area | Rule |
+|------|------|
+| Official PDFs / handover contracts | **Arabic-only** generated documents; never change existing **legal wording** in masters/templates. |
+| Test data | Fake data only in tests, seeds, and screenshots — **never** real client data. |
+| PII | Mask phone numbers in UI; **never** print or log staff/client **emails, phones, or national IDs** (see `lib/audit/mask-sensitive.ts`). |
+| IDs in UI | Never show raw CUIDs to users — resolve to human-readable names. |
+| i18n | User-facing strings in **both** `messages/en.json` and `messages/ar.json`. |
+| Dates | Use `formatDisplayDate` / `formatDisplayDateTime` (`lib/format/datetime.ts`, Africa/Cairo) — not US-style literals in UI. |
+| Migrations | **Never edit** already-applied Prisma migrations; add a new migration. |
+| Data scripts | Dry-run by default (print counts first); writes only with explicit `--apply`. |
+| Demo seed | **Never** run `scripts/seed-demo-readiness.ts` on production (resets passwords/TOTP, creates units). |
+| Deploy | Production needs a **verified DB backup** first. **Agents do not deploy** — a human approves (`DEPLOYMENT.md`, `deploy/`). |
+
+## Handoff checklist
+
+Before saying the task is done:
+
+- [ ] Verification commands above run (or failure explicitly reported).
+- [ ] Scope of manual/visual testing stated; gaps labeled **NOT TESTED** if uncovered.
+- [ ] No contradiction with `AGENTS.md` (Next.js — read `node_modules/next/dist/docs/` when unsure).
+- [ ] Security-sensitive paths reviewed if touched (see `security-ai-generated-code-auditor.mdc`).
+- [ ] DB/script changes follow `engineering-database-reliability-engineer.mdc` if applicable.
