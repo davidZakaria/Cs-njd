@@ -16,6 +16,7 @@ enum Role {
   OPERATIONS
   LEGAL
   FINANCE
+  DISPLAY
 }
 
 enum UnitClientRole {

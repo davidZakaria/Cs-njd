@@ -7,7 +7,7 @@ import { signIn, getSession, signOut, useSession } from "next-auth/react";
 import { AlertCircle } from "lucide-react";
 
 import {
-  getPostAuthRedirect,
+  resolveLoginSuccessRedirect,
   resolveLocale,
 } from "@/lib/auth-redirect";
 import { Button } from "@/components/ui/button";
@@ -72,12 +72,17 @@ export default function LoginForm() {
     }
 
     window.location.assign(
-      getPostAuthRedirect(resolveLocale(locale), {
-        requiresPasswordChange: session.user.requiresPasswordChange,
-        needs2FASetup: session.user.needs2FASetup,
-        twoFactorVerified: session.user.twoFactorVerified,
-        role: session.user.role,
-      })
+      resolveLoginSuccessRedirect(
+        resolveLocale(locale),
+        {
+          requiresPasswordChange: session.user.requiresPasswordChange,
+          needs2FASetup: session.user.needs2FASetup,
+          twoFactorVerified: session.user.twoFactorVerified,
+          role: session.user.role,
+        },
+        searchParams.get("callbackUrl"),
+        window.location.origin
+      )
     );
   }, [locale, searchParams, session, status]);
 
@@ -124,12 +129,17 @@ export default function LoginForm() {
       }
 
       window.location.assign(
-        getPostAuthRedirect(resolveLocale(locale), {
-          requiresPasswordChange: activeSession.user.requiresPasswordChange,
-          needs2FASetup: activeSession.user.needs2FASetup,
-          twoFactorVerified: activeSession.user.twoFactorVerified,
-          role: activeSession.user.role,
-        })
+        resolveLoginSuccessRedirect(
+          resolveLocale(locale),
+          {
+            requiresPasswordChange: activeSession.user.requiresPasswordChange,
+            needs2FASetup: activeSession.user.needs2FASetup,
+            twoFactorVerified: activeSession.user.twoFactorVerified,
+            role: activeSession.user.role,
+          },
+          searchParams.get("callbackUrl"),
+          window.location.origin
+        )
       );
     } catch {
       setError(t("loginSessionFailed"));

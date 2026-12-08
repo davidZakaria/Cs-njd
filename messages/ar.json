@@ -1176,7 +1176,8 @@
       "engineer": "مهندس موقع",
       "operations": "العمليات",
       "legal": "قانوني",
-      "finance": "حسابات"
+      "finance": "حسابات",
+      "display": "شاشة تلفزيون (عرض فقط)"
     },
     "twoFactor": "المصادقة الثنائية",
     "twoFactorSecured": "مؤمّن",
@@ -1865,7 +1866,10 @@
       "SUPER_ADMIN": "مدير النظام",
       "ENGINEER": "مهندس موقع",
       "COMMUNITY_MANAGEMENT": "إدارة المجتمع",
-      "OPERATIONS": "العمليات"
+      "OPERATIONS": "العمليات",
+      "LEGAL": "قانوني",
+      "FINANCE": "مالية",
+      "DISPLAY": "شاشة تلفزيون (عرض فقط)"
     },
     "finishingType": {
       "CORE_AND_SHELL": "على العظم",
@@ -2237,6 +2241,8 @@
       "row": "{stage} · متأخر {days} يوم"
     },
     "overdueManagement": {
+      "pageTitle": "المهام المتأخرة",
+      "pageSubtitle": "مراحل دورة الوحدة المفتوحة أو المُسنَدة إليك وتجاوزت الموعد النهائي.",
       "allTasksPageTitle": "جميع المهام المتأخرة",
       "allTasksPageSubtitle": "عرض إشرافي لكل مراحل دورة الوحدة المتأخرة في المشاريع المفعّلة.",
       "backToExecutive": "العودة للوحة التنفيذية",
@@ -2437,6 +2443,42 @@
       "versionHistory": "سجل الإصدارات",
       "noVersions": "لا قوالب بعد — احفظ لإنشاء الإصدار 1.",
       "active": "نشط"
+    }
+  },
+  "tv": {
+    "title": "لوحة الإدارة للتلفزيون",
+    "subtitle": "إحصائيات الـ CRM مباشرة — للعرض فقط",
+    "lastUpdated": "آخر تحديث",
+    "stale": "بدون اتصال — يعرض آخر بيانات",
+    "trendHint": "الأعمدة توضّح البلاغات الجديدة يوميًا (آخر 7 أيام).",
+    "metrics": {
+      "openUnits": "وحدات ببلاغات مفتوحة",
+      "resolvedUnits": "وحدات ببلاغات مغلقة",
+      "newToday": "بلاغات جديدة اليوم",
+      "newThisWeek": "بلاغات جديدة هذا الأسبوع",
+      "unassigned": "بلاغات مفتوحة بدون تعيين",
+      "pendingParty": "بانتظار طرف آخر",
+      "followUpDue": "متابعات مستحقة اليوم",
+      "followUpOverdue": "متابعات متأخرة",
+      "callLogsAwaiting": "مكالمات بانتظار رد خدمة العملاء",
+      "totalUnits": "إجمالي الوحدات",
+      "delivered": "وحدات تم تسليمها",
+      "deliveryOverdue": "تسليم متأخر",
+      "legalRisk": "وحدات قانونية / معرّضة للخطر",
+      "overdueCycleStages": "مراحل دورة وحدة متأخرة"
+    },
+    "status": {
+      "pending": "قيد الانتظار",
+      "engineering": "هندسة",
+      "legal": "قانوني"
+    },
+    "sections": {
+      "openByStatus": "البلاغات المفتوحة حسب الحالة",
+      "sla": "المتابعات والمكالمات",
+      "requestsByDepartment": "طلبات الوحدات حسب القسم",
+      "openByProject": "بلاغات مفتوحة حسب المشروع",
+      "weeklyTrend": "نشاط البلاغات أسبوعيًا",
+      "leaderboard": "إغلاقات خدمة العملاء هذا الشهر"
     }
   }
 }

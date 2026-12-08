@@ -1,6 +1,7 @@
 "use server";
 
 import { auth } from "@/lib/auth";
+import { isDisplayRoleDenied } from "@/lib/auth/display-action-guard";
 import { prisma } from "@/lib/prisma";
 import { activeUnitWhere } from "@/lib/prisma";
 import { unitMatchesOwnerSearchQuery } from "@/lib/units/unit-owner-search";
@@ -16,7 +17,7 @@ export async function searchUnitsSpotlight(
   query: string
 ): Promise<SpotlightSearchResult[]> {
   const session = await auth();
-  if (!session?.user) return [];
+  if (!session?.user || isDisplayRoleDenied(session.user.role)) return [];
 
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];

@@ -126,6 +126,10 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult> 
 
   const { name, email, password, role } = parsed.data;
 
+  if (role === "DISPLAY" && session.user.role !== "SUPER_ADMIN") {
+    return actionFail("Only super admins can create TV display accounts");
+  }
+
   if (
     session.user.role === "MANAGEMENT" &&
     role !== "CS_AGENT" &&
@@ -157,8 +161,14 @@ export async function createUser(input: CreateUserInput): Promise<ActionResult> 
         email,
         password: hashed,
         role,
-        ...(role === "ENGINEER"
-          ? { is2FAEnabled: false, twoFactorSecret: null }
+        ...(role === "ENGINEER" || role === "DISPLAY"
+          ? {
+              is2FAEnabled: false,
+              twoFactorSecret: null,
+              ...(role === "DISPLAY"
+                ? { requiresPasswordChange: false }
+                : {}),
+            }
           : {}),
       },
     })
@@ -185,6 +195,13 @@ export async function updateUser(input: UpdateUserInput): Promise<ActionResult> 
   if (!existing) return actionFail("User not found");
   if (existing.role === "SUPER_ADMIN" && session.user.role !== "SUPER_ADMIN") {
     return actionFail("Cannot modify super admin");
+  }
+
+  if (
+    (role === "DISPLAY" || existing.role === "DISPLAY") &&
+    session.user.role !== "SUPER_ADMIN"
+  ) {
+    return actionFail("Only super admins can manage TV display accounts");
   }
 
   if (
@@ -218,8 +235,14 @@ export async function updateUser(input: UpdateUserInput): Promise<ActionResult> 
         name,
         email,
         role,
-        ...(role === "ENGINEER"
-          ? { is2FAEnabled: false, twoFactorSecret: null }
+        ...(role === "ENGINEER" || role === "DISPLAY"
+          ? {
+              is2FAEnabled: false,
+              twoFactorSecret: null,
+              ...(role === "DISPLAY"
+                ? { requiresPasswordChange: false }
+                : {}),
+            }
           : {}),
       },
     })

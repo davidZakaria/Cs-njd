@@ -21,15 +21,19 @@ import {
   applySessionVersionToToken,
 } from "@/lib/auth/session-version";
 import { userNeedsTwoFactorEnrollment } from "@/lib/auth/two-factor-enrollment";
-import { engineerSessionFlags, isTwoFactorRequired } from "@/lib/auth/two-factor-policy";
+import { applyDisplaySessionExpiry } from "@/lib/auth/display-session";
+import {
+  isTwoFactorRequired,
+  passwordOnlySessionFlags,
+} from "@/lib/auth/two-factor-policy";
 import { prisma } from "@/lib/prisma";
 import {
-  AUTH_RATE_LIMIT_ERROR,
-  authRateLimitKey,
-  checkRateLimit,
-  clearFailures,
-  recordFailure,
-} from "@/lib/security/rate-limit";
+  assertCredentialLoginRateLimitsAllowed,
+  clearCredentialLoginRateLimitFailures,
+  credentialLoginRateLimitKeys,
+  recordCredentialLoginRateLimitFailures,
+} from "@/lib/auth/credential-login-rate-limit";
+import { AUTH_RATE_LIMIT_ERROR } from "@/lib/security/rate-limit";
 
 class AuthRateLimitedError extends CredentialsSignin {
   code = AUTH_RATE_LIMIT_ERROR;
@@ -90,15 +94,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const password = String(credentials?.password ?? "");
         const ipAddress = getIpFromRequest(request);
         const userAgent = getUserAgentFromRequest(request);
-        const rateLimitKey = authRateLimitKey("login", ipAddress);
+        const rateLimitKeys = credentialLoginRateLimitKeys(ipAddress, email);
 
-        const rateCheck = checkRateLimit(rateLimitKey);
-        if (!rateCheck.allowed) {
+        if (!assertCredentialLoginRateLimitsAllowed(rateLimitKeys).allowed) {
           throw new AuthRateLimitedError();
         }
 
         if (!email || !password) {
-          recordFailure(rateLimitKey);
+          recordCredentialLoginRateLimitFailures(rateLimitKeys);
           await recordLoginAttempt({
             email: email || "unknown",
             status: "FAILED",
@@ -113,7 +116,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
 
         if (!user || user.deletedAt) {
-          recordFailure(rateLimitKey);
+          recordCredentialLoginRateLimitFailures(rateLimitKeys);
           await recordLoginAttempt({
             email,
             status: "FAILED",
@@ -125,7 +128,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const valid = await bcrypt.compare(password, user.password);
         if (!valid) {
-          recordFailure(rateLimitKey);
+          recordCredentialLoginRateLimitFailures(rateLimitKeys);
           await recordLoginAttempt({
             email,
             status: "FAILED",
@@ -137,6 +140,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         if (!user.isActive) {
+          recordCredentialLoginRateLimitFailures(rateLimitKeys);
           await recordLoginAttempt({
             email,
             status: "FAILED",
@@ -147,12 +151,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           throw new AccountDisabledError();
         }
 
-        clearFailures(rateLimitKey);
-        clearFailures(authRateLimitKey("2fa", ipAddress));
+        clearCredentialLoginRateLimitFailures(rateLimitKeys, ipAddress);
 
-        const engineerFlags = engineerSessionFlags(user.role);
+        const kioskFlags = passwordOnlySessionFlags(user.role);
         const passwordOnlyLogin =
-          engineerFlags !== null || !isTwoFactorRequired(user.role);
+          kioskFlags !== null || !isTwoFactorRequired(user.role);
 
         if (passwordOnlyLogin) {
           await prisma.user.update({
@@ -181,11 +184,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.name,
           email: user.email,
           role: user.role,
-          is2FAEnabled: engineerFlags?.is2FAEnabled ?? user.is2FAEnabled,
+          is2FAEnabled: kioskFlags?.is2FAEnabled ?? user.is2FAEnabled,
           needs2FASetup:
-            engineerFlags?.needs2FASetup ??
+            kioskFlags?.needs2FASetup ??
             userNeedsTwoFactorEnrollment(user),
-          twoFactorVerified: engineerFlags?.twoFactorVerified ?? false,
+          twoFactorVerified: kioskFlags?.twoFactorVerified ?? false,
           requiresPasswordChange: user.requiresPasswordChange,
           sessionVersion: user.sessionVersion,
         };
@@ -204,7 +207,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
       }
 
-      return applySessionVersionToToken(token);
+      return applyDisplaySessionExpiry(await applySessionVersionToToken(token));
     },
     async session({ session, token }) {
       return buildSessionFromToken(session, token);

@@ -6,8 +6,8 @@ import { getSession, useSession } from "next-auth/react";
 import { AlertCircle, Check, Copy, Loader2 } from "lucide-react";
 
 import {
-  getPostAuthRedirect,
   resolveLocale,
+  resolvePostTwoFactorRedirect,
 } from "@/lib/auth-redirect";
 import type { ActionResult } from "@/lib/actions/result";
 import {
@@ -227,12 +227,17 @@ export default function Setup2FAPage() {
       }
 
       window.location.assign(
-        getPostAuthRedirect(resolveLocale(locale), {
-          requiresPasswordChange: refreshed.user.requiresPasswordChange ?? false,
-          needs2FASetup: false,
-          twoFactorVerified: true,
-          role: refreshed.user.role,
-        })
+        resolvePostTwoFactorRedirect(
+          resolveLocale(locale),
+          {
+            requiresPasswordChange: refreshed.user.requiresPasswordChange ?? false,
+            needs2FASetup: false,
+            twoFactorVerified: true,
+            role: refreshed.user.role,
+          },
+          new URL(window.location.href).searchParams.get("callbackUrl"),
+          window.location.origin
+        )
       );
     } catch (submitError) {
       const message =

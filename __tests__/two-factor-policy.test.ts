@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
-  isTwoFactorRequired,
+  displaySessionFlags,
   engineerSessionFlags,
+  isTwoFactorRequired,
 } from "@/lib/auth/two-factor-policy";
 
 describe("Two-Factor Policy", () => {
@@ -21,6 +22,10 @@ describe("Two-Factor Policy", () => {
     it("does NOT require 2FA for ENGINEER", () => {
       expect(isTwoFactorRequired("ENGINEER")).toBe(false);
     });
+
+    it("does NOT require 2FA for DISPLAY kiosk accounts", () => {
+      expect(isTwoFactorRequired("DISPLAY")).toBe(false);
+    });
   });
 
   describe("engineerSessionFlags", () => {
@@ -35,6 +40,14 @@ describe("Two-Factor Policy", () => {
       expect(flags).not.toBeNull();
       expect(flags!.is2FAEnabled).toBe(false);
       expect(flags!.needs2FASetup).toBe(false);
+      expect(flags!.twoFactorVerified).toBe(true);
+    });
+  });
+
+  describe("displaySessionFlags", () => {
+    it("returns bypass flags for DISPLAY", () => {
+      const flags = displaySessionFlags("DISPLAY");
+      expect(flags).not.toBeNull();
       expect(flags!.twoFactorVerified).toBe(true);
     });
   });

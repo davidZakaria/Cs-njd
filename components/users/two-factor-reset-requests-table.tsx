@@ -40,6 +40,7 @@ const roleKeyMap: Record<
   | "operations"
   | "legal"
   | "finance"
+  | "display"
 > = {
   SUPER_ADMIN: "superAdmin",
   MANAGEMENT: "management",
@@ -49,6 +50,7 @@ const roleKeyMap: Record<
   OPERATIONS: "operations",
   LEGAL: "legal",
   FINANCE: "finance",
+  DISPLAY: "display",
 };
 
 export function TwoFactorResetRequestsTable({
