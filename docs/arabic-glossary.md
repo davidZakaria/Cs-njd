@@ -21,7 +21,8 @@ Consistent terms for Egyptian real-estate customer-service and back-office Arabi
 | Archive | الأرشيف | Paper contract archive and scanned copies. |
 | Customer service | خدمة العملاء | Department name; «موظف خدمة العملاء» for CS agent role. |
 | Request (internal workflow) | طلب | Contract/accounting/engineering approval requests. |
-| Follow-up / case (CS record) | متابعة | Excel-imported CS status and open work; not «بلاغ» or «تذكرة». |
+| Case / ticket (CS record) | بلاغ / بلاغات | Open or closed customer-service case on a unit; not «تذكرة» or helpdesk «تذاكر». |
+| Follow-up (action / reminder) | متابعة / متابعات | Note types (متابعة عامة، متابعة استلام)، موعد المتابعة، جهة المتابعة — not the case itself. |
 | Complaint / inquiry | شكوى / استفسار | In client-facing phrasing when the English source is complaint/inquiry. |
 | Site visit | معاينة موقع | Engineering site inspection. |
 | Snag / defect | عيب / ملاحظة | Post-handover snagging. |
