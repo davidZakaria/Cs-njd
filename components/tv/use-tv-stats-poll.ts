@@ -24,10 +24,17 @@ function redirectToTvLogin() {
   window.location.assign(`/${locale}/login?callbackUrl=${callback}`);
 }
 
-export function useTvStatsPoll(initialData: TvDisplayStatsPayload | null) {
-  const [state, setState] = useState<TvPollState>(() =>
-    initialTvPollState(initialData)
-  );
+export function useTvStatsPoll(
+  initialData: TvDisplayStatsPayload,
+  options?: { startOffline?: boolean }
+) {
+  const [state, setState] = useState<TvPollState>(() => {
+    const base = initialTvPollState(initialData);
+    if (options?.startOffline) {
+      return { ...base, isStale: true, error: "HTTP 503" };
+    }
+    return base;
+  });
   const inFlight = useRef(false);
   const auth401 = useRef<TvAuth401Tracker>(createTvAuth401Tracker());
 

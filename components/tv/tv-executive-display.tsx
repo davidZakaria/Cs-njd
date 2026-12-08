@@ -20,13 +20,17 @@ const PANELS = ["cases", "operations", "trends"] as const;
 
 type TvExecutiveDisplayProps = {
   initialData: TvDisplayStatsPayload;
+  initialOffline?: boolean;
 };
 
-export function TvExecutiveDisplay({ initialData }: TvExecutiveDisplayProps) {
+export function TvExecutiveDisplay({
+  initialData,
+  initialOffline = false,
+}: TvExecutiveDisplayProps) {
   const t = useTranslations("tv");
   const tApprover = useTranslations("enums.unitRequestApproverKind");
   const locale = useLocale();
-  const { state } = useTvStatsPoll(initialData);
+  const { state } = useTvStatsPoll(initialData, { startOffline: initialOffline });
   const data = state.data ?? initialData;
 
   const [now, setNow] = useState(() => new Date());

@@ -1,6 +1,6 @@
-import { auth } from "@/lib/auth";
 import { resolveLocale } from "@/lib/auth-redirect";
 import { canAccessTvPage } from "@/lib/tv/tv-access";
+import { readTvPageSession } from "@/lib/tv/tv-api-session";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -14,13 +14,16 @@ export default async function TvLayout({
 }) {
   const { locale } = await params;
   const safeLocale = resolveLocale(locale);
-  const session = await auth();
+  const sessionResult = await readTvPageSession();
 
-  if (!session?.user || session.error) {
+  if (sessionResult.kind === "unauthorized") {
     redirect(`/${safeLocale}/login?reason=session_expired`);
   }
 
-  if (!canAccessTvPage(session.user.role)) {
+  if (
+    sessionResult.kind === "ok" &&
+    !canAccessTvPage(sessionResult.session.user.role)
+  ) {
     redirect(`/${safeLocale}/dashboard`);
   }
 

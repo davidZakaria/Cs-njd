@@ -22,3 +22,20 @@ export function applyDisplaySessionExpiry(token: JWT): JWT {
     exp: Math.floor(Date.now() / 1000) + DISPLAY_SESSION_MAX_AGE_SECONDS,
   };
 }
+
+/** Cookie options for refreshed DISPLAY kiosk sessions (matches JWT lifetime). */
+export function displaySessionCookieAttributes(): {
+  maxAge: number;
+  httpOnly: true;
+  sameSite: "lax";
+  path: string;
+  secure: boolean;
+} {
+  return {
+    maxAge: DISPLAY_SESSION_MAX_AGE_SECONDS,
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+  };
+}

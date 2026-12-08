@@ -23,3 +23,23 @@ export async function readTvApiSession(): Promise<TvApiSessionResult> {
     throw error;
   }
 }
+
+export type TvPageSessionResult =
+  | { kind: "ok"; session: Session }
+  | { kind: "unauthorized" }
+  | { kind: "unavailable" };
+
+export async function readTvPageSession(): Promise<TvPageSessionResult> {
+  try {
+    const session = await auth();
+    if (session?.error === SESSION_REVOKED_ERROR || !session?.user) {
+      return { kind: "unauthorized" };
+    }
+    return { kind: "ok", session };
+  } catch (error) {
+    if (isInfrastructureError(error)) {
+      return { kind: "unavailable" };
+    }
+    throw error;
+  }
+}

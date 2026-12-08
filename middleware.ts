@@ -1,6 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { routing } from "@/i18n/routing";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { patchDisplaySessionCookiesOnResponse } from "@/lib/auth/patch-display-session-cookie";
 import { middlewareAuth } from "@/lib/auth.middleware";
 import {
   canAccessRoute,
@@ -42,6 +43,19 @@ import { isTvRoute } from "@/lib/rbac";
 
 const intlMiddleware = createMiddleware(routing);
 
+function twoFactorFlowRedirect(
+  req: NextRequest,
+  locale: string,
+  path: string
+): NextResponse {
+  const url = new URL(`/${locale}${path}`, req.url);
+  const callbackUrl = req.nextUrl.searchParams.get("callbackUrl");
+  if (callbackUrl) {
+    url.searchParams.set("callbackUrl", callbackUrl);
+  }
+  return NextResponse.redirect(url);
+}
+
 function attachMaintenanceCookie(
   response: NextResponse,
   enabled: boolean
@@ -50,7 +64,7 @@ function attachMaintenanceCookie(
   return response;
 }
 
-export default middlewareAuth(async (req) => {
+const appMiddleware = middlewareAuth(async (req) => {
   const { pathname } = req.nextUrl;
 
   if (pathname.startsWith("/api")) {
@@ -109,9 +123,15 @@ export default middlewareAuth(async (req) => {
     }
 
     if (req.auth?.user) {
-      return NextResponse.redirect(
-        new URL(getAuthGateRedirect(String(locale), req.auth.user), req.url)
+      const gateUrl = new URL(
+        getAuthGateRedirect(String(locale), req.auth.user),
+        req.url
       );
+      const callbackUrl = req.nextUrl.searchParams.get("callbackUrl");
+      if (callbackUrl) {
+        gateUrl.searchParams.set("callbackUrl", callbackUrl);
+      }
+      return NextResponse.redirect(gateUrl);
     }
     return intlMiddleware(req);
   }
@@ -165,7 +185,7 @@ export default middlewareAuth(async (req) => {
     const target = user.twoFactorVerified
       ? getHomeRoute(user.role)
       : "/verify-2fa";
-    return NextResponse.redirect(new URL(`/${locale}${target}`, req.url));
+    return twoFactorFlowRedirect(req, String(locale), target);
   }
 
   if (
@@ -175,9 +195,9 @@ export default middlewareAuth(async (req) => {
     !normalizedPath.startsWith("/verify-2fa")
   ) {
     if (user.needs2FASetup) {
-      return NextResponse.redirect(new URL(`/${locale}/setup-2fa`, req.url));
+      return twoFactorFlowRedirect(req, String(locale), "/setup-2fa");
     }
-    return NextResponse.redirect(new URL(`/${locale}/verify-2fa`, req.url));
+    return twoFactorFlowRedirect(req, String(locale), "/verify-2fa");
   }
 
   if (user.twoFactorVerified && isAuthRoute(normalizedPath)) {
@@ -241,6 +261,32 @@ export default middlewareAuth(async (req) => {
     ? attachMaintenanceCookie(response, maintenanceActive)
     : response;
 });
+
+type MiddlewareFn = (
+  req: NextRequest,
+  event: NextFetchEvent
+) => Promise<NextResponse | Response>;
+
+export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+  const response = await (appMiddleware as unknown as MiddlewareFn)(req, event);
+  const normalized =
+    response instanceof NextResponse
+      ? new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        })
+      : response;
+  const patched = await patchDisplaySessionCookiesOnResponse(
+    normalized,
+    process.env.AUTH_SECRET
+  );
+  return new NextResponse(patched.body, {
+    status: patched.status,
+    statusText: patched.statusText,
+    headers: patched.headers,
+  });
+}
 
 export const config = {
   matcher: ["/((?!_next|_vercel|.*\\..*).*)"],

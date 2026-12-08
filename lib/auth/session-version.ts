@@ -1,6 +1,7 @@
 import type { JWT } from "@auth/core/jwt";
 
 import { prisma } from "@/lib/prisma";
+import { isInfrastructureError } from "@/lib/prisma/infrastructure-error";
 
 import { SESSION_REVOKED_ERROR } from "@/lib/auth/session-constants";
 import { userNeedsTwoFactorEnrollment } from "@/lib/auth/two-factor-enrollment";
@@ -15,6 +16,17 @@ export { SESSION_REVOKED_ERROR };
 export async function applySessionVersionToToken(token: JWT): Promise<JWT> {
   if (!token.id) return token;
 
+  try {
+    return await syncSessionVersionFromDatabase(token);
+  } catch (error) {
+    if (isInfrastructureError(error)) {
+      return token;
+    }
+    throw error;
+  }
+}
+
+async function syncSessionVersionFromDatabase(token: JWT): Promise<JWT> {
   const dbUser = await prisma.user.findUnique({
     where: { id: String(token.id) },
     select: {

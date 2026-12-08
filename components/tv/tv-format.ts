@@ -22,8 +22,12 @@ export function formatTvUpdatedAt(iso: string, uiLocale: string): string {
   const intlLocale = uiLocale === "ar" ? "ar-EG" : "en-GB";
   return new Intl.DateTimeFormat(intlLocale, {
     timeZone: APP_DISPLAY_TIME_ZONE,
-    dateStyle: "medium",
-    timeStyle: "short",
+    day: "numeric",
+    month: uiLocale === "ar" ? "long" : "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
     numberingSystem: "latn",
   }).format(new Date(iso));
 }

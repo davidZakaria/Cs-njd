@@ -55,6 +55,18 @@ function assembleSessionCookieChunks(
   return { salt, value: chunks.map((chunk) => chunk.value).join("") };
 }
 
+export async function sessionCookieRoleFromRequestCookies(
+  cookies: Array<{ name: string; value: string }>,
+  secret: string
+): Promise<Role | undefined> {
+  const lines = cookies
+    .filter((entry) => entry.name.includes("authjs.session-token"))
+    .map((entry) => `${entry.name}=${entry.value}`);
+  const assembled = assembleSessionCookieChunks(lines);
+  if (!assembled) return undefined;
+  return tokenRoleFromSessionValue(assembled.value, assembled.salt, secret);
+}
+
 async function tokenRoleFromSessionValue(
   value: string,
   salt: string,

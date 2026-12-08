@@ -11,6 +11,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const ROLE_MESSAGE_KEYS: Record<Role, string> = {
+  CS_AGENT: "roles.csAgent",
+  COMMUNITY_MANAGEMENT: "roles.communityManagement",
+  ENGINEER: "roles.engineer",
+  OPERATIONS: "roles.operations",
+  LEGAL: "roles.legal",
+  FINANCE: "roles.finance",
+  MANAGEMENT: "roles.management",
+  DISPLAY: "roles.display",
+  SUPER_ADMIN: "roles.superAdmin",
+};
+
 export function UserRoleSelect({
   id,
   value,
@@ -33,7 +45,7 @@ export function UserRoleSelect({
       disabled={disabled}
     >
       <SelectTrigger id={id}>
-        <SelectValue />
+        <SelectValue>{t(ROLE_MESSAGE_KEYS[value])}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="CS_AGENT">{t("roles.csAgent")}</SelectItem>

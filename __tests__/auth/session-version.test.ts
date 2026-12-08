@@ -314,6 +314,28 @@ describe("Session Version & Revocation", () => {
       expect(result.twoFactorVerified).toBe(false);
     });
 
+    it("preserves token when database is unreachable", async () => {
+      const { applySessionVersionToToken } = await import("@/lib/auth/session-version");
+
+      mockPrismaUser.findUnique.mockRejectedValue(
+        new Error("Can't reach database server at localhost:5433")
+      );
+
+      const token: JWT = {
+        id: "user-display",
+        role: "DISPLAY",
+        is2FAEnabled: false,
+        needs2FASetup: false,
+        twoFactorVerified: true,
+        requiresPasswordChange: false,
+        sessionVersion: 3,
+      };
+
+      const result = await applySessionVersionToToken(token);
+
+      expect(result).toEqual(token);
+    });
+
     it("syncs requiresPasswordChange from database", async () => {
       const { applySessionVersionToToken } = await import("@/lib/auth/session-version");
       
