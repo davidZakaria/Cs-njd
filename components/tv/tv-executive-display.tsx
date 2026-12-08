@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { NjdMark } from "@/components/brand/njd-mark";
 import { TvBarChart } from "@/components/tv/tv-bar-chart";
@@ -25,6 +25,7 @@ type TvExecutiveDisplayProps = {
 export function TvExecutiveDisplay({ initialData }: TvExecutiveDisplayProps) {
   const t = useTranslations("tv");
   const tApprover = useTranslations("enums.unitRequestApproverKind");
+  const locale = useLocale();
   const { state } = useTvStatsPoll(initialData);
   const data = state.data ?? initialData;
 
@@ -100,7 +101,7 @@ export function TvExecutiveDisplay({ initialData }: TvExecutiveDisplayProps) {
             {formatTvClock(now)}
           </p>
           <p className="text-sm text-slate-400 md:text-base">
-            {t("lastUpdated")}: {formatTvUpdatedAt(data.generatedAt)}
+            {t("lastUpdated")}: {formatTvUpdatedAt(data.generatedAt, locale)}
             {state.isStale ? (
               <span className="ms-2 rounded-full bg-amber-500/20 px-2 py-0.5 text-amber-200">
                 {t("stale")}

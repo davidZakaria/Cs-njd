@@ -18,8 +18,9 @@ export function formatTvClock(date: Date): string {
   }).format(date);
 }
 
-export function formatTvUpdatedAt(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
+export function formatTvUpdatedAt(iso: string, uiLocale: string): string {
+  const intlLocale = uiLocale === "ar" ? "ar-EG" : "en-GB";
+  return new Intl.DateTimeFormat(intlLocale, {
     timeZone: APP_DISPLAY_TIME_ZONE,
     dateStyle: "medium",
     timeStyle: "short",

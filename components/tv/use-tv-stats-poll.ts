@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
+  clearTvAuth401Tracker,
+  createTvAuth401Tracker,
+  recordTvAuth401,
+  type TvAuth401Tracker,
+} from "@/lib/tv/tv-poll-auth";
+import {
   initialTvPollState,
   markTvPollFailure,
   markTvPollSuccess,
@@ -23,6 +29,7 @@ export function useTvStatsPoll(initialData: TvDisplayStatsPayload | null) {
     initialTvPollState(initialData)
   );
   const inFlight = useRef(false);
+  const auth401 = useRef<TvAuth401Tracker>(createTvAuth401Tracker());
 
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
@@ -33,12 +40,23 @@ export function useTvStatsPoll(initialData: TvDisplayStatsPayload | null) {
         credentials: "include",
       });
       if (response.status === 401) {
-        redirectToTvLogin();
+        const result = recordTvAuth401(auth401.current);
+        auth401.current = result.tracker;
+        if (result.shouldRedirect) {
+          redirectToTvLogin();
+        } else {
+          setState((prev) => markTvPollFailure(prev, "HTTP 401"));
+        }
+        return;
+      }
+      if (response.status === 503) {
+        setState((prev) => markTvPollFailure(prev, "HTTP 503"));
         return;
       }
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
+      auth401.current = clearTvAuth401Tracker();
       const data = (await response.json()) as TvDisplayStatsPayload;
       setState((prev) => markTvPollSuccess(prev, data));
     } catch (error) {
