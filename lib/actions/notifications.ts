@@ -5,6 +5,7 @@ import { pickBilingual } from "@/lib/notifications/bilingual";
 import { attachCallLogDisplayToItems } from "@/lib/notifications/call-log-inbox-display";
 import type { CallLogInboxDisplay } from "@/lib/notifications/call-log-inbox-display-types";
 import { attachCallLogReplyToItems } from "@/lib/notifications/call-log-reply";
+import { parseCallLogTicketId } from "@/lib/notifications/call-log-dedupe";
 import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
 import {
   INBOX_TAB_TO_ENUM,
@@ -28,6 +29,7 @@ export type NotificationItem = {
 export type ActivityNotificationItem = NotificationItem & {
   callLogReply?: CallLogReplyInfo | null;
   callLogDisplay?: CallLogInboxDisplay | null;
+  callLogTicketId?: string | null;
 };
 
 export type InboxUnreadCounts = {
@@ -153,10 +155,11 @@ export async function getMyActivityNotifications(
     attachCallLogDisplayToItems(inboxRows),
   ]);
 
-  const items: ActivityNotificationItem[] = mapped.map((item) => ({
+  const items: ActivityNotificationItem[] = mapped.map((item, index) => ({
     ...item,
     callLogReply: replyById.get(item.id) ?? null,
     callLogDisplay: displayById.get(item.id) ?? null,
+    callLogTicketId: parseCallLogTicketId(rows[index]?.dedupeKey),
   }));
 
   return { success: true, items };

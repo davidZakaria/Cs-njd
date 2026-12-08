@@ -51,6 +51,10 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1129.0",
     "@base-ui/react": "^1.7.0",
+    "@fontsource/cairo": "^5.3.1",
+    "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/tajawal": "^5.3.1",
     "@hookform/resolvers": "^5.9.1",
     "@pdf-lib/fontkit": "^1.1.1",
     "@prisma/client": "^6.19.3",

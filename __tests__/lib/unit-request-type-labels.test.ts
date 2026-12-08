@@ -21,7 +21,7 @@ describe("archive request type user-facing labels", () => {
       "Request scanned copies"
     );
     expect(en.requests.create.typeHintArchiveCheck).toMatch(/contract papers/i);
-    expect(en.requests.create.typeHintArchiveFileRequest).toMatch(/scans/i);
+    expect(en.requests.create.typeHintArchiveFileRequest).toMatch(/scanned copies/i);
     expect(en.archiveCheck.operations.queueTitle).toBe(
       "Contract papers checks awaiting operations"
     );

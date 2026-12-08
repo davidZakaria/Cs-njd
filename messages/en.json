@@ -315,11 +315,18 @@
     "callLogReply": {
       "awaitingReply": "Awaiting CS reply",
       "repliedBadge": "CS replied · {agent} · {time}",
-      "repliedBadgeLead": "CS replied"
+      "repliedBadgeLead": "CS replied",
+      "underReviewBadgeLead": "Under review",
+      "underReviewButton": "Under review",
+      "clearUnderReviewButton": "Undo under review",
+      "replyButton": "Reply",
+      "actionSaved": "Saved",
+      "actionFailed": "Could not update call status"
     },
     "callLogFilters": {
       "all": "All",
       "awaiting_cs_reply": "Awaiting CS reply",
+      "under_review": "Under review",
       "emptyFilter": "No call logs match this filter."
     },
     "emptyRequestsAndFiles": "No request or scanned-copy alerts yet.",
@@ -1914,6 +1921,13 @@
       "CUSTOMER_SERVICE": "Customer Service",
       "NONE": "None"
     },
+    "unitRequestRoutingDepartment": {
+      "LEGAL": "Legal",
+      "FINANCE": "Finance",
+      "CUSTOMER_SERVICE": "Customer service",
+      "MANAGEMENT": "Management",
+      "ARCHIVE": "Archive"
+    },
     "unitRequestType": {
       "CONTRACT_ISSUE_OR_AMENDMENT": "Contract issue or amendment",
       "GRACE_PERIOD_ANNEX": "Grace period annex",
@@ -1932,8 +1946,16 @@
       "CONTRACT": "Contract",
       "NATIONAL_ID": "National ID",
       "ANNEX": "Annex",
-      "RECEIPT": "Receipt",
-      "OTHER": "Other"
+      "OTHER": "Other",
+      "PRELIMINARY_CONTRACT": "Preliminary contract",
+      "FINAL_CONTRACT": "Final contract",
+      "CONTRACT_ANNEX": "Contract annex (if any)",
+      "HANDOVER_RECORD": "Handover record",
+      "FINISHING_CONTRACT": "Finishing contract (if any)",
+      "FINISHING_SPECIFICATIONS": "Finishing specifications (if any)",
+      "ENGINEERING_MODIFICATION": "Engineering modification",
+      "POWER_OF_ATTORNEY": "Power of attorney",
+      "RECEIPT": "Receipt"
     },
     "archiveFileRequestPriority": {
       "NORMAL": "Normal",
@@ -2007,6 +2029,7 @@
       "swapTargetRequired": "Select a target unit from the search results",
       "swapTargetSelectSourceFirst": "Select the source unit first",
       "type": "Request type",
+      "routingDepartmentHint": "Routes to: {department}",
       "description": "Description",
       "swapTargetUnitId": "Target empty unit ID",
       "submit": "Create draft",
@@ -2016,7 +2039,7 @@
       "archiveScopeSingle": "Single unit",
       "archiveScopeBulk": "Whole project (one check per unit)",
       "typeHintArchiveCheck": "Operations reviews the unit's contract papers (found, missing, unsigned) and opens follow-ups for gaps. Part of the Legal & Handover stage.",
-      "typeHintArchiveFileRequest": "Ask Operations to send scans of specific files (e.g. National ID, contract). Doesn't change the unit's stage.",
+      "typeHintArchiveFileRequest": "Ask Operations to send scanned copies of the documents you select from the checklist (preliminary/final contract, handover record, receipt, etc.). Doesn't change the unit's stage.",
       "project": "Project",
       "projectPlaceholder": "Select project",
       "projectRequired": "Select a project",
@@ -2050,6 +2073,9 @@
       "saveDescription": "Save",
       "cancelEdit": "Cancel",
       "noDescription": "No description provided.",
+      "routingDepartmentLabel": "Target department: {department}",
+      "approvalPathLabel": "Approval path: {path}",
+      "requestedArchiveDocuments": "Documents requested from archive",
       "archiveFileStatusTitle": "Requested files",
       "archiveFileDownload": "Open file",
       "previousDescription": "Previous text",

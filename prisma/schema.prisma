@@ -217,6 +217,14 @@ enum ArchiveFileKind {
   ANNEX
   RECEIPT
   OTHER
+  PRELIMINARY_CONTRACT
+  FINAL_CONTRACT
+  CONTRACT_ANNEX
+  HANDOVER_RECORD
+  FINISHING_CONTRACT
+  FINISHING_SPECIFICATIONS
+  ENGINEERING_MODIFICATION
+  POWER_OF_ATTORNEY
 }
 
 enum ArchiveFileItemStatus {
@@ -281,6 +289,7 @@ model User {
   assignedEngineerUnits Unit[]          @relation("AssignedEngineer")
   tickets               Ticket[]        @relation("TicketAgent")
   createdTickets        Ticket[]        @relation("TicketCreatedBy")
+  callLogsUnderReview   Ticket[]        @relation("TicketUnderReviewBy")
   auditLogs     AuditLog[]
   notifications Notification[]
   assignedUnitCycleStages UnitCycleStage[] @relation("UnitCycleStageAssignee")
@@ -570,14 +579,17 @@ model Ticket {
   outboundCallOutcome    OutboundCallOutcome?
   repliesToCallLogId     String?
   linkedUnitRequestId    String?
+  underReviewById  String?
+  underReviewAt    DateTime?
   resolvedAt       DateTime?
   deletedAt        DateTime?
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
   unit      Unit  @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  agent     User? @relation("TicketAgent", fields: [agentId], references: [id], onDelete: SetNull)
-  createdBy User? @relation("TicketCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  agent         User? @relation("TicketAgent", fields: [agentId], references: [id], onDelete: SetNull)
+  createdBy     User? @relation("TicketCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  underReviewBy User? @relation("TicketUnderReviewBy", fields: [underReviewById], references: [id], onDelete: SetNull)
 
   @@index([unitId])
   @@index([status])
@@ -592,6 +604,8 @@ model Ticket {
   @@index([resolvedAt])
   @@index([status, resolvedAt])
   @@index([repliesToCallLogId])
+  @@index([underReviewById])
+  @@index([underReviewAt])
 }
 
 enum NotificationKind {
@@ -787,6 +801,7 @@ model UnitRequest {
   bulkProjectId           String?
   archiveCheckSubmittedAt DateTime?
   archiveFilePriority     ArchiveFileRequestPriority?
+  requestedArchiveDocumentKinds ArchiveFileKind[]    @default([])
   escalatedToManagement   Boolean                  @default(false)
   lastEscalatedAt         DateTime?
   assignedApproverUserId  String?

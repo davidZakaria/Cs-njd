@@ -36,6 +36,11 @@ import { Textarea } from "@/components/ui/textarea";
 import type { UnitRequestStatus, UnitRequestType } from "@prisma/client";
 import { ArchiveCheckProgressPanel } from "@/components/archive-check/archive-check-progress-panel";
 import { fulfillmentLinkForArchiveFileItem } from "@/lib/archive-file-request/links";
+import { formatArchiveDocumentKindsList } from "@/lib/archive-file-request/kind-labels";
+import {
+  approvalPathStepLabels,
+  routingDepartmentForRequestType,
+} from "@/lib/requests/request-routing-departments";
 import type {
   ArchiveCheckItemStatus,
   ArchiveCheckGapTaskStatus,
@@ -98,6 +103,7 @@ export function UnitRequestDetailPanel({
       resultAttachmentId: string | null;
     }>;
     archiveFilePriority?: "NORMAL" | "URGENT" | null;
+    requestedArchiveDocumentKinds?: ArchiveFileKind[];
   };
   canApprove: boolean;
   canReject: boolean;
@@ -142,6 +148,18 @@ export function UnitRequestDetailPanel({
       else toast.error(result.error ?? t("failed"));
     });
   };
+
+  const approvalPathSteps = useMemo(
+    () => approvalPathStepLabels(request.type),
+    [request.type]
+  );
+
+  const approvalPathText = useMemo(() => {
+    const separator = locale === "ar" ? " ← " : " → ";
+    return approvalPathSteps
+      .map((step) => tEnums(`unitRequestApproverKind.${step.messageKey}`))
+      .join(separator);
+  }, [approvalPathSteps, locale, tEnums]);
 
   const auditLines = useMemo(() => {
     return request.auditEvents.map((event) => {
@@ -197,16 +215,27 @@ export function UnitRequestDetailPanel({
               ? bulkProjectName ?? request.projectName
               : `${request.projectName} · ${request.unitCode}`}
           </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {approvalPathSteps.length > 1
+              ? t("approvalPathLabel", { path: approvalPathText })
+              : t("routingDepartmentLabel", {
+                  department: tEnums(
+                    `unitRequestRoutingDepartment.${routingDepartmentForRequestType(request.type)}`
+                  ),
+                })}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Badge variant="secondary">
+            {tEnums(
+              `unitRequestRoutingDepartment.${routingDepartmentForRequestType(request.type)}`
+            )}
+          </Badge>
           <Badge variant="outline">
             {tEnums(`unitRequestStatus.${request.status}`)}
           </Badge>
           {request.escalatedToManagement ? (
             <Badge variant="destructive">{t("escalated")}</Badge>
-          ) : null}
-          {request.currentApproverKind ? (
-            <Badge>{tEnums(`unitRequestApproverKind.${request.currentApproverKind}`)}</Badge>
           ) : null}
         </div>
       </div>
@@ -296,6 +325,24 @@ export function UnitRequestDetailPanel({
             <Button className="mt-3" variant="secondary" render={<Link href={`/units/${request.unitId}?tab=client`} />}>
               {t("openUnitSwap")}
             </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {(request.type === "ARCHIVE_CHECK" ||
+        request.type === "ARCHIVE_FILE_REQUEST") &&
+      (request.requestedArchiveDocumentKinds?.length ?? 0) > 0 ? (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">{t("requestedArchiveDocuments")}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm">
+            <p className="leading-relaxed">
+              {formatArchiveDocumentKindsList(
+                request.requestedArchiveDocumentKinds ?? [],
+                locale === "ar" ? "ar" : "en"
+              )}
+            </p>
           </CardContent>
         </Card>
       ) : null}

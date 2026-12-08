@@ -315,11 +315,18 @@
     "callLogReply": {
       "awaitingReply": "بانتظار رد خدمة العملاء",
       "repliedBadge": "تم الرد من خدمة العملاء · {agent} · {time}",
-      "repliedBadgeLead": "تم الرد من خدمة العملاء"
+      "repliedBadgeLead": "تم الرد من خدمة العملاء",
+      "underReviewBadgeLead": "جاري المراجعة",
+      "underReviewButton": "جاري المراجعة",
+      "clearUnderReviewButton": "إلغاء «جاري المراجعة»",
+      "replyButton": "رد",
+      "actionSaved": "تم الحفظ",
+      "actionFailed": "تعذّر تحديث حالة المكالمة"
     },
     "callLogFilters": {
       "all": "الكل",
       "awaiting_cs_reply": "بانتظار رد خدمة العملاء",
+      "under_review": "جاري المراجعة",
       "emptyFilter": "لا توجد مكالمات تطابق هذا التصفية."
     },
     "emptyRequestsAndFiles": "لا تنبيهات طلبات أو نسخ ممسوحة بعد.",
@@ -1914,6 +1921,13 @@
       "CUSTOMER_SERVICE": "خدمة العملاء",
       "NONE": "لا يوجد"
     },
+    "unitRequestRoutingDepartment": {
+      "LEGAL": "الشؤون القانونية",
+      "FINANCE": "الحسابات",
+      "CUSTOMER_SERVICE": "خدمة العملاء",
+      "MANAGEMENT": "الإدارة العليا",
+      "ARCHIVE": "الأرشيف"
+    },
     "unitRequestType": {
       "CONTRACT_ISSUE_OR_AMENDMENT": "مشكلة أو تعديل عقد",
       "GRACE_PERIOD_ANNEX": "ملحق فترة السماح",
@@ -1932,8 +1946,16 @@
       "CONTRACT": "عقد",
       "NATIONAL_ID": "بطاقة الرقم القومي",
       "ANNEX": "ملحق",
-      "RECEIPT": "إيصال",
-      "OTHER": "أخرى"
+      "OTHER": "أخرى",
+      "PRELIMINARY_CONTRACT": "عقد ابتدائي",
+      "FINAL_CONTRACT": "عقد نهائي",
+      "CONTRACT_ANNEX": "ملحق للعقد (إن وجد)",
+      "HANDOVER_RECORD": "محضر استلام",
+      "FINISHING_CONTRACT": "عقد تشطيب (إن وجد)",
+      "FINISHING_SPECIFICATIONS": "مواصفات تشطيب (إن وجد)",
+      "ENGINEERING_MODIFICATION": "تعديل هندسي",
+      "POWER_OF_ATTORNEY": "تفويض",
+      "RECEIPT": "إيصال"
     },
     "archiveFileRequestPriority": {
       "NORMAL": "عادي",
@@ -2007,6 +2029,7 @@
       "swapTargetRequired": "اختر الوحدة المستهدفة من نتائج البحث",
       "swapTargetSelectSourceFirst": "اختر وحدة المصدر أولاً",
       "type": "نوع الطلب",
+      "routingDepartmentHint": "يُرسل إلى: {department}",
       "description": "الوصف",
       "swapTargetUnitId": "معرّف الوحدة الفارغة المستهدفة",
       "submit": "إنشاء مسودة طلب",
@@ -2016,7 +2039,7 @@
       "archiveScopeSingle": "وحدة واحدة",
       "archiveScopeBulk": "مشروع كامل (مراجعة لكل وحدة)",
       "typeHintArchiveCheck": "تراجع العمليات أوراق عقد الوحدة (موجودة، ناقصة، غير موقّعة) وتفتح متابعات للثغرات. جزء من مرحلة القانوني والتسليم.",
-      "typeHintArchiveFileRequest": "اطلب من العمليات إرسال مسوحات لملفات محددة (مثل بطاقة الرقم القومي أو العقد). لا يغيّر مرحلة الوحدة.",
+      "typeHintArchiveFileRequest": "اطلب من العمليات إرسال نسخ ممسوحة للمستندات التي تختارها من القائمة (عقد ابتدائي/نهائي، محضر استلام، إيصال، إلخ). لا يغيّر مرحلة الوحدة.",
       "project": "المشروع",
       "projectPlaceholder": "اختر المشروع",
       "projectRequired": "اختر مشروعاً",
@@ -2050,6 +2073,9 @@
       "saveDescription": "حفظ",
       "cancelEdit": "إلغاء",
       "noDescription": "لا يوجد وصف.",
+      "routingDepartmentLabel": "الجهة المستهدفة: {department}",
+      "approvalPathLabel": "مسار الموافقة: {path}",
+      "requestedArchiveDocuments": "المستندات المطلوبة من الأرشيف",
       "archiveFileStatusTitle": "الملفات المطلوبة",
       "archiveFileDownload": "فتح الملف",
       "previousDescription": "النص السابق",

@@ -59,6 +59,7 @@ const createSchema = z.object({
   linkedSwapTargetUnitId: z.string().optional(),
   projectId: z.string().optional(),
   archiveFileKinds: z.array(z.nativeEnum(ArchiveFileKind)).optional(),
+  archiveDocumentKinds: z.array(z.nativeEnum(ArchiveFileKind)).optional(),
   archiveFilePriority: z.nativeEnum(ArchiveFileRequestPriority).optional(),
 });
 
@@ -298,6 +299,16 @@ export async function createUnitRequestAction(
     }
   }
 
+  if (parsed.data.type === "ARCHIVE_CHECK") {
+    const kinds = parsed.data.archiveDocumentKinds ?? [];
+    if (kinds.length === 0) {
+      return {
+        success: false as const,
+        error: "Select at least one document for the archive check",
+      };
+    }
+  }
+
   const submit = buildSubmitState(parsed.data.type);
   const dueDate =
     parseDueDate(parsed.data.dueDate) ?? computeDefaultDueDate(new Date());
@@ -319,6 +330,12 @@ export async function createUnitRequestAction(
         parsed.data.type === "ARCHIVE_FILE_REQUEST"
           ? parsed.data.archiveFilePriority
           : null,
+      requestedArchiveDocumentKinds:
+        parsed.data.type === "ARCHIVE_CHECK"
+          ? [...new Set(parsed.data.archiveDocumentKinds ?? [])]
+          : parsed.data.type === "ARCHIVE_FILE_REQUEST"
+            ? [...new Set(parsed.data.archiveFileKinds ?? [])]
+            : [],
     },
   });
 
@@ -350,7 +367,14 @@ export async function createUnitRequestAction(
     requestId: created.id,
     userId: session.user.id,
     action: "created",
-    details: { type: created.type },
+    details: {
+      type: created.type,
+      requestedArchiveDocumentKinds:
+        parsed.data.type === "ARCHIVE_CHECK" ||
+        parsed.data.type === "ARCHIVE_FILE_REQUEST"
+          ? created.requestedArchiveDocumentKinds
+          : undefined,
+    },
   });
 
   revalidatePath("/requests");

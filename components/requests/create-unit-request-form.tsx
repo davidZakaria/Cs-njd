@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { toast } from "sonner";
-import { ArchiveFileKind, ArchiveFileRequestPriority, UnitRequestType } from "@prisma/client";
+import { ArchiveFileRequestPriority, UnitRequestType } from "@prisma/client";
 
 import {
   createUnitRequestAction,
@@ -12,21 +12,26 @@ import {
   searchUnitsForRequestPickerAction,
 } from "@/lib/actions/unit-requests";
 import { createBulkArchiveCheckAction } from "@/lib/actions/archive-check";
+import { ArchiveRequestDocumentChecklist } from "@/components/requests/archive-request-document-checklist";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { UnitSearchCombobox } from "@/components/units/unit-search-combobox";
 import type { UnitRequestPickerOption } from "@/lib/units/unit-request-search";
-
-const TYPES = Object.values(UnitRequestType);
-const ARCHIVE_FILE_KINDS = Object.values(ArchiveFileKind);
+import {
+  requestTypesGroupedByRoutingDepartment,
+  routingDepartmentForRequestType,
+} from "@/lib/requests/request-routing-departments";
+import type { ArchiveFileKind } from "@prisma/client";
 
 export function CreateUnitRequestForm({
   defaultUnitId,
@@ -52,19 +57,31 @@ export function CreateUnitRequestForm({
   const [description, setDescription] = useState("");
   const [archiveScope, setArchiveScope] = useState<"single" | "bulk">("single");
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
-  const [archiveFileKinds, setArchiveFileKinds] = useState<ArchiveFileKind[]>([]);
+  const [archiveDocumentKinds, setArchiveDocumentKinds] = useState<ArchiveFileKind[]>(
+    []
+  );
   const [archiveFilePriority, setArchiveFilePriority] =
     useState<ArchiveFileRequestPriority>("NORMAL");
 
+  const typeGroups = useMemo(() => requestTypesGroupedByRoutingDepartment(), []);
+
   const requestTypeItems = useMemo(() => {
     const items: Record<string, string> = {};
-    for (const value of TYPES) {
-      items[value] = tEnums(`unitRequestType.${value}`);
+    for (const group of typeGroups) {
+      for (const value of group.types) {
+        const dept = tEnums(
+          `unitRequestRoutingDepartment.${group.department}`
+        );
+        items[value] = `${tEnums(`unitRequestType.${value}`)} · ${dept}`;
+      }
     }
     return items;
-  }, [tEnums]);
+  }, [tEnums, typeGroups]);
 
   const requestTypeLabel = requestTypeItems[type] ?? type;
+  const targetDepartmentLabel = tEnums(
+    `unitRequestRoutingDepartment.${routingDepartmentForRequestType(type)}`
+  );
 
   const archiveScopeItems = useMemo(
     () => ({
@@ -102,13 +119,21 @@ export function CreateUnitRequestForm({
     setSelectedSwapTarget(null);
   }, []);
 
+  const needsArchiveDocuments =
+    type === UnitRequestType.ARCHIVE_FILE_REQUEST ||
+    (type === UnitRequestType.ARCHIVE_CHECK && archiveScope === "single");
+
   const canSubmit =
     type === UnitRequestType.ARCHIVE_CHECK && archiveScope === "bulk"
       ? projectId.length > 0
       : type === UnitRequestType.ARCHIVE_FILE_REQUEST
-        ? selectedUnit != null && archiveFileKinds.length > 0
-        : selectedUnit != null &&
-          (type !== UnitRequestType.UNIT_SWAP || selectedSwapTarget != null);
+        ? selectedUnit != null &&
+          archiveDocumentKinds.length > 0 &&
+          archiveFilePriority != null
+        : type === UnitRequestType.ARCHIVE_CHECK
+          ? selectedUnit != null && archiveDocumentKinds.length > 0
+          : selectedUnit != null &&
+            (type !== UnitRequestType.UNIT_SWAP || selectedSwapTarget != null);
 
   const submit = () => {
     if (type === UnitRequestType.ARCHIVE_CHECK && archiveScope === "bulk") {
@@ -148,7 +173,7 @@ export function CreateUnitRequestForm({
       toast.error(t("swapTargetRequired"));
       return;
     }
-    if (type === UnitRequestType.ARCHIVE_FILE_REQUEST && archiveFileKinds.length === 0) {
+    if (needsArchiveDocuments && archiveDocumentKinds.length === 0) {
       toast.error(t("archiveFileKindsRequired"));
       return;
     }
@@ -162,7 +187,11 @@ export function CreateUnitRequestForm({
             ? selectedSwapTarget?.unitId
             : undefined,
         archiveFileKinds:
-          type === UnitRequestType.ARCHIVE_FILE_REQUEST ? archiveFileKinds : undefined,
+          type === UnitRequestType.ARCHIVE_FILE_REQUEST
+            ? archiveDocumentKinds
+            : undefined,
+        archiveDocumentKinds:
+          type === UnitRequestType.ARCHIVE_CHECK ? archiveDocumentKinds : undefined,
         archiveFilePriority:
           type === UnitRequestType.ARCHIVE_FILE_REQUEST
             ? archiveFilePriority
@@ -248,19 +277,31 @@ export function CreateUnitRequestForm({
             <SelectTrigger className="w-full">
               <SelectValue>{requestTypeLabel}</SelectValue>
             </SelectTrigger>
-            <SelectContent>
-              {TYPES.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {tEnums(`unitRequestType.${value}`)}
-                </SelectItem>
+            <SelectContent className="max-h-80">
+              {typeGroups.map((group) => (
+                <SelectGroup key={group.department}>
+                  <SelectLabel>
+                    {tEnums(`unitRequestRoutingDepartment.${group.department}`)}
+                  </SelectLabel>
+                  {group.types.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {tEnums(`unitRequestType.${value}`)}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               ))}
             </SelectContent>
           </Select>
+          <p className="text-xs text-muted-foreground">
+            {t("routingDepartmentHint", { department: targetDepartmentLabel })}
+          </p>
           {type === UnitRequestType.ARCHIVE_CHECK ? (
             <p className="text-xs text-muted-foreground">{t("typeHintArchiveCheck")}</p>
           ) : null}
           {type === UnitRequestType.ARCHIVE_FILE_REQUEST ? (
-            <p className="text-xs text-muted-foreground">{t("typeHintArchiveFileRequest")}</p>
+            <p className="text-xs text-muted-foreground">
+              {t("typeHintArchiveFileRequest")}
+            </p>
           ) : null}
         </div>
         <div className="md:col-span-2 space-y-1">
@@ -286,61 +327,44 @@ export function CreateUnitRequestForm({
             />
           </div>
         ) : null}
+        {needsArchiveDocuments ? (
+          <div className="md:col-span-2 space-y-2">
+            <p className="text-sm font-medium">{t("archiveFileKinds")}</p>
+            <ArchiveRequestDocumentChecklist
+              value={archiveDocumentKinds}
+              onChange={setArchiveDocumentKinds}
+              disabled={pending}
+            />
+          </div>
+        ) : null}
         {type === UnitRequestType.ARCHIVE_FILE_REQUEST ? (
-          <>
-            <div className="md:col-span-2 space-y-2">
-              <p className="text-sm font-medium">{t("archiveFileKinds")}</p>
-              <div className="flex flex-wrap gap-3">
-                {ARCHIVE_FILE_KINDS.map((kind) => {
-                  const checked = archiveFileKinds.includes(kind);
-                  return (
-                    <label key={kind} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={pending}
-                        onChange={() => {
-                          setArchiveFileKinds((prev) =>
-                            checked
-                              ? prev.filter((k) => k !== kind)
-                              : [...prev, kind]
-                          );
-                        }}
-                      />
-                      {tEnums(`archiveFileKind.${kind}`)}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="space-y-1">
-              <label className="text-sm font-medium">{t("archiveFilePriority")}</label>
-              <Select
-                value={archiveFilePriority}
-                items={{
-                  NORMAL: tEnums("archiveFileRequestPriority.NORMAL"),
-                  URGENT: tEnums("archiveFileRequestPriority.URGENT"),
-                }}
-                onValueChange={(v) =>
-                  setArchiveFilePriority(v as ArchiveFileRequestPriority)
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue>
-                    {tEnums(`archiveFileRequestPriority.${archiveFilePriority}`)}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="NORMAL">
-                    {tEnums("archiveFileRequestPriority.NORMAL")}
-                  </SelectItem>
-                  <SelectItem value="URGENT">
-                    {tEnums("archiveFileRequestPriority.URGENT")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </>
+          <div className="space-y-1">
+            <label className="text-sm font-medium">{t("archiveFilePriority")}</label>
+            <Select
+              value={archiveFilePriority}
+              items={{
+                NORMAL: tEnums("archiveFileRequestPriority.NORMAL"),
+                URGENT: tEnums("archiveFileRequestPriority.URGENT"),
+              }}
+              onValueChange={(v) =>
+                setArchiveFilePriority(v as ArchiveFileRequestPriority)
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue>
+                  {tEnums(`archiveFileRequestPriority.${archiveFilePriority}`)}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NORMAL">
+                  {tEnums("archiveFileRequestPriority.NORMAL")}
+                </SelectItem>
+                <SelectItem value="URGENT">
+                  {tEnums("archiveFileRequestPriority.URGENT")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         ) : null}
         <div className="md:col-span-2">
           <Button disabled={pending || !canSubmit} onClick={submit}>
