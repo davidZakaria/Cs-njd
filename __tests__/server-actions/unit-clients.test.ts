@@ -6,14 +6,25 @@ const mockUnitFindUnique = vi.fn();
 const mockUnitClientFindUnique = vi.fn();
 const mockUnitClientDelete = vi.fn();
 const mockTransaction = vi.fn();
+const mockClientFindUnique = vi.fn();
+const mockClientUpdate = vi.fn();
+const mockAssertClientLinked = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
   auth: () => mockAuth(),
 }));
 
+vi.mock("@/lib/units/assert-unit-client-link", () => ({
+  assertClientLinkedToUnit: (...args: unknown[]) => mockAssertClientLinked(...args),
+}));
+
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     unit: { findUnique: mockUnitFindUnique },
+    client: {
+      findUnique: mockClientFindUnique,
+      update: mockClientUpdate,
+    },
     unitClient: {
       findUnique: mockUnitClientFindUnique,
       delete: mockUnitClientDelete,
@@ -84,6 +95,7 @@ function session(role: Role) {
 describe("unit co-owner actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAssertClientLinked.mockResolvedValue(true);
     mockTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<void>) =>
       fn({
         unitClient: {
@@ -293,5 +305,34 @@ describe("unit co-owner actions", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it("updates co-owner national ID after add when identity edit is allowed", async () => {
+    mockAuth.mockResolvedValue(session("CS_AGENT"));
+    mockUnitFindUnique.mockResolvedValue({
+      id: "unit-1",
+      deletedAt: null,
+      project: { id: "proj-ga", name: "GREEN AVENUE" },
+    });
+    mockClientFindUnique.mockResolvedValue({
+      id: "co-1",
+      name: "Co Owner",
+      nationalId: null,
+      email: null,
+    });
+    mockClientUpdate.mockResolvedValue({});
+
+    const { updateUnitOwnerNationalId } = await import("@/lib/actions/unit-clients");
+    const result = await updateUnitOwnerNationalId(
+      "unit-1",
+      "co-1",
+      "29901011234567"
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockClientUpdate).toHaveBeenCalledWith({
+      where: { id: "co-1" },
+      data: { nationalId: "29901011234567" },
+    });
   });
 });

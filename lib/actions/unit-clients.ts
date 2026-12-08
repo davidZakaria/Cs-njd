@@ -10,6 +10,7 @@ import { actionFail, actionOk, type ActionResult } from "@/lib/actions/result";
 import { withAudit } from "@/lib/audit/with-audit";
 import {
   canAddUnitCoOwner,
+  canEditClientIdentityOnUnit,
   canManageUnitCoOwners,
 } from "@/lib/auth/role-permissions";
 import { isCommunityManagementRole, isCsAgentRole } from "@/lib/auth/unit-roles";
@@ -18,6 +19,7 @@ import { assertClientLinkedToUnit } from "@/lib/units/assert-unit-client-link";
 import { getHandoverMergedOwnerConvertHints } from "@/lib/official-documents/handover/unit-owner-resolution";
 import { mapUnitMergeInput } from "@/lib/official-documents/draft-context";
 import { recordAuditLog } from "@/lib/prisma/record-audit-log";
+import { validateCsClientIdentityUpdate } from "@/lib/clients/cs-identity-guard";
 import { splitMergedOwnerNames } from "@/lib/utils/arabic-normalize";
 import { searchDigitVariants } from "@/lib/format/locale-display";
 import {
@@ -256,6 +258,68 @@ export async function addUnitCoOwner(
   revalidatePath(`/units/${unitId}`);
   revalidatePath("/units");
   return { ...actionOk(), clientId: linkedClientId };
+}
+
+export async function updateUnitOwnerNationalId(
+  unitId: string,
+  clientId: string,
+  nationalIdInput: string
+): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user) return actionFail("Unauthorized");
+
+  const unit = await prisma.unit.findUnique({
+    where: { id: unitId },
+    include: { project: { select: { id: true, name: true } } },
+  });
+  if (!unit || unit.deletedAt) return actionFail("Unit not found");
+  if (!canEditClientIdentityOnUnit(session.user.role, unit.project)) {
+    return actionFail("Unauthorized");
+  }
+
+  const linked = await assertClientLinkedToUnit(unitId, clientId);
+  if (!linked) return actionFail("Client record not found");
+
+  const client = await prisma.client.findUnique({ where: { id: clientId } });
+  if (!client) return actionFail("Client record not found");
+
+  const nationalId = nationalIdInput.trim() || null;
+  const identityError = validateCsClientIdentityUpdate(
+    {
+      name: client.name,
+      nationalId: client.nationalId,
+      email: client.email,
+    },
+    {
+      name: client.name,
+      nationalId,
+      email: client.email,
+    }
+  );
+  if (identityError) return actionFail(identityError);
+
+  try {
+    await withAudit(() =>
+      prisma.client.update({
+        where: { id: clientId },
+        data: { nationalId },
+      })
+    );
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002" &&
+      Array.isArray(error.meta?.target) &&
+      error.meta.target.includes("nationalId")
+    ) {
+      return actionFail("A client with this national ID already exists");
+    }
+    throw error;
+  }
+
+  revalidatePath(`/units/${unitId}`);
+  revalidatePath("/units");
+  return actionOk();
 }
 
 export async function removeUnitCoOwner(

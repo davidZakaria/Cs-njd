@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-/** Returns true for shortcuts that open devtools, view source, or print the page. */
+/** Returns true for shortcuts that open devtools (browser-dependent; not all keys match). */
 export function isBlockedSecurityShortcut(event: KeyboardEvent): boolean {
   const key = event.key;
   const ctrl = event.ctrlKey || event.metaKey;
@@ -14,8 +14,6 @@ export function isBlockedSecurityShortcut(event: KeyboardEvent): boolean {
   return (
     key === "F12" ||
     (ctrl && shift && (key === "I" || key === "J" || key === "C")) ||
-    (ctrl && key === "U") ||
-    (ctrl && key === "P") ||
     (event.metaKey && alt && key === "i") ||
     key === "PrintScreen"
   );

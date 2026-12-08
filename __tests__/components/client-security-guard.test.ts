@@ -43,5 +43,25 @@ describe("isBlockedSecurityShortcut", () => {
         altKey: false,
       } as KeyboardEvent)
     ).toBe(true);
+
+    expect(
+      isBlockedSecurityShortcut({
+        key: "u",
+        ctrlKey: true,
+        metaKey: false,
+        shiftKey: false,
+        altKey: false,
+      } as KeyboardEvent)
+    ).toBe(false);
+
+    expect(
+      isBlockedSecurityShortcut({
+        key: "p",
+        ctrlKey: true,
+        metaKey: false,
+        shiftKey: false,
+        altKey: false,
+      } as KeyboardEvent)
+    ).toBe(false);
   });
 });

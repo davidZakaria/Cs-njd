@@ -7,7 +7,9 @@ import { useRouter } from "@/i18n/navigation";
 import {
   addUnitCoOwner,
   searchClientsForCoOwnerLink,
+  updateUnitOwnerNationalId,
 } from "@/lib/actions/unit-clients";
+import { mergeOcrNationalId } from "@/lib/client/national-id-ocr-merge";
 import { PhoneCountryBadge } from "@/components/phone/phone-country-badge";
 import {
   mergePhoneInputClassName,
@@ -82,6 +84,8 @@ export function UnitCoOwnerDialog({
   const [searchResults, setSearchResults] = useState<LinkResult[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [createdClientId, setCreatedClientId] = useState<string | null>(null);
+  const [hasNationalIdFile, setHasNationalIdFile] = useState(false);
+  const [nationalIdOnRecord, setNationalIdOnRecord] = useState("");
 
   function resetForm() {
     setMode("new");
@@ -95,6 +99,38 @@ export function UnitCoOwnerDialog({
     setSearchResults([]);
     setSelectedClientId(null);
     setCreatedClientId(null);
+    setHasNationalIdFile(false);
+    setNationalIdOnRecord("");
+  }
+
+  function handleExtractedNationalId(extracted: string) {
+    setNationalId((current) => mergeOcrNationalId(current, extracted));
+  }
+
+  async function persistNationalIdIfDirty(clientId: string) {
+    const trimmed = nationalId.trim();
+    const recorded = nationalIdOnRecord.trim();
+    if (trimmed === recorded) {
+      return { success: true as const };
+    }
+    const result = await updateUnitOwnerNationalId(unitId, clientId, nationalId);
+    if (result.success) {
+      setNationalIdOnRecord(trimmed);
+      router.refresh();
+    }
+    return result;
+  }
+
+  function handleDoneAfterUpload() {
+    if (!createdClientId) {
+      handleOpenChange(false);
+      return;
+    }
+    runAction(async () => {
+      const result = await persistNationalIdIfDirty(createdClientId);
+      if (result.success) handleOpenChange(false);
+      return result;
+    }, "saved");
   }
 
   function handleOpenChange(next: boolean) {
@@ -140,6 +176,8 @@ export function UnitCoOwnerDialog({
           handleOpenChange(false);
         } else {
           setCreatedClientId(result.clientId);
+          setNationalIdOnRecord(nationalId.trim());
+          setHasNationalIdFile(false);
         }
       }
       return result;
@@ -155,7 +193,7 @@ export function UnitCoOwnerDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {showIdUploadStep ? tUnits("clientInfo") : t("addCoOwner")}
@@ -164,16 +202,38 @@ export function UnitCoOwnerDialog({
         {showIdUploadStep ? (
           <div className="space-y-4 pt-2">
             <p className="text-sm text-muted-foreground">{t("idUploadAfterAdd")}</p>
+            <div className="space-y-2">
+              <Label htmlFor="co-owner-nid-post-add">{tFields("nationalId")}</Label>
+              <Input
+                id="co-owner-nid-post-add"
+                value={nationalId}
+                disabled={pending}
+                onChange={(e) => setNationalId(e.target.value)}
+              />
+            </div>
             <NationalIdUpload
               unitId={unitId}
               clientId={createdClientId}
-              hasFile={false}
+              hasFile={hasNationalIdFile}
               canUpload={canUploadNationalId}
               canManageFiles={canManageNationalIdFile}
-              onExtractedId={(id) => setNationalId(id)}
+              onExtractedId={handleExtractedNationalId}
+              onUploadSuccess={() => setHasNationalIdFile(true)}
+              onRemoveSuccess={() => setHasNationalIdFile(false)}
             />
-            <DialogFooter>
-              <Button type="button" onClick={() => handleOpenChange(false)}>
+            <DialogFooter className="gap-2 sm:justify-between">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={pending}
+                onClick={() => {
+                  if (!createdClientId) return;
+                  runAction(() => persistNationalIdIfDirty(createdClientId), "saved");
+                }}
+              >
+                {tCommon("save")}
+              </Button>
+              <Button type="button" disabled={pending} onClick={handleDoneAfterUpload}>
                 {tCommon("done")}
               </Button>
             </DialogFooter>
@@ -194,7 +254,7 @@ export function UnitCoOwnerDialog({
                 </TabsList>
               ) : null}
               <TabsContent value="new" className="space-y-4 pt-3">
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2 md:col-span-2">
                     <Label htmlFor="co-owner-name">{tUnits("client")}</Label>
                     <Input
@@ -247,7 +307,7 @@ export function UnitCoOwnerDialog({
                     hasFile={false}
                     canUpload={canUploadNationalId}
                     canManageFiles={canManageNationalIdFile}
-                    onExtractedId={(id) => setNationalId(id)}
+                    onExtractedId={handleExtractedNationalId}
                   />
                 </div>
                 <div className="space-y-2">
