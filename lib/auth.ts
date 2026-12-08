@@ -21,7 +21,11 @@ import {
   applySessionVersionToToken,
 } from "@/lib/auth/session-version";
 import { userNeedsTwoFactorEnrollment } from "@/lib/auth/two-factor-enrollment";
-import { engineerSessionFlags, isTwoFactorRequired } from "@/lib/auth/two-factor-policy";
+import { applyDisplaySessionExpiry } from "@/lib/auth/display-session";
+import {
+  isTwoFactorRequired,
+  passwordOnlySessionFlags,
+} from "@/lib/auth/two-factor-policy";
 import { prisma } from "@/lib/prisma";
 import {
   AUTH_RATE_LIMIT_ERROR,
@@ -150,9 +154,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         clearFailures(rateLimitKey);
         clearFailures(authRateLimitKey("2fa", ipAddress));
 
-        const engineerFlags = engineerSessionFlags(user.role);
+        const kioskFlags = passwordOnlySessionFlags(user.role);
         const passwordOnlyLogin =
-          engineerFlags !== null || !isTwoFactorRequired(user.role);
+          kioskFlags !== null || !isTwoFactorRequired(user.role);
 
         if (passwordOnlyLogin) {
           await prisma.user.update({
@@ -181,11 +185,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.name,
           email: user.email,
           role: user.role,
-          is2FAEnabled: engineerFlags?.is2FAEnabled ?? user.is2FAEnabled,
+          is2FAEnabled: kioskFlags?.is2FAEnabled ?? user.is2FAEnabled,
           needs2FASetup:
-            engineerFlags?.needs2FASetup ??
+            kioskFlags?.needs2FASetup ??
             userNeedsTwoFactorEnrollment(user),
-          twoFactorVerified: engineerFlags?.twoFactorVerified ?? false,
+          twoFactorVerified: kioskFlags?.twoFactorVerified ?? false,
           requiresPasswordChange: user.requiresPasswordChange,
           sessionVersion: user.sessionVersion,
         };
@@ -204,7 +208,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
       }
 
-      return applySessionVersionToToken(token);
+      return applyDisplaySessionExpiry(await applySessionVersionToToken(token));
     },
     async session({ session, token }) {
       return buildSessionFromToken(session, token);

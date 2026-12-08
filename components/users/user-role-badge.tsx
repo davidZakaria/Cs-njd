@@ -21,6 +21,8 @@ const roleStyles: Record<Role, string> = {
     "border-purple-200/80 bg-purple-500/10 text-purple-900 dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-100",
   FINANCE:
     "border-emerald-200/80 bg-emerald-500/10 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-100",
+  DISPLAY:
+    "border-cyan-200/80 bg-cyan-500/10 text-cyan-900 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-100",
 };
 
 export function UserRoleBadge({ role }: { role: Role }) {
@@ -41,7 +43,9 @@ export function UserRoleBadge({ role }: { role: Role }) {
                 ? t("roles.legal")
                 : role === "FINANCE"
                   ? t("roles.finance")
-                  : t("roles.csAgent");
+                  : role === "DISPLAY"
+                    ? t("roles.display")
+                    : t("roles.csAgent");
 
   return (
     <Badge

@@ -1169,7 +1169,8 @@
       "engineer": "Site Engineer",
       "operations": "Operations",
       "legal": "Legal",
-      "finance": "Finance"
+      "finance": "Finance",
+      "display": "TV display"
     },
     "twoFactor": "2FA",
     "twoFactorSecured": "Secured",
@@ -1858,7 +1859,10 @@
       "SUPER_ADMIN": "Super Admin",
       "ENGINEER": "Site Engineer",
       "COMMUNITY_MANAGEMENT": "Community Management",
-      "OPERATIONS": "Operations"
+      "OPERATIONS": "Operations",
+      "LEGAL": "Legal",
+      "FINANCE": "Finance",
+      "DISPLAY": "TV display (view only)"
     },
     "finishingType": {
       "CORE_AND_SHELL": "Core & Shell",
@@ -2411,6 +2415,42 @@
       "versionHistory": "Version history",
       "noVersions": "No templates yet — save to create version 1.",
       "active": "active"
+    }
+  },
+  "tv": {
+    "title": "Executive TV Dashboard",
+    "subtitle": "Live CRM stats — read only",
+    "lastUpdated": "Last updated",
+    "stale": "Offline — showing last data",
+    "trendHint": "Bars show new cases opened per day (last 7 days).",
+    "metrics": {
+      "openUnits": "Units with open cases",
+      "resolvedUnits": "Units with resolved cases",
+      "newToday": "New cases today",
+      "newThisWeek": "New cases this week",
+      "unassigned": "Open cases unassigned",
+      "pendingParty": "Waiting on another party",
+      "followUpDue": "Follow-ups due today",
+      "followUpOverdue": "Overdue follow-ups",
+      "callLogsAwaiting": "Call logs awaiting CS reply",
+      "totalUnits": "Total units",
+      "delivered": "Delivered units",
+      "deliveryOverdue": "Delivery overdue",
+      "legalRisk": "Legal / at-risk units",
+      "overdueCycleStages": "Overdue unit-cycle stages"
+    },
+    "status": {
+      "pending": "Pending",
+      "engineering": "Engineering",
+      "legal": "Legal"
+    },
+    "sections": {
+      "openByStatus": "Open cases by status",
+      "sla": "SLA & call logs",
+      "requestsByDepartment": "Unit requests by department",
+      "openByProject": "Open cases by project",
+      "weeklyTrend": "Weekly case activity",
+      "leaderboard": "CS resolved this month"
     }
   }
 }

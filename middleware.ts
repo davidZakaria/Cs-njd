@@ -25,8 +25,15 @@ import {
   parseMaintenanceCookie,
 } from "@/lib/system/maintenance-cookie";
 import { resolveMaintenanceActive } from "@/lib/system/maintenance-request";
+import {
+  apiAccessDeniedResponse,
+  apiUnauthorizedResponse,
+  isPublicApiPath,
+  roleMayAccessApi,
+} from "@/lib/auth/api-access";
 import { SESSION_REVOKED_ERROR } from "@/lib/auth/session-constants";
 import { isTwoFactorRequired } from "@/lib/auth/two-factor-policy";
+import { isTvRoute } from "@/lib/rbac";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -40,6 +47,20 @@ function attachMaintenanceCookie(
 
 export default middlewareAuth(async (req) => {
   const { pathname } = req.nextUrl;
+
+  if (pathname.startsWith("/api")) {
+    if (isPublicApiPath(pathname)) {
+      return NextResponse.next();
+    }
+    if (!req.auth?.user || req.auth.error === SESSION_REVOKED_ERROR) {
+      return apiUnauthorizedResponse();
+    }
+    if (!roleMayAccessApi(req.auth.user.role, pathname)) {
+      return apiAccessDeniedResponse();
+    }
+    return NextResponse.next();
+  }
+
   const segments = pathname.split("/").filter(Boolean);
   const hasLocalePrefix = routing.locales.includes(segments[0] as "en" | "ar");
 
@@ -157,6 +178,9 @@ export default middlewareAuth(async (req) => {
   const shouldSyncCookie = cookieMaintenance !== maintenanceActive;
 
   if (maintenanceActive && user.role !== "SUPER_ADMIN") {
+    if (user.role === "DISPLAY" && isTvRoute(normalizedPath)) {
+      return intlMiddleware(req);
+    }
     if (!isMaintenanceRoute(normalizedPath)) {
       const redirect = NextResponse.redirect(
         new URL(`/${locale}/maintenance`, req.url)
@@ -202,5 +226,5 @@ export default middlewareAuth(async (req) => {
 });
 
 export const config = {
-  matcher: ["/((?!api|_next|_vercel|.*\\..*).*)"],
+  matcher: ["/((?!_next|_vercel|.*\\..*).*)"],
 };

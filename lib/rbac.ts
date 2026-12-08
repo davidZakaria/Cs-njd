@@ -32,6 +32,10 @@ export function isMaintenanceRoute(path: string): boolean {
   return path.startsWith("/maintenance");
 }
 
+export function isTvRoute(path: string): boolean {
+  return path === "/tv" || path.startsWith("/tv/");
+}
+
 const departmentStaffRoutes = ["/requests", "/print"];
 
 const rolesWithUnitsList: Role[] = [
@@ -84,6 +88,7 @@ const roleRoutes: Record<Role, string[]> = {
     "/print",
     "/legal",
     "/finance",
+    "/tv",
   ],
   MANAGEMENT: [
     "/executive",
@@ -95,6 +100,7 @@ const roleRoutes: Record<Role, string[]> = {
     "/notifications",
     "/users",
     "/print",
+    "/tv",
   ],
   CS_AGENT: [
     "/dashboard",
@@ -117,9 +123,11 @@ const roleRoutes: Record<Role, string[]> = {
   OPERATIONS: ["/operations", "/operations/requests", "/print"],
   LEGAL: ["/legal", "/legal/overdue-tasks", ...departmentStaffRoutes],
   FINANCE: ["/finance", "/finance/overdue-tasks", ...departmentStaffRoutes],
+  DISPLAY: ["/tv"],
 };
 
 export function getHomeRoute(role: Role): string {
+  if (role === "DISPLAY") return "/tv";
   if (role === "MANAGEMENT") return "/executive";
   if (role === "ENGINEER") return "/engineering";
   if (role === "OPERATIONS") return "/operations";

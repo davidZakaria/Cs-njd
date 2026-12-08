@@ -23,6 +23,7 @@ export function getAuthGatePath(user: AuthGateUser): string {
     }
   }
 
+  if (user.role === "DISPLAY") return "/tv";
   if (user.role === "MANAGEMENT") return "/executive";
   if (user.role === "ENGINEER") return "/engineering";
   return "/dashboard";

@@ -5,7 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { SESSION_REVOKED_ERROR } from "@/lib/auth/session-constants";
 import { userNeedsTwoFactorEnrollment } from "@/lib/auth/two-factor-enrollment";
 import { isTwoFactorVerifiedForUser } from "@/lib/auth/two-factor-verified";
-import { engineerSessionFlags, isTwoFactorRequired } from "@/lib/auth/two-factor-policy";
+import {
+  isTwoFactorRequired,
+  passwordOnlySessionFlags,
+} from "@/lib/auth/two-factor-policy";
 
 export { SESSION_REVOKED_ERROR };
 
@@ -32,13 +35,13 @@ export async function applySessionVersionToToken(token: JWT): Promise<JWT> {
     ? userNeedsTwoFactorEnrollment(dbUser)
     : false;
 
-  const engineerFlags = engineerSessionFlags(dbUser.role);
+  const kioskFlags = passwordOnlySessionFlags(dbUser.role);
 
   const tokenVersion =
     typeof token.sessionVersion === "number" ? token.sessionVersion : null;
 
   let twoFactorVerified = false;
-  if (engineerFlags) {
+  if (kioskFlags) {
     twoFactorVerified = true;
   } else if (!needs2FASetup && isTwoFactorRequired(dbUser.role)) {
     twoFactorVerified = await isTwoFactorVerifiedForUser(String(token.id));
@@ -76,9 +79,9 @@ export async function applySessionVersionToToken(token: JWT): Promise<JWT> {
   const synced = {
     sessionVersion: dbUser.sessionVersion,
     role: dbUser.role,
-    is2FAEnabled: engineerFlags?.is2FAEnabled ?? dbUser.is2FAEnabled,
+    is2FAEnabled: kioskFlags?.is2FAEnabled ?? dbUser.is2FAEnabled,
     requiresPasswordChange: dbUser.requiresPasswordChange,
-    needs2FASetup: engineerFlags?.needs2FASetup ?? needs2FASetup,
+    needs2FASetup: kioskFlags?.needs2FASetup ?? needs2FASetup,
     twoFactorVerified,
     twoFactorPendingSince,
     error: undefined as string | undefined,
