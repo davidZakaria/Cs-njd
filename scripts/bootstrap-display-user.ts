@@ -1,17 +1,24 @@
 /**
  * Creates a TV kiosk DISPLAY user (fake/local use only).
- * Usage: npx tsx scripts/bootstrap-display-user.ts
- * Env: DISPLAY_USER_EMAIL, DISPLAY_USER_PASSWORD, DISPLAY_USER_NAME
+ * Usage: DISPLAY_USER_PASSWORD='…' npx tsx scripts/bootstrap-display-user.ts
+ * Env: DISPLAY_USER_EMAIL, DISPLAY_USER_PASSWORD (required), DISPLAY_USER_NAME
  */
 import bcrypt from "bcryptjs";
 
 import { prisma } from "@/lib/prisma";
 
 async function main() {
+  const password = process.env.DISPLAY_USER_PASSWORD?.trim();
+  if (!password) {
+    console.error(
+      "DISPLAY_USER_PASSWORD is required (no default). Example:\n  DISPLAY_USER_PASSWORD='YourStrongKioskPassword' npx tsx scripts/bootstrap-display-user.ts"
+    );
+    process.exit(1);
+  }
+
   const email = (
     process.env.DISPLAY_USER_EMAIL ?? "tv-display@njd.local"
   ).toLowerCase();
-  const password = process.env.DISPLAY_USER_PASSWORD ?? "ChangeMe-TvDisplay-8";
   const name = process.env.DISPLAY_USER_NAME ?? "Meeting Room TV";
 
   const hashed = await bcrypt.hash(password, 12);

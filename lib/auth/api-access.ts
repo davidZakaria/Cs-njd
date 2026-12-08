@@ -4,13 +4,16 @@ import { NextResponse } from "next/server";
 import { isDisplayRole } from "@/lib/auth/display-session";
 import { displayRoleMayAccessApi } from "@/lib/tv/tv-access";
 
-const PUBLIC_API_PREFIXES = ["/api/auth", "/api/system/maintenance"] as const;
+import {
+  isAuthApiPath,
+  isMaintenanceApiPath,
+} from "@/lib/auth/api-protected-session";
 
 export function isPublicApiPath(pathname: string): boolean {
-  return PUBLIC_API_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
+  return isMaintenanceApiPath(pathname);
 }
+
+export { isAuthApiPath, isMaintenanceApiPath };
 
 export function roleMayAccessApi(role: Role, pathname: string): boolean {
   if (isPublicApiPath(pathname)) return true;

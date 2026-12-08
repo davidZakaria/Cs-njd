@@ -28,9 +28,14 @@ import { resolveMaintenanceActive } from "@/lib/system/maintenance-request";
 import {
   apiAccessDeniedResponse,
   apiUnauthorizedResponse,
+  isAuthApiPath,
   isPublicApiPath,
   roleMayAccessApi,
 } from "@/lib/auth/api-access";
+import {
+  displayRoleMayCallAuthApi,
+  protectedApiSessionIsComplete,
+} from "@/lib/auth/api-protected-session";
 import { SESSION_REVOKED_ERROR } from "@/lib/auth/session-constants";
 import { isTwoFactorRequired } from "@/lib/auth/two-factor-policy";
 import { isTvRoute } from "@/lib/rbac";
@@ -52,7 +57,19 @@ export default middlewareAuth(async (req) => {
     if (isPublicApiPath(pathname)) {
       return NextResponse.next();
     }
+    if (isAuthApiPath(pathname)) {
+      if (
+        req.auth?.user &&
+        !displayRoleMayCallAuthApi(req.auth.user.role, pathname)
+      ) {
+        return apiAccessDeniedResponse();
+      }
+      return NextResponse.next();
+    }
     if (!req.auth?.user || req.auth.error === SESSION_REVOKED_ERROR) {
+      return apiUnauthorizedResponse();
+    }
+    if (!protectedApiSessionIsComplete(req.auth.user)) {
       return apiUnauthorizedResponse();
     }
     if (!roleMayAccessApi(req.auth.user.role, pathname)) {

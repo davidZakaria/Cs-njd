@@ -1,3 +1,4 @@
+import { formatTvInteger } from "@/components/tv/tv-format";
 import { cn } from "@/lib/utils";
 
 export type TvBarRow = {
@@ -32,7 +33,7 @@ export function TvBarChart({ rows, className }: TvBarChartProps) {
               </div>
             </div>
             <span className="tabular-nums text-3xl font-semibold text-white md:text-4xl">
-              {row.value}
+              {formatTvInteger(row.value)}
             </span>
           </li>
         );

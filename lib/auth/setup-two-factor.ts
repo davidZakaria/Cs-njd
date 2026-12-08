@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
+import { isDisplayRoleDenied } from "@/lib/auth/display-action-guard";
 import { actionFail, actionOk, type ActionResult } from "@/lib/actions/result";
 import { recordLoginAttempt } from "@/lib/auth/login-history";
 import { recordTwoFactorFlowAudit } from "@/lib/auth/two-factor-audit";
@@ -86,6 +87,9 @@ export async function getSetupTwoFactorData(): Promise<
   const session = await auth();
   if (!session?.user?.id || !session.user.email) {
     return actionFail("SESSION_EXPIRED");
+  }
+  if (isDisplayRoleDenied(session.user.role)) {
+    return actionFail("Unauthorized");
   }
 
   const rateKey = userRateLimitKey("2fa-qr", session.user.id);

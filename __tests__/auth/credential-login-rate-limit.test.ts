@@ -23,19 +23,23 @@ describe("credential login rate limit (incl. DISPLAY kiosk)", () => {
   it("tracks both IP and email keys for DISPLAY-style accounts", () => {
     expect(credentialLoginRateLimitKeys(ip, displayEmail)).toEqual([
       "login:10.0.0.50",
-      "login:email:tv-display@njd.local",
+      "login:email:10.0.0.50:tv-display@njd.local",
     ]);
   });
 
-  it("locks out after repeated failures on the email key even if IP key is fresh", () => {
+  it("locks out repeated failures on the IP+email key without affecting another IP", () => {
     const keys = credentialLoginRateLimitKeys(ip, displayEmail);
     const emailKey = keys[1]!;
+    const otherIpKeys = credentialLoginRateLimitKeys("10.0.0.99", displayEmail);
 
     for (let i = 0; i < 5; i++) {
       recordFailure(emailKey);
     }
 
     expect(assertCredentialLoginRateLimitsAllowed(keys).allowed).toBe(false);
+    expect(assertCredentialLoginRateLimitsAllowed(otherIpKeys).allowed).toBe(
+      true
+    );
   });
 
   it("clears IP and email counters on successful login path", () => {

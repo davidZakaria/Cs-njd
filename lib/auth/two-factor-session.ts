@@ -106,6 +106,9 @@ export async function resetTwoFactorSetupForSession(): Promise<ActionResult> {
   if (!session?.user?.id) {
     return actionFail("SESSION_EXPIRED");
   }
+  if (session.user.role === "DISPLAY") {
+    return actionFail("Unauthorized");
+  }
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },

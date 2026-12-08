@@ -75,6 +75,7 @@ export function UsersDataTable({
     if (isSuperAdmin) {
       items.SUPER_ADMIN = t("roles.superAdmin");
       items.MANAGEMENT = t("roles.management");
+      items.DISPLAY = t("roles.display");
     }
     items.CS_AGENT = t("roles.csAgent");
     items.COMMUNITY_MANAGEMENT = t("roles.communityManagement");

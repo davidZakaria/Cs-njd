@@ -1,0 +1,28 @@
+import { APP_DISPLAY_TIME_ZONE } from "@/lib/format/datetime";
+import { formatLocaleInteger } from "@/lib/format/locale-display";
+
+const TV_NUMBER_LOCALE = "en";
+
+export function formatTvInteger(value: number): string {
+  return formatLocaleInteger(value, TV_NUMBER_LOCALE);
+}
+
+export function formatTvClock(date: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: APP_DISPLAY_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+    numberingSystem: "latn",
+  }).format(date);
+}
+
+export function formatTvUpdatedAt(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: APP_DISPLAY_TIME_ZONE,
+    dateStyle: "medium",
+    timeStyle: "short",
+    numberingSystem: "latn",
+  }).format(new Date(iso));
+}

@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { NjdMark } from "@/components/brand/njd-mark";
 import { TvBarChart } from "@/components/tv/tv-bar-chart";
 import { TvMetricCard } from "@/components/tv/tv-metric-card";
 import { useTvStatsPoll } from "@/components/tv/use-tv-stats-poll";
+import {
+  formatTvClock,
+  formatTvInteger,
+  formatTvUpdatedAt,
+} from "@/components/tv/tv-format";
 import type { TvDisplayStatsPayload } from "@/lib/tv/tv-stats-types";
 import { cn } from "@/lib/utils";
 
@@ -17,26 +22,9 @@ type TvExecutiveDisplayProps = {
   initialData: TvDisplayStatsPayload;
 };
 
-function formatClock(date: Date, locale: string) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).format(date);
-}
-
-function formatUpdatedAt(iso: string, locale: string) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(iso));
-}
-
 export function TvExecutiveDisplay({ initialData }: TvExecutiveDisplayProps) {
   const t = useTranslations("tv");
   const tApprover = useTranslations("enums.unitRequestApproverKind");
-  const locale = useLocale();
   const { state } = useTvStatsPoll(initialData);
   const data = state.data ?? initialData;
 
@@ -93,7 +81,10 @@ export function TvExecutiveDisplay({ initialData }: TvExecutiveDisplayProps) {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#060b14] text-slate-100">
+    <div
+      className="locale-en flex min-h-screen flex-col bg-[#060b14] text-slate-100"
+      data-locale-digit-surface="tv"
+    >
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 px-6 py-4 md:px-10 md:py-6">
         <div className="flex items-center gap-4">
           <NjdMark size={56} className="md:h-14 md:w-14" />
@@ -106,10 +97,10 @@ export function TvExecutiveDisplay({ initialData }: TvExecutiveDisplayProps) {
         </div>
         <div className="flex flex-col items-end gap-1 text-end">
           <p className="tabular-nums text-4xl font-semibold text-amber-300 md:text-5xl">
-            {formatClock(now, locale)}
+            {formatTvClock(now)}
           </p>
           <p className="text-sm text-slate-400 md:text-base">
-            {t("lastUpdated")}: {formatUpdatedAt(data.generatedAt, locale)}
+            {t("lastUpdated")}: {formatTvUpdatedAt(data.generatedAt)}
             {state.isStale ? (
               <span className="ms-2 rounded-full bg-amber-500/20 px-2 py-0.5 text-amber-200">
                 {t("stale")}
@@ -176,7 +167,7 @@ export function TvExecutiveDisplay({ initialData }: TvExecutiveDisplayProps) {
               <p className="mt-6 text-lg text-slate-400">
                 {t("metrics.overdueCycleStages")}:{" "}
                 <span className="tabular-nums text-3xl font-semibold text-amber-200">
-                  {data.portfolio.overdueUnitCycleStages}
+                  {formatTvInteger(data.portfolio.overdueUnitCycleStages)}
                 </span>
               </p>
             </section>

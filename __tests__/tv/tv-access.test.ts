@@ -6,7 +6,7 @@ import {
   isTvStatsApiPath,
 } from "@/lib/tv/tv-access";
 import { canAccessRoute, getHomeRoute, isTvRoute } from "@/lib/rbac";
-import { roleMayAccessApi } from "@/lib/auth/api-access";
+import { isPublicApiPath, roleMayAccessApi } from "@/lib/auth/api-access";
 
 describe("TV access control", () => {
   it("routes DISPLAY users only to /tv", () => {
@@ -36,5 +36,7 @@ describe("TV access control", () => {
     expect(roleMayAccessApi("DISPLAY", "/api/backups/abc")).toBe(false);
     expect(roleMayAccessApi("DISPLAY", "/api/tv/stats")).toBe(true);
     expect(roleMayAccessApi("MANAGEMENT", "/api/backups/abc")).toBe(true);
+    expect(isPublicApiPath("/api/auth/session")).toBe(false);
+    expect(isPublicApiPath("/api/system/maintenance")).toBe(true);
   });
 });

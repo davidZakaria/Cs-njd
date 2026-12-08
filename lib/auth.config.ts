@@ -5,6 +5,7 @@ import {
   applyJwtUserFields,
   buildSessionFromToken,
 } from "@/lib/auth/jwt-session-callbacks";
+import { encodeAuthSessionJwt } from "@/lib/auth/jwt-encode";
 import {
   SESSION_REVOKED_ERROR,
   SESSION_MAX_AGE_SECONDS,
@@ -29,6 +30,9 @@ export const authConfig = {
     signIn: "/en/login",
   },
   providers: [],
+  jwt: {
+    encode: encodeAuthSessionJwt,
+  },
   callbacks: {
     authorized({ auth, request }) {
       const pathname = request.nextUrl.pathname;

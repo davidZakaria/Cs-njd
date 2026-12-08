@@ -11,6 +11,13 @@ import {
 } from "@/lib/tv/tv-poll";
 import type { TvDisplayStatsPayload } from "@/lib/tv/tv-stats-types";
 
+function redirectToTvLogin() {
+  const segments = window.location.pathname.split("/").filter(Boolean);
+  const locale = segments[0] === "ar" || segments[0] === "en" ? segments[0] : "ar";
+  const callback = encodeURIComponent(`/${locale}/tv`);
+  window.location.assign(`/${locale}/login?callbackUrl=${callback}`);
+}
+
 export function useTvStatsPoll(initialData: TvDisplayStatsPayload | null) {
   const [state, setState] = useState<TvPollState>(() =>
     initialTvPollState(initialData)
@@ -25,6 +32,10 @@ export function useTvStatsPoll(initialData: TvDisplayStatsPayload | null) {
         cache: "no-store",
         credentials: "include",
       });
+      if (response.status === 401) {
+        redirectToTvLogin();
+        return;
+      }
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }

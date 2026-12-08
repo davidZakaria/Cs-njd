@@ -47,6 +47,7 @@ export function UserRoleSelect({
         {isSuperAdmin ? (
           <>
             <SelectItem value="MANAGEMENT">{t("roles.management")}</SelectItem>
+            <SelectItem value="DISPLAY">{t("roles.display")}</SelectItem>
             <SelectItem value="SUPER_ADMIN">{t("roles.superAdmin")}</SelectItem>
           </>
         ) : null}

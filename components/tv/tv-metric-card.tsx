@@ -1,3 +1,4 @@
+import { formatTvInteger } from "@/components/tv/tv-format";
 import { cn } from "@/lib/utils";
 
 type TvMetricCardProps = {
@@ -35,7 +36,7 @@ export function TvMetricCard({
         {label}
       </p>
       <p className="tabular-nums text-5xl font-bold leading-none text-white md:text-6xl xl:text-7xl 2xl:text-8xl">
-        {value}
+        {typeof value === "number" ? formatTvInteger(value) : value}
       </p>
       {hint ? <p className="text-sm text-slate-400 md:text-base">{hint}</p> : null}
     </div>
