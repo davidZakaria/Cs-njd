@@ -90,6 +90,56 @@ describe("countCallLogsAwaitingCsReply", () => {
     expect(countAwaitingFromUnitTicketRows(rows)).toBe(1);
   });
 
+  it("excludes calls marked under review (matches the inbox awaiting chip)", () => {
+    const rows = [
+      {
+        ...callRow("call-1", "2026-12-08T10:00:00.000Z"),
+        underReviewById: "cs-1",
+        underReviewAt: new Date("2026-12-08T10:05:00.000Z"),
+        underReviewBy: { name: "Fake CS", email: null },
+      },
+      callRow("call-2", "2026-12-08T11:00:00.000Z"),
+    ];
+    expect(countAwaitingFromUnitTicketRows(rows)).toBe(1);
+  });
+
+  it("counts a call again once the under-review marker is cleared", () => {
+    const rows = [
+      {
+        ...callRow("call-1", "2026-12-08T10:00:00.000Z"),
+        underReviewById: null,
+        underReviewAt: null,
+        underReviewBy: null,
+      },
+    ];
+    expect(countAwaitingFromUnitTicketRows(rows)).toBe(1);
+  });
+
+  it("still counts as awaiting when the reviewer account was deleted (id cleared)", () => {
+    const rows = [
+      {
+        ...callRow("call-1", "2026-12-08T10:00:00.000Z"),
+        underReviewById: null,
+        underReviewAt: new Date("2026-12-08T10:05:00.000Z"),
+        underReviewBy: null,
+      },
+    ];
+    expect(countAwaitingFromUnitTicketRows(rows)).toBe(1);
+  });
+
+  it("a CS reply wins over an under-review marker and is not counted", () => {
+    const rows = [
+      {
+        ...callRow("call-1", "2026-12-08T10:00:00.000Z"),
+        underReviewById: "cs-1",
+        underReviewAt: new Date("2026-12-08T10:05:00.000Z"),
+        underReviewBy: { name: "Fake CS", email: null },
+      },
+      csReplyRow("call-1", "2026-12-08T10:30:00.000Z"),
+    ];
+    expect(countAwaitingFromUnitTicketRows(rows)).toBe(0);
+  });
+
   it("loads all active tickets (not only CUSTOMER_SERVICE category)", async () => {
     const { countCallLogsAwaitingCsReply } = await import(
       "@/lib/tv/call-log-awaiting-count"
