@@ -28,6 +28,7 @@ Consistent terms for Egyptian real-estate customer-service and back-office Arabi
 | Pending party | جهة المتابعة | Who the case is waiting on. |
 | Two-factor authentication | التحقق بخطوتين | UI label; keep «رمز QR» for scanner setup. |
 | Management override | تجاوز الإدارة | Force-close or bypass checklist. |
+| Company brand (NJD) | NJD | Initials only — never transliterate as «نيوجيرسي» (New Jersey). |
 
 ## Editorial rules
 
