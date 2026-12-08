@@ -471,6 +471,7 @@
     "search": "Search",
     "save": "Save",
     "cancel": "Cancel",
+    "done": "Done",
     "delete": "Delete",
     "edit": "Edit",
     "create": "Create",
@@ -932,7 +933,8 @@
       "searchHint": "Search by national ID, name, or phone",
       "searchPlaceholder": "Start typing…",
       "noSearchResults": "No matching clients",
-      "extraBadge": "+{count}"
+      "extraBadge": "+{count}",
+      "idUploadAfterAdd": "Co-owner added. Attach their national ID scan now, or choose Done when finished."
     },
     "type": "Type",
     "area": "Area",

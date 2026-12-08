@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/select";
 import { currencySuffix } from "@/lib/format/currency";
 import { cn } from "@/lib/utils";
+import { readOnlyDisplayInputProps } from "@/lib/ui/read-only-display-input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 function firstFormErrorMessage(errors: FieldErrors<UnitProfileFormInput>): string | undefined {
@@ -377,9 +378,8 @@ export function UnitClientForm({
                     <Label htmlFor="unitCode">{t("unitCode")}</Label>
                     <Input
                       id="unitCode"
-                      disabled={pending || !canEditAdmin}
-                      readOnly={!canEditAdmin}
                       {...register("unitCode")}
+                      {...readOnlyDisplayInputProps(canEditAdmin, pending)}
                     />
                   </div>
                   {canEditAdmin ? (
@@ -426,10 +426,9 @@ export function UnitClientForm({
                 <Label htmlFor="clientName">{t("client")}</Label>
                 <Input
                   id="clientName"
-                  disabled={pending || !canEditIdentity}
-                  readOnly={!canEditIdentity}
                   required={canEditIdentity}
                   {...register("clientName")}
+                  {...readOnlyDisplayInputProps(canEditIdentity, pending)}
                 />
               </div>
               <div className="space-y-2">
@@ -450,18 +449,16 @@ export function UnitClientForm({
                 <Input
                   id="email"
                   type="email"
-                  disabled={pending || !canEditIdentity}
-                  readOnly={!canEditIdentity}
                   {...register("email")}
+                  {...readOnlyDisplayInputProps(canEditIdentity, pending)}
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="nationalId">{tFields("nationalId")}</Label>
                 <Input
                   id="nationalId"
-                  disabled={pending || !canEditIdentity}
-                  readOnly={!canEditIdentity}
                   {...register("nationalId")}
+                  {...readOnlyDisplayInputProps(canEditIdentity, pending)}
                 />
               </div>
               <NationalIdUpload

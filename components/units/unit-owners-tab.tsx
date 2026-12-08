@@ -163,6 +163,11 @@ export function UnitOwnersTab({
 
       <UnitCoOwnerDialog
         unitId={unitId}
+        unitCode={unitDefaults.unitCode}
+        projectName={unitDefaults.projectName}
+        waMessageTemplate={unitDefaults.waMessageTemplate}
+        canUploadNationalId={unitDefaults.canUploadNationalId}
+        canManageNationalIdFile={unitDefaults.canManageNationalIdFile}
         open={coOwnerOpen}
         onOpenChange={setCoOwnerOpen}
         allowLinkExisting={canManageCoOwners}

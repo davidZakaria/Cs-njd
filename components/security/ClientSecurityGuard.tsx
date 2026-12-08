@@ -4,9 +4,27 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+/** Returns true for shortcuts that open devtools (browser-dependent; not all keys match). */
+export function isBlockedSecurityShortcut(event: KeyboardEvent): boolean {
+  const key = event.key;
+  const ctrl = event.ctrlKey || event.metaKey;
+  const shift = event.shiftKey;
+  const alt = event.altKey;
+
+  return (
+    key === "F12" ||
+    (ctrl &&
+      shift &&
+      (key === "I" || key === "J" || key === "C" || key === "U" || key === "P")) ||
+    (event.metaKey && alt && key === "i") ||
+    key === "PrintScreen"
+  );
+}
+
 /**
  * Client-side deterrence only — cannot stop determined users from bypassing
- * DevTools or OS-level screenshots.
+ * DevTools or OS-level screenshots. Staff can select, copy, and paste in forms
+ * and readable CRM text; copy/paste shortcuts are not blocked.
  */
 export function ClientSecurityGuard({ userEmail }: { userEmail: string }) {
   const t = useTranslations("security");
@@ -16,26 +34,8 @@ export function ClientSecurityGuard({ userEmail }: { userEmail: string }) {
       toast.warning(t("actionBlocked"));
     }
 
-    function onContextMenu(event: MouseEvent) {
-      event.preventDefault();
-      notifyBlocked();
-    }
-
     function onKeyDown(event: KeyboardEvent) {
-      const key = event.key;
-      const ctrl = event.ctrlKey || event.metaKey;
-      const shift = event.shiftKey;
-      const alt = event.altKey;
-
-      const blocked =
-        key === "F12" ||
-        (ctrl && shift && (key === "I" || key === "J" || key === "C")) ||
-        (ctrl && key === "U") ||
-        (ctrl && key === "P") ||
-        (event.metaKey && alt && key === "i") ||
-        key === "PrintScreen";
-
-      if (blocked) {
+      if (isBlockedSecurityShortcut(event)) {
         event.preventDefault();
         notifyBlocked();
       }
@@ -50,12 +50,10 @@ export function ClientSecurityGuard({ userEmail }: { userEmail: string }) {
       }
     }
 
-    document.addEventListener("contextmenu", onContextMenu);
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("keyup", onKeyUp);
 
     return () => {
-      document.removeEventListener("contextmenu", onContextMenu);
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("keyup", onKeyUp);
     };
@@ -66,16 +64,6 @@ export function ClientSecurityGuard({ userEmail }: { userEmail: string }) {
   return (
     <>
       <style jsx global>{`
-        * {
-          user-select: none !important;
-          -webkit-user-select: none !important;
-        }
-        input,
-        textarea,
-        [contenteditable="true"] {
-          user-select: text !important;
-          -webkit-user-select: text !important;
-        }
         @media print {
           body {
             display: none !important;

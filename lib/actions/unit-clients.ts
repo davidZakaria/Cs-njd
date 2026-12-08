@@ -10,6 +10,7 @@ import { actionFail, actionOk, type ActionResult } from "@/lib/actions/result";
 import { withAudit } from "@/lib/audit/with-audit";
 import {
   canAddUnitCoOwner,
+  canEditClientIdentityOnUnit,
   canManageUnitCoOwners,
 } from "@/lib/auth/role-permissions";
 import { isCommunityManagementRole, isCsAgentRole } from "@/lib/auth/unit-roles";
@@ -18,8 +19,13 @@ import { assertClientLinkedToUnit } from "@/lib/units/assert-unit-client-link";
 import { getHandoverMergedOwnerConvertHints } from "@/lib/official-documents/handover/unit-owner-resolution";
 import { mapUnitMergeInput } from "@/lib/official-documents/draft-context";
 import { recordAuditLog } from "@/lib/prisma/record-audit-log";
+import { validateCsClientIdentityUpdate } from "@/lib/clients/cs-identity-guard";
 import { splitMergedOwnerNames } from "@/lib/utils/arabic-normalize";
 import { searchDigitVariants } from "@/lib/format/locale-display";
+import {
+  syncClientExtraAddresses,
+  syncClientExtraPhones,
+} from "@/lib/client/sync-contact-extras";
 import {
   formatPhoneForDisplay,
   sanitizePhoneForStorage,
@@ -48,6 +54,11 @@ function optionalCoOwnerEmail() {
     .pipe(z.union([z.string().email(), z.null()]));
 }
 
+const contactExtraLineSchema = z.object({
+  id: z.union([z.string(), z.literal(""), z.null(), z.undefined()]).optional(),
+  value: z.string(),
+});
+
 const newCoOwnerSchema = z.object({
   unitId: z.string().min(1),
   mode: z.enum(["new", "link"]),
@@ -56,6 +67,8 @@ const newCoOwnerSchema = z.object({
   phone: z.string().optional(),
   email: optionalCoOwnerEmail(),
   address: optionalTrimmedString(),
+  extraPhones: z.array(contactExtraLineSchema).optional(),
+  extraAddresses: z.array(contactExtraLineSchema).optional(),
   existingClientId: z.string().optional(),
 });
 
@@ -131,7 +144,7 @@ export async function searchClientsForCoOwnerLink(
 
 export async function addUnitCoOwner(
   input: AddUnitCoOwnerInput
-): Promise<ActionResult> {
+): Promise<ActionResult & { clientId?: string }> {
   const session = await auth();
   if (!session?.user) return actionFail("Unauthorized");
 
@@ -160,10 +173,15 @@ export async function addUnitCoOwner(
     -1
   );
 
+  let linkedClientId: string | undefined;
+
   try {
     await withAudit(async () => {
       await prisma.$transaction(async (tx) => {
         let clientId: string;
+        const extraPhones = parsed.data.extraPhones ?? [];
+        const extraAddresses = parsed.data.extraAddresses ?? [];
+        const primaryPhone = sanitizePhoneForStorage(parsed.data.phone);
 
         if (mode === "link") {
           const existingClientId = parsed.data.existingClientId?.trim();
@@ -182,12 +200,20 @@ export async function addUnitCoOwner(
             data: {
               name,
               nationalId: parsed.data.nationalId?.trim() || null,
-              phone1: sanitizePhoneForStorage(parsed.data.phone),
+              phone1: primaryPhone,
               email: parsed.data.email,
               address1: parsed.data.address,
             },
           });
           clientId = client.id;
+
+          await syncClientExtraPhones(tx, clientId, primaryPhone, extraPhones);
+          await syncClientExtraAddresses(
+            tx,
+            clientId,
+            parsed.data.address,
+            extraAddresses
+          );
         }
 
         const duplicate = await tx.unitClient.findUnique({
@@ -205,6 +231,8 @@ export async function addUnitCoOwner(
             position: maxPosition + 1,
           },
         });
+
+        linkedClientId = clientId;
       });
     });
   } catch (error) {
@@ -216,6 +244,68 @@ export async function addUnitCoOwner(
         return actionFail("This client is already an owner on this unit");
       }
     }
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002" &&
+      Array.isArray(error.meta?.target) &&
+      error.meta.target.includes("nationalId")
+    ) {
+      return actionFail("A client with this national ID already exists");
+    }
+    throw error;
+  }
+
+  revalidatePath(`/units/${unitId}`);
+  revalidatePath("/units");
+  return { ...actionOk(), clientId: linkedClientId };
+}
+
+export async function updateUnitOwnerNationalId(
+  unitId: string,
+  clientId: string,
+  nationalIdInput: string
+): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user) return actionFail("Unauthorized");
+
+  const unit = await prisma.unit.findUnique({
+    where: { id: unitId },
+    include: { project: { select: { id: true, name: true } } },
+  });
+  if (!unit || unit.deletedAt) return actionFail("Unit not found");
+  if (!canEditClientIdentityOnUnit(session.user.role, unit.project)) {
+    return actionFail("Unauthorized");
+  }
+
+  const linked = await assertClientLinkedToUnit(unitId, clientId);
+  if (!linked) return actionFail("Client record not found");
+
+  const client = await prisma.client.findUnique({ where: { id: clientId } });
+  if (!client) return actionFail("Client record not found");
+
+  const nationalId = nationalIdInput.trim() || null;
+  const identityError = validateCsClientIdentityUpdate(
+    {
+      name: client.name,
+      nationalId: client.nationalId,
+      email: client.email,
+    },
+    {
+      name: client.name,
+      nationalId,
+      email: client.email,
+    }
+  );
+  if (identityError) return actionFail(identityError);
+
+  try {
+    await withAudit(() =>
+      prisma.client.update({
+        where: { id: clientId },
+        data: { nationalId },
+      })
+    );
+  } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002" &&

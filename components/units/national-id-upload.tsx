@@ -18,6 +18,8 @@ export function NationalIdUpload({
   canUpload,
   canManageFiles = false,
   onExtractedId,
+  onUploadSuccess,
+  onRemoveSuccess,
 }: {
   unitId: string;
   clientId: string | null;
@@ -27,6 +29,8 @@ export function NationalIdUpload({
   /** Replace or remove an existing scan (management). */
   canManageFiles?: boolean;
   onExtractedId?: (nationalId: string) => void;
+  onUploadSuccess?: () => void;
+  onRemoveSuccess?: () => void;
 }) {
   const t = useTranslations("client");
   const tDocs = useTranslations("documents");
@@ -84,6 +88,7 @@ export function NationalIdUpload({
         toast.success(tCommon("savedSuccess"));
       }
 
+      onUploadSuccess?.();
       router.refresh();
     } finally {
       setScanning(false);
@@ -95,6 +100,7 @@ export function NationalIdUpload({
     runAction(async () => {
       const result = await removeNationalId(unitId, clientId ?? undefined);
       if (result.success) {
+        onRemoveSuccess?.();
         router.refresh();
       }
       return result;
