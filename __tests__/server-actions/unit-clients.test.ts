@@ -38,6 +38,38 @@ vi.mock("next/cache", () => ({
 
 const jamilaProject = { id: "proj-jamila", name: "JAMILA NORTH COAST" };
 
+function newCoOwnerTransaction(overrides: {
+  clientCreate?: ReturnType<typeof vi.fn>;
+  unitClientFindUnique?: ReturnType<typeof vi.fn>;
+  unitClientCreate?: ReturnType<typeof vi.fn>;
+}) {
+  return {
+    client: {
+      create:
+        overrides.clientCreate ?? vi.fn().mockResolvedValue({ id: "new-co" }),
+    },
+    unitClient: {
+      findUnique:
+        overrides.unitClientFindUnique ?? vi.fn().mockResolvedValue(null),
+      create:
+        overrides.unitClientCreate ??
+        vi.fn().mockResolvedValue({ id: "link-new" }),
+    },
+    clientPhone: {
+      findMany: vi.fn().mockResolvedValue([]),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+    clientAddress: {
+      findMany: vi.fn().mockResolvedValue([]),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+  };
+}
+
 function session(role: Role) {
   return {
     user: {
@@ -131,15 +163,7 @@ describe("unit co-owner actions", () => {
       unitClients: [],
     });
     mockTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<void>) =>
-      fn({
-        client: {
-          create: vi.fn().mockResolvedValue({ id: "new-co" }),
-        },
-        unitClient: {
-          findUnique: vi.fn().mockResolvedValue(null),
-          create: vi.fn().mockResolvedValue({ id: "link-new" }),
-        },
-      })
+      fn(newCoOwnerTransaction({}))
     );
 
     const { addUnitCoOwner } = await import("@/lib/actions/unit-clients");
@@ -169,14 +193,9 @@ describe("unit co-owner actions", () => {
       project: jamilaProject,
       unitClients: [],
     });
+    const mockSyncTx = newCoOwnerTransaction({ clientCreate: mockClientCreate });
     mockTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<void>) =>
-      fn({
-        client: { create: mockClientCreate },
-        unitClient: {
-          findUnique: vi.fn().mockResolvedValue(null),
-          create: vi.fn().mockResolvedValue({ id: "link-new" }),
-        },
-      })
+      fn(mockSyncTx)
     );
 
     const { addUnitCoOwner } = await import("@/lib/actions/unit-clients");
@@ -186,9 +205,11 @@ describe("unit co-owner actions", () => {
       name: "Second Owner",
       email: "owner@example.com",
       address: "  12 Nile Street  ",
+      extraPhones: [{ value: "+201055555555" }],
     });
 
     expect(result.success).toBe(true);
+    expect(result).toHaveProperty("clientId", "new-co");
     expect(mockClientCreate).toHaveBeenCalledWith({
       data: {
         name: "Second Owner",
@@ -198,6 +219,7 @@ describe("unit co-owner actions", () => {
         address1: "12 Nile Street",
       },
     });
+    expect(mockSyncTx.clientPhone.create).toHaveBeenCalled();
   });
 
   it("trims email before validating and storing", async () => {
@@ -211,13 +233,7 @@ describe("unit co-owner actions", () => {
       unitClients: [],
     });
     mockTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<void>) =>
-      fn({
-        client: { create: mockClientCreate },
-        unitClient: {
-          findUnique: vi.fn().mockResolvedValue(null),
-          create: vi.fn().mockResolvedValue({ id: "link-new" }),
-        },
-      })
+      fn(newCoOwnerTransaction({ clientCreate: mockClientCreate }))
     );
 
     const { addUnitCoOwner } = await import("@/lib/actions/unit-clients");
@@ -266,15 +282,7 @@ describe("unit co-owner actions", () => {
       unitClients: [],
     });
     mockTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<void>) =>
-      fn({
-        client: {
-          create: vi.fn().mockResolvedValue({ id: "new-co" }),
-        },
-        unitClient: {
-          findUnique: vi.fn().mockResolvedValue(null),
-          create: vi.fn().mockResolvedValue({ id: "link-new" }),
-        },
-      })
+      fn(newCoOwnerTransaction({}))
     );
 
     const { addUnitCoOwner } = await import("@/lib/actions/unit-clients");
