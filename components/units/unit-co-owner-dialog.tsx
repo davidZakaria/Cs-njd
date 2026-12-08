@@ -10,6 +10,7 @@ import {
   updateUnitOwnerNationalId,
 } from "@/lib/actions/unit-clients";
 import { mergeOcrNationalId } from "@/lib/client/national-id-ocr-merge";
+import { shouldPersistNationalIdOnDialogClose } from "@/lib/units/co-owner-dialog-national-id";
 import { PhoneCountryBadge } from "@/components/phone/phone-country-badge";
 import {
   mergePhoneInputClassName,
@@ -135,6 +136,25 @@ export function UnitCoOwnerDialog({
 
   function handleOpenChange(next: boolean) {
     if (!next) {
+      if (
+        createdClientId &&
+        shouldPersistNationalIdOnDialogClose(
+          createdClientId,
+          nationalId,
+          nationalIdOnRecord
+        )
+      ) {
+        const clientId = createdClientId;
+        runAction(async () => {
+          const result = await persistNationalIdIfDirty(clientId);
+          if (result.success) {
+            resetForm();
+            onOpenChange(false);
+          }
+          return result;
+        }, "saved");
+        return;
+      }
       resetForm();
     }
     onOpenChange(next);
@@ -255,7 +275,7 @@ export function UnitCoOwnerDialog({
               ) : null}
               <TabsContent value="new" className="space-y-4 pt-3">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-2 md:col-span-2">
+                  <div className="space-y-2 sm:col-span-2">
                     <Label htmlFor="co-owner-name">{tUnits("client")}</Label>
                     <Input
                       id="co-owner-name"

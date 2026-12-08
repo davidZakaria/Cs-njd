@@ -13,7 +13,9 @@ export function isBlockedSecurityShortcut(event: KeyboardEvent): boolean {
 
   return (
     key === "F12" ||
-    (ctrl && shift && (key === "I" || key === "J" || key === "C")) ||
+    (ctrl &&
+      shift &&
+      (key === "I" || key === "J" || key === "C" || key === "U" || key === "P")) ||
     (event.metaKey && alt && key === "i") ||
     key === "PrintScreen"
   );
