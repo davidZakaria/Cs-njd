@@ -168,8 +168,8 @@ async function seedDepartmentRequests(
       });
       await prisma.archiveFileRequestItem.createMany({
         data: [
-          { unitRequestId: requestId, fileKind: ArchiveFileKind.CONTRACT },
-          { unitRequestId: requestId, fileKind: ArchiveFileKind.NATIONAL_ID },
+          { unitRequestId: requestId, fileKind: ArchiveFileKind.FINAL_CONTRACT },
+          { unitRequestId: requestId, fileKind: ArchiveFileKind.POWER_OF_ATTORNEY },
         ],
       });
     }

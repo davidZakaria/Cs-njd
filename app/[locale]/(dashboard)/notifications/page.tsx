@@ -46,6 +46,7 @@ export default async function ActivityNotificationsPage({
       </div>
       <NotificationsInbox
         viewerRole={session.user.role}
+        viewerUserId={session.user.id}
         initialTab={initialTab}
         initialItemsByTab={{
           callLogs: callLogs.success && callLogs.items ? callLogs.items : [],

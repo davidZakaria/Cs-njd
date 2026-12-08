@@ -28,12 +28,6 @@ import { prisma, basePrisma } from "@/lib/prisma";
 import { auditContext } from "@/lib/prisma/audit-context";
 import { recordAuditLog } from "@/lib/prisma/record-audit-log";
 import {
-  buildNationalIdStoredFilename,
-  isAllowedNationalIdMime,
-  NATIONAL_ID_MAX_BYTES,
-  writeNationalIdFile,
-} from "@/lib/uploads/national-id-storage";
-import {
   buildRequestAttachmentStoredFilename,
   isAllowedRequestAttachmentMime,
   REQUEST_ATTACHMENT_MAX_BYTES,
@@ -279,26 +273,7 @@ export async function fulfillArchiveFileItemUploadAction(
   return withAudit(async () => {
     let attachmentId: string | null = null;
 
-    if (mapped === "nationalId") {
-      if (!unit.clientId || !unit.client) {
-        return actionFail("Unit has no client profile for ID upload");
-      }
-      if (unit.client.nationalIdFile) {
-        return actionFail("ID scan already on file (upload only — no replace)");
-      }
-      if (file.size > NATIONAL_ID_MAX_BYTES) {
-        return actionFail("File exceeds size limit");
-      }
-      if (!isAllowedNationalIdMime(file.type)) {
-        return actionFail("File type not allowed");
-      }
-      const storedName = buildNationalIdStoredFilename(unit.clientId, file.name);
-      await writeNationalIdFile(storedName, file);
-      await prisma.client.update({
-        where: { id: unit.clientId },
-        data: { nationalIdFile: storedName },
-      });
-    } else if (mapped) {
+    if (mapped) {
       if (file.size > UNIT_DOCUMENT_MAX_BYTES) {
         return actionFail("File exceeds size limit");
       }

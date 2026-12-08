@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  MessageSquareReply,
   Pencil,
   Phone,
   Plus,
@@ -31,6 +30,7 @@ import {
   buildOutboundOutcomeSelectItems,
 } from "@/lib/tickets/cs-add-note-ui-items";
 import { CallLogReplyBadge } from "@/components/call-log/call-log-reply-badge";
+import { CallLogCsActions } from "@/components/call-log/call-log-cs-actions";
 import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
 import { useRouter } from "@/i18n/navigation";
 import { useCrudToast } from "@/hooks/use-crud-toast";
@@ -351,6 +351,8 @@ function TicketCard({
   pending,
   canManageTickets,
   canReplyToCallLogs,
+  viewerUserId,
+  viewerRole,
   onReplyToCall,
   workflowEditId,
   onStartWorkflowEdit,
@@ -367,6 +369,8 @@ function TicketCard({
   pending: boolean;
   canManageTickets: boolean;
   canReplyToCallLogs?: boolean;
+  viewerUserId?: string;
+  viewerRole?: string;
   onReplyToCall?: (callTicketId: string) => void;
   workflowEditId: string | null;
   onStartWorkflowEdit: () => void;
@@ -515,22 +519,19 @@ function TicketCard({
               )}
             </div>
           ) : null}
-          {isInboundCallLog &&
-          canReplyToCallLogs &&
-          ticket.callLogReply?.kind === "awaiting_cs_reply" &&
-          onReplyToCall ? (
-            <div className="mt-3 flex justify-end border-t border-border/40 pt-3">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="gap-1.5 border-sky-500/40 bg-sky-500/10 text-sky-900 hover:bg-sky-500/20 dark:text-sky-100"
-                disabled={pending}
-                onClick={() => onReplyToCall(ticket.id)}
-              >
-                <MessageSquareReply className="size-4 shrink-0" aria-hidden />
-                {tUnits("csAddNote.replyButton")}
-              </Button>
+          {isInboundCallLog && ticket.callLogReply && viewerUserId && viewerRole ? (
+            <div className="mt-3 border-t border-border/40 pt-3">
+              <CallLogCsActions
+                ticketId={ticket.id}
+                reply={ticket.callLogReply}
+                viewerId={viewerUserId}
+                viewerRole={viewerRole}
+                onReply={
+                  canReplyToCallLogs && onReplyToCall
+                    ? () => onReplyToCall(ticket.id)
+                    : undefined
+                }
+              />
             </div>
           ) : null}
         </>
@@ -570,6 +571,8 @@ export function UnitTimelineCrud({
   hideAddFeedback = false,
   canLogCall = true,
   canReplyToCallLogs = false,
+  viewerUserId,
+  viewerRole,
   openUnitRequestOptions = [],
 }: {
   unitId: string;
@@ -589,6 +592,8 @@ export function UnitTimelineCrud({
   hideAddFeedback?: boolean;
   canLogCall?: boolean;
   canReplyToCallLogs?: boolean;
+  viewerUserId?: string;
+  viewerRole?: string;
   openUnitRequestOptions?: Array<{ id: string; label: string }>;
 }) {
   const locale = useLocale();
@@ -867,6 +872,8 @@ export function UnitTimelineCrud({
             pending={pending}
             canManageTickets={canManageTickets}
             canReplyToCallLogs={canReplyToCallLogs}
+            viewerUserId={viewerUserId}
+            viewerRole={viewerRole}
             onReplyToCall={openCallLogReply}
             workflowEditId={workflowEditId}
             onStartWorkflowEdit={() => setWorkflowEditId(ticket.id)}

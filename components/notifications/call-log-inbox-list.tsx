@@ -9,30 +9,33 @@ import { roleShowsCallLogReplyStatus } from "@/lib/notifications/call-log-reply-
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export type CallLogInboxFilter = "all" | "awaiting_cs_reply";
+export type CallLogInboxFilter = "all" | "awaiting_cs_reply" | "under_review";
 
 function matchesFilter(
   item: ActivityNotificationItem,
   filter: CallLogInboxFilter
 ): boolean {
   if (filter === "all") return true;
-  if (!item.callLogReply) return filter === "awaiting_cs_reply";
-  if (filter === "awaiting_cs_reply") {
-    return item.callLogReply.kind === "awaiting_cs_reply";
+  if (!item.callLogReply) {
+    return filter === "awaiting_cs_reply";
   }
-  return true;
+  return item.callLogReply.kind === filter;
 }
 
 export function CallLogInboxList({
   items,
   pending,
   viewerRole,
+  viewerUserId,
   onItemClick,
+  onReplyToCall,
 }: {
   items: ActivityNotificationItem[];
   pending: boolean;
   viewerRole: string;
+  viewerUserId: string;
   onItemClick: (item: ActivityNotificationItem) => void;
+  onReplyToCall?: (ticketId: string, unitLink: string | null) => void;
 }) {
   const t = useTranslations("activityNotifications.callLogFilters");
   const [filter, setFilter] = useState<CallLogInboxFilter>("all");
@@ -41,10 +44,16 @@ export function CallLogInboxList({
 
   const counts = useMemo(() => {
     let awaiting = 0;
+    let underReview = 0;
     for (const item of items) {
       if (item.callLogReply?.kind === "awaiting_cs_reply") awaiting += 1;
+      if (item.callLogReply?.kind === "under_review") underReview += 1;
     }
-    return { all: items.length, awaiting_cs_reply: awaiting };
+    return {
+      all: items.length,
+      awaiting_cs_reply: awaiting,
+      under_review: underReview,
+    };
   }, [items]);
 
   const filtered = useMemo(
@@ -55,6 +64,7 @@ export function CallLogInboxList({
   const chips: Array<{ key: CallLogInboxFilter; count: number }> = [
     { key: "all", count: counts.all },
     { key: "awaiting_cs_reply", count: counts.awaiting_cs_reply },
+    { key: "under_review", count: counts.under_review },
   ];
 
   return (
@@ -91,7 +101,9 @@ export function CallLogInboxList({
               item={item}
               pending={pending}
               viewerRole={viewerRole}
-              onClick={() => onItemClick(item)}
+              viewerUserId={viewerUserId}
+              onItemClick={() => onItemClick(item)}
+              onReplyToCall={onReplyToCall}
             />
           ))}
         </ul>

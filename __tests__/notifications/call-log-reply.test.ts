@@ -103,6 +103,7 @@ describe("call log CS reply status", () => {
       kind: "cs_replied",
       agentName: "CS Agent",
       repliedAt: replyAt.toISOString(),
+      underReviewByUserId: null,
     });
   });
 
@@ -136,6 +137,7 @@ describe("call log CS reply status", () => {
       kind: "awaiting_cs_reply",
       agentName: "CS Agent",
       repliedAt: null,
+      underReviewByUserId: null,
     });
   });
 
@@ -166,6 +168,7 @@ describe("call log CS reply status", () => {
       kind: "awaiting_cs_reply",
       agentName: null,
       repliedAt: null,
+      underReviewByUserId: null,
     });
   });
 
@@ -212,6 +215,7 @@ describe("call log CS reply status", () => {
       kind: "cs_replied",
       agentName: "Other CS",
       repliedAt: replyAt.toISOString(),
+      underReviewByUserId: null,
     });
   });
 

@@ -103,7 +103,7 @@ async function ensureArchiveLabelDemoRequests() {
       await prisma.archiveFileRequestItem.create({
         data: {
           unitRequestId: request.id,
-          fileKind: ArchiveFileKind.NATIONAL_ID,
+          fileKind: ArchiveFileKind.POWER_OF_ATTORNEY,
           status: "PENDING",
         },
       });

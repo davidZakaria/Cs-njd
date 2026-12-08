@@ -42,11 +42,13 @@ export function NotificationsInbox({
   initialItemsByTab,
   initialUnreadCounts,
   viewerRole,
+  viewerUserId,
 }: {
   initialTab: InboxTabKey;
   initialItemsByTab: Record<InboxTabKey, ActivityNotificationItem[]>;
   initialUnreadCounts: InboxUnreadCounts;
   viewerRole: string;
+  viewerUserId: string;
 }) {
   const t = useTranslations("activityNotifications");
   const locale = useLocale();
@@ -116,7 +118,13 @@ export function NotificationsInbox({
           items={items}
           pending={pending}
           viewerRole={viewerRole}
+          viewerUserId={viewerUserId}
           onItemClick={handleItemClick}
+          onReplyToCall={(ticketId, unitLink) => {
+            startTransition(async () => {
+              if (unitLink) router.push(unitLink);
+            });
+          }}
         />
       );
     }

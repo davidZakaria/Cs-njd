@@ -12,6 +12,10 @@ import {
   roleShowsCallLogReplyStatus,
   type CallLogReplyInfo,
 } from "@/lib/notifications/call-log-reply-types";
+import {
+  buildCallLogReplyInfo,
+  displayAgentName,
+} from "@/lib/calls/call-log-status";
 import { basePrisma } from "@/lib/prisma";
 
 export type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
@@ -236,6 +240,11 @@ export async function attachCallLogReplyToItems(
       id: true,
       unitId: true,
       createdAt: true,
+      underReviewById: true,
+      underReviewAt: true,
+      underReviewBy: {
+        select: { id: true, name: true, email: true },
+      },
       unit: {
         select: {
           agentId: true,
@@ -290,27 +299,30 @@ export async function attachCallLogReplyToItems(
 
     let info: CallLogReplyInfo;
     if (!call) {
-      info = { kind: "awaiting_cs_reply", agentName, repliedAt: null };
+      info = buildCallLogReplyInfo({ csReply: null, underReview: null });
     } else {
       const rows = ticketsByUnit.get(call.unitId) ?? [];
       const inboundCalls = rows
         .filter(isInboundCallLogRow)
         .map((row) => ({ id: row.id, createdAt: row.createdAt }));
       const assignments = buildCallLogReplyAssignments(inboundCalls, rows);
-      const reply = assignments.get(call.id);
+      const reply = assignments.get(call.id) ?? null;
 
-      if (reply) {
-        info = {
-          kind: "cs_replied",
-          agentName: reply.agentName,
-          repliedAt: reply.repliedAt.toISOString(),
-        };
-      } else {
-        info = {
-          kind: "awaiting_cs_reply",
-          agentName: unitAgentId ? agentName : null,
-          repliedAt: null,
-        };
+      const underReview =
+        call.underReviewById && call.underReviewAt && call.underReviewBy
+          ? {
+              underReviewById: call.underReviewById,
+              underReviewAt: call.underReviewAt,
+              underReviewByName: displayAgentName(call.underReviewBy),
+            }
+          : null;
+
+      info = buildCallLogReplyInfo({
+        csReply: reply,
+        underReview,
+      });
+      if (info.kind === "awaiting_cs_reply" && unitAgentId) {
+        info = { ...info, agentName };
       }
     }
 

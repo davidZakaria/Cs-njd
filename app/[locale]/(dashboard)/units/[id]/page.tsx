@@ -157,6 +157,9 @@ export default async function UnitProfilePage({
           createdBy: {
             select: { id: true, name: true, email: true, role: true },
           },
+          underReviewBy: {
+            select: { id: true, name: true, email: true },
+          },
         },
         orderBy: { createdAt: "desc" },
       },
@@ -283,7 +286,21 @@ export default async function UnitProfilePage({
     isCallLogTicketRow(ticket)
   );
   const callLogReplyByTicketId = computeCallLogReplyMapForUnit(
-    callLogTickets.map((t) => ({ id: t.id, createdAt: t.createdAt })),
+    callLogTickets.map((t) => ({
+      id: t.id,
+      createdAt: t.createdAt,
+      underReview:
+        t.underReviewById && t.underReviewAt && t.underReviewBy
+          ? {
+              underReviewById: t.underReviewById,
+              underReviewAt: t.underReviewAt,
+              underReviewByName:
+                t.underReviewBy.name?.trim() ||
+                t.underReviewBy.email?.trim() ||
+                "CS Agent",
+            }
+          : null,
+    })),
     timelineReplyRows
   );
   const showCallLogReplyOnTimeline =
@@ -957,6 +974,8 @@ export default async function UnitProfilePage({
               canCreateCaseOnUnit &&
               !isOperationsViewer
             }
+            viewerUserId={session?.user?.id}
+            viewerRole={session?.user?.role}
             openUnitRequestOptions={openUnitRequestOptions}
           />
         </TabsContent>

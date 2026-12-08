@@ -218,6 +218,7 @@ export default async function RequestDetailPage({
             resultAttachmentId: item.resultAttachmentId,
           })),
           archiveFilePriority: request.archiveFilePriority,
+          requestedArchiveDocumentKinds: request.requestedArchiveDocumentKinds,
         }}
         canApprove={canApprove}
         canReject={canReject}

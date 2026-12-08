@@ -4,16 +4,20 @@ import type { UnitDocumentKind } from "@/lib/uploads/unit-document-constants";
 
 export function archiveFileKindToUnitDocumentKind(
   kind: ArchiveFileKind
-): UnitDocumentKind | "nationalId" | null {
+): UnitDocumentKind | null {
   switch (kind) {
-    case "CONTRACT":
+    case "FINAL_CONTRACT":
       return "signedContract";
-    case "ANNEX":
+    case "CONTRACT_ANNEX":
       return "extensionAnnex";
-    case "NATIONAL_ID":
-      return "nationalId";
+    case "FINISHING_CONTRACT":
+      return "finishingContract";
+    case "PRELIMINARY_CONTRACT":
+    case "HANDOVER_RECORD":
+    case "FINISHING_SPECIFICATIONS":
+    case "ENGINEERING_MODIFICATION":
+    case "POWER_OF_ATTORNEY":
     case "RECEIPT":
-    case "OTHER":
       return null;
     default:
       return null;
@@ -27,20 +31,31 @@ export function fulfillmentLinkForArchiveFileItem(input: {
   attachmentId?: string | null;
 }): string {
   switch (input.fileKind) {
-    case "CONTRACT":
+    case "FINAL_CONTRACT":
       return `/api/units/${input.unitId}/signed-contract`;
-    case "ANNEX":
+    case "CONTRACT_ANNEX":
       return `/api/units/${input.unitId}/extension-annex`;
-    case "NATIONAL_ID":
-      return `/api/units/${input.unitId}/national-id`;
+    case "FINISHING_CONTRACT":
+      return `/api/units/${input.unitId}/finishing-contract`;
+    case "PRELIMINARY_CONTRACT":
+    case "HANDOVER_RECORD":
+    case "FINISHING_SPECIFICATIONS":
+    case "ENGINEERING_MODIFICATION":
+    case "POWER_OF_ATTORNEY":
     case "RECEIPT":
-    case "OTHER":
       return `/api/unit-requests/${input.requestId}/attachments/${input.attachmentId ?? ""}`;
   }
 }
 
 export function unitProfileTabForArchiveFileKind(kind: ArchiveFileKind): string {
-  if (kind === "NATIONAL_ID") return "client";
-  if (kind === "RECEIPT" || kind === "OTHER") return "legal";
+  if (kind === "POWER_OF_ATTORNEY") return "client";
+  if (
+    kind === "RECEIPT" ||
+    kind === "ENGINEERING_MODIFICATION" ||
+    kind === "HANDOVER_RECORD" ||
+    kind === "PRELIMINARY_CONTRACT"
+  ) {
+    return "legal";
+  }
   return "legal";
 }

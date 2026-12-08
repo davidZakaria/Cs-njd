@@ -62,7 +62,7 @@ describe("archive file fulfillment links", () => {
       fulfillmentLinkForArchiveFileItem({
         unitId: "u1",
         requestId: "r1",
-        fileKind: "CONTRACT",
+        fileKind: "FINAL_CONTRACT",
       })
     ).toBe("/api/units/u1/signed-contract");
 
@@ -70,7 +70,7 @@ describe("archive file fulfillment links", () => {
       fulfillmentLinkForArchiveFileItem({
         unitId: "u1",
         requestId: "r1",
-        fileKind: "OTHER",
+        fileKind: "RECEIPT",
         attachmentId: "a1",
       })
     ).toBe("/api/unit-requests/r1/attachments/a1");
