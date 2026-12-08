@@ -1,25 +1,25 @@
 {
   "app": {
     "title": "J Communities",
-    "description": "إدارة خدمة العملاء وتسليم الوحدات العقارية"
+    "description": "نظام متابعة خدمة العملاء وتسليم الوحدات — شركة نيوجيرسي للتطوير العقاري"
   },
   "work": {
     "claim": {
-      "action": "مطالبة"
+      "action": "استلام المهمة"
     }
   },
   "print": {
     "handover": {
       "printButton": "طباعة محضر الاستلام",
-      "printHint": "جاري فتح نافذة الطباعة… اختر «حفظ كـ PDF» للاحتفاظ بنسخة رقمية.",
+      "printHint": "جارٍ فتح نافذة الطباعة… اختر «حفظ كـ PDF» للاحتفاظ بنسخة إلكترونية.",
       "companyName": "شعار الشركة",
       "documentTitle": "محضر استلام وحدة",
-      "documentSubtitle": "شركة نيوجيرسي للتطوير العقاري — سجل تسليم ما بعد البيع",
+      "documentSubtitle": "نيوجيرسي للتطوير العقاري — سجل ما بعد البيع والتسليم",
       "issuedDate": "تاريخ الإصدار",
       "sectionClient": "بيانات العميل",
       "sectionUnit": "بيانات الوحدة",
       "sectionFinishing": "التشطيب والماليات",
-      "sectionLegal": "الحالة التعاقدية والتسليم",
+      "sectionLegal": "الوضع التعاقدي والتسليم",
       "clientName": "اسم العميل",
       "nationalId": "الرقم القومي",
       "phone": "الهاتف",
@@ -28,24 +28,24 @@
       "project": "المشروع",
       "unitType": "نوع الوحدة",
       "area": "المساحة",
-      "handoverStatus": "حالة التسليم",
+      "handoverStatus": "موقف التسليم",
       "contractDate": "تاريخ التعاقد",
       "deliveryDate": "تاريخ التسليم",
       "finishingPackage": "باقة التشطيب",
       "executingCompany": "الشركة المنفذة",
       "totalFinishing": "إجمالي سعر التشطيب",
-      "bodyIntro": "يُعد هذا المحضر وثيقة رسمية لتسليم الوحدة رقم {unitCode} بمشروع {projectName} للعميل/العميلة {clientName}، وذلك وفقاً لسياسات شركة نيوجيرسي للتطوير العقاري والعقد البيعي المبرم بين الطرفين.",
-      "bodyClause1": "يقر العميل/العميلة بمعاينة حالة الوحدة والمواصفات المرفقة وأي تحفظات موثقة وقت التوقيع على هذا المحضر.",
-      "bodyClause2": "يتفق الطرفان على أن أي مستحقات تشطيب أو إجراءات قانونية أو مالية مسجلة على النظام تظل خاضعة للعقد الأساسي والقوانين المصرية المنظمة للتعامل العقاري.",
-      "bodyClause3": "صدر هذا المحضر إلكترونياً من نظام نيوجيرسي لخدمة ما بعد البيع ويُعد سجلاً رسمياً للتسليم إلى حين التوقيع النهائي من الطرفين.",
-      "signatureClient": "توقيع العميل / العميلة",
+      "bodyIntro": "يوثّق هذا المحضر إجراءات تسليم الوحدة رقم {unitCode} بمشروع {projectName} للعميل {clientName}، وفق سياسات نيوجيرسي للتطوير العقاري والعقد البيعي المبرم بين الطرفين.",
+      "bodyClause1": "يقر العميل بمعاينة حالة الوحدة والمواصفات المرفقة وأي تحفظات مسجّلة عند التوقيع على هذا المحضر.",
+      "bodyClause2": "يتفق الطرفان على أن أي مستحقات تشطيب أو إجراءات قانونية أو مالية مسجّلة على النظام تظل خاضعة للعقد الأساسي والقوانين المصرية المنظمة للتعامل العقاري.",
+      "bodyClause3": "صدر هذا المحضر إلكترونياً من نظام نيوجيرسي لخدمة ما بعد البيع، ويُعد سجلاً رسمياً داخلياً للتسليم إلى حين التوقيع النهائي من الطرفين.",
+      "signatureClient": "توقيع العميل",
       "signatureCompany": "توقيع ممثل الشركة",
       "signatureDate": "التاريخ",
       "footerNote": "شركة نيوجيرسي للتطوير العقاري — خدمة العملاء",
-      "variantStandard": "محضر عادي (مع تأمين)",
-      "variantNoInsurance": "بدون تأمين أعمال",
-      "variantDual": "توقيع فردين (مع تأمين)",
-      "variantDualNoInsurance": "توقيع فردين (بدون تأمين)",
+      "variantStandard": "عادي (مع تأمين تشطيب)",
+      "variantNoInsurance": "بدون تأمين تشطيب",
+      "variantDual": "توقيع مالكين (مع تأمين)",
+      "variantDualNoInsurance": "توقيع مالكين (بدون تأمين)",
       "variantJuraStandard": "محضر استلام عادي",
       "variantJuraDual": "محضر استلام (لفردين)"
     }
@@ -76,35 +76,35 @@
     "removeId": "حذف البطاقة",
     "removeConfirm": "حذف صورة البطاقة المرفوعة لهذا العميل؟",
     "removeSuccess": "تم حذف صورة البطاقة.",
-    "uploading": "جاري الرفع...",
+    "uploading": "جارٍ الرفع...",
     "uploadRequiresClient": "احفظ بيانات العميل أولاً، ثم ارفع صورة البطاقة.",
     "ocr": {
-      "scanning": "🔍 جاري فحص البطاقة واستخراج الرقم...",
+      "scanning": "جارٍ قراءة البطاقة واستخراج الرقم القومي…",
       "success": "✅ تم استخراج الرقم القومي بنجاح",
       "failed": "⚠️ تعذر استخراج الرقم بوضوح، يرجى مراجعته أو إدخاله يدوياً"
     }
   },
   "unit": {
-    "deliveryYear": "السنه للتسليم",
+    "deliveryYear": "السنة للتسليم",
     "gracePeriod": "فترة سماح",
     "contractPricePerMeter": "سعر المتر وقت التعاقد",
     "types": {
       "ROOF": "رووف",
       "DUPLEX": "دوبلكس",
       "PENTHOUSE": "بنتهاوس",
-      "APARTMENT": "شقه"
+      "APARTMENT": "شقة"
     }
   },
   "finishing": {
     "packageType": "نوع / باقة التشطيب",
     "doorFees": "رسوم الباب",
-    "aluminumFees": "الالوميتال",
+    "aluminumFees": "الألوميتال",
     "pricePerMeter": "سعر المتر",
-    "totalPrice": "اجمالي التشطيب",
+    "totalPrice": "إجمالي التشطيب",
     "contractDate": "تاريخ التعاقد",
-    "executingCompany": "الشركه المنفذه",
+    "executingCompany": "الشركة المنفذه",
     "phaseBannerLabel": "مرحلة التشطيب الحالية",
-    "phaseBannerHint": "مؤشر ثابت — حدّث المرحلة مع تقدم الأعمال في الموقع.",
+    "phaseBannerHint": "مؤشر ثابت — حدّث المرحلة مع تقدّم الأعمال في الموقع.",
     "phaseMultiHint": "اختر كل المراحل الجارية حالياً في الموقع (يمكن اختيار أكثر من واحدة).",
     "phaseChecklistDisabled": "قائمة التشطيب متاحة فقط لباقات التشطيب الكامل (وليس العظم أو أقل من باقة الشركة).",
     "finishingNotes": "ملاحظات التشطيب",
@@ -118,7 +118,7 @@
     "addNotes": "إضافة ملاحظات",
     "noNotesYet": "لا توجد ملاحظات تشطيب بعد.",
     "noModificationsYet": "لا توجد تعديلات مخصصة مسجلة.",
-    "currentStatus": "موقف الوحده الحالي من التشطيب"
+    "currentStatus": "الموقف الحالي للتشطيب على الوحدة"
   },
   "documents": {
     "requiredBadge": "إلزامي للإغلاق",
@@ -132,12 +132,12 @@
       "missing": "لم يتم رفع عقد البيع بعد."
     },
     "extensionAnnex": {
-      "title": "ملحق المد",
-      "upload": "رفع ملحق المد",
-      "view": "عرض الملحق",
-      "replace": "استبدال الملحق",
-      "missing": "لم يتم رفع ملحق المد بعد.",
-      "gracePeriodHint": "ملحق موقّع يمدّ فترة السماح للتسليم."
+      "title": "ملحق مد فترة السماح",
+      "upload": "رفع ملحق مد فترة السماح",
+      "view": "عرض ملحق المد",
+      "replace": "استبدال ملحق المد",
+      "missing": "لم يُرفع ملحق مد فترة السماح بعد.",
+      "gracePeriodHint": "ملحق عقد موقّع يمدّ فترة السماح للتسليم."
     },
     "finishingContract": {
       "title": "عقد التشطيبات",
@@ -152,14 +152,14 @@
     "actionBlocked": "⚠️ إجراء غير مسموح لدواعي أمنية."
   },
   "workflow": {
-    "pendingParty": "جهة المتابعة (في انتظار)",
+    "pendingParty": "جهة المتابعة (قيد الانتظار)",
     "nextFollowUpDate": "تاريخ المتابعة القادم",
     "logCall": "📞 تسجيل مكالمة",
     "logCallButton": "تسجيل مكالمة",
     "searchShortcut": "البحث السريع (Cmd+K)",
     "override": {
       "title": "تجاوز الإدارة",
-      "confirm": "إغلاق البلاغ رغم وجود بوابات تحقق مفتوحة؟",
+      "confirm": "إغلاق المتابعة رغم وجود بوابات تحقق مفتوحة؟",
       "auditNote": "تم تطبيق تجاوز الإدارة"
     },
     "parties": {
@@ -173,9 +173,9 @@
       "NONE": "لا يوجد"
     },
     "checklist": {
-      "title": "قائمة مراجعة الاستلام والماليات",
+      "title": "قائمة متابعة الاستلام والماليات",
       "signedProtocol": "تم توقيع محضر الاستلام",
-      "signedExtension": "تم توقيع ملحق المد",
+      "signedExtension": "تم توقيع ملحق مد فترة السماح",
       "paidFees": "تم سداد المصاريف (باب/ألوميتال)",
       "papersReceived": "تم استلام كافة الأوراق الأصلية",
       "csAgentHint": "يمكنك تحديث بنود الاستلام التي تحققت في الموقع. المالية والبلوك القانوني للإدارة فقط.",
@@ -184,7 +184,7 @@
     "contractsHandover": {
       "contractsTitle": "العقود",
       "preliminarySaleContract": "عقد بيع ابتدائي",
-      "saleContractAnnex": "ملحق المد",
+      "saleContractAnnex": "ملحق مد فترة السماح",
       "handoverRecord": "محضر استلام",
       "finalSaleContract": "عقد بيع نهائي",
       "datedOn": "مؤرخ في",
@@ -214,12 +214,12 @@
       "needs_update": "يحتاج تحديث"
     },
     "edgeCases": {
-      "isLegallyBlocked": "بلوك / نزاع قانوني نشط (يمنع الاستلام)",
+      "isLegallyBlocked": "حظر قانوني / نزاع قائم (يمنع الاستلام)",
       "powerOfAttorneyReceived": "تم استلام التوكيل / أوراق DHL",
       "inspectionDate": "تاريخ المعاينة القادمة",
       "customModifications": "تعديلات هندسية إضافية (مثل: بناء حائط، إلغاء مطبخ)",
       "modificationsCompleted": "تم الانتهاء من التعديلات الإضافية",
-      "lawsuitWarning": "تنبيه هام: هذه الوحدة محظورة لوجود نزاع قانوني أو قضية. يمنع اتخاذ أي إجراء دون الرجوع للإدارة.",
+      "lawsuitWarning": "تنبيه: هذه الوحدة محظورة لوجود نزاع قانوني أو قضية. لا تتخذ أي إجراء دون الرجوع للإدارة.",
       "poaReceived": "تم الاستلام",
       "poaPending": "معلق",
       "inspectionScheduled": "مجدولة: {date}",
@@ -244,32 +244,32 @@
       "fileHint": "PDF أو JPG أو PNG أو WebP — بحد أقصى 15 ميجابايت."
     },
     "errors": {
-      "finishing_not_done": "لا يمكن إغلاق التذكرة: أعمال التشطيبات الهندسية لم تكتمل.",
-      "fees_unpaid": "لا يمكن إغلاق التذكرة: توجد مصاريف معلقة لم يتم سدادها.",
-      "missing_papers": "لا يمكن إغلاق التذكرة: لم يتم استلام الأوراق / التوقيعات.",
-      "signed_contract_missing": "لا يمكن إغلاق التذكرة: لم يتم رفع عقد البيع المُوقَّع في النظام.",
-      "party_not_none": "لا يمكن إغلاق التذكرة: ما زالت معلقة مع جهة أخرى.",
-      "active_lawsuit": "لا يمكن إغلاق التذكرة: الوحدة تحت نزاع قانوني نشط (بلوك).",
-      "modifications_pending": "لا يمكن إغلاق التذكرة: التعديلات الهندسية الإضافية لم تكتمل."
+      "finishing_not_done": "لا يمكن إغلاق الحالة: أعمال التشطيب الهندسية لم تكتمل بعد.",
+      "fees_unpaid": "لا يمكن إغلاق الحالة: توجد رسوم أو مبالغ معلّقة لم تُسدَّد.",
+      "missing_papers": "لا يمكن إغلاق الحالة: لم تُستلم الأوراق أو التوقيعات المطلوبة.",
+      "signed_contract_missing": "لا يمكن إغلاق الحالة: لم يُرفع عقد البيع الموقّع على النظام.",
+      "party_not_none": "لا يمكن إغلاق الحالة: ما زالت معلّقة لدى جهة أخرى.",
+      "active_lawsuit": "لا يمكن إغلاق الحالة: الوحدة تحت حظر قانوني أو نزاع قائم.",
+      "modifications_pending": "لا يمكن إغلاق الحالة: التعديلات الهندسية الإضافية لم تكتمل بعد."
     }
   },
   "resolutionModal": {
     "triggerBtn": "✅ إتمام التسليم",
-    "title": "مراجعة شروط الاستلام النهائي (Pre-Flight Check)",
-    "description": "يجب استيفاء جميع الشروط التالية قبل إغلاق ملف الوحدة نهائياً.",
+    "title": "مراجعة شروط الاستلام النهائي قبل الإغلاق",
+    "description": "يجب استيفاء الشروط التالية قبل إغلاق ملف الوحدة نهائياً.",
     "checks": {
-      "finishing_not_done": "اكتمال أعمال التشطيبات الهندسية",
-      "fees_unpaid": "الماليات والمصاريف مسددة",
-      "missing_papers": "محضر الاستلام والأوراق موقعة",
-      "signed_contract_missing": "رفع عقد البيع المُوقَّع",
-      "party_not_none": "لا توجد جهة معطلة (Pending Party)",
-      "active_lawsuit": "خلو الوحدة من النزاعات القانونية (Legal Block)",
+      "finishing_not_done": "اكتمال أعمال التشطيب الهندسية",
+      "fees_unpaid": "سداد المبالغ والرسوم المستحقة",
+      "missing_papers": "توقيع محضر الاستلام والأوراق",
+      "signed_contract_missing": "رفع عقد البيع الموقّع",
+      "party_not_none": "لا توجد جهة معلّقة للمتابعة",
+      "active_lawsuit": "خلو الوحدة من النزاعات والحظر القانوني",
       "modifications_pending": "اكتمال التعديلات الهندسية المخصصة"
     },
     "noteLabel": "ملاحظة الإغلاق الختامية (اختياري)",
     "notePlaceholder": "أضف أي ملاحظات للجدول الزمني…",
-    "managerOverride": "🛡️ تجاوز الشروط (صلاحيات الإدارة)",
-    "confirmBtn": "تأكيد التسليم والإغلاق",
+    "managerOverride": "تجاوز الشروط (صلاحية الإدارة)",
+    "confirmBtn": "تأكيد التسليم وإغلاق الحالة",
     "alreadyResolved": "🎉 تم تسليم هذه الوحدة وإغلاق الحالة بنجاح.",
     "noOpenTicket": "لا توجد حالة مفتوحة لإغلاقها على هذه الوحدة.",
     "overrideConfirm": "إغلاق الحالة رغم وجود بنود لم تستوفَ بعد؟",
@@ -294,10 +294,10 @@
     "markAllRead": "تعليم الكل كمقروء",
     "empty": "لا توجد إشعارات بعد.",
     "messages": {
-      "caseAssignedTitle": "بلاغ جديد معيّن",
-      "caseAssignedMessage": "بلاغ جديد معيّن: الوحدة {unitCode}",
-      "caseStatusUpdatedTitle": "تحديث حالة البلاغ",
-      "caseStatusUpdatedMessage": "تم تحديث حالة البلاغ {unitCode} إلى {status} بواسطة {agentName}",
+      "caseAssignedTitle": "متابعة جديدة مسندة إليك",
+      "caseAssignedMessage": "متابعة جديدة على الوحدة {unitCode}",
+      "caseStatusUpdatedTitle": "تحديث حالة المتابعة",
+      "caseStatusUpdatedMessage": "حالة المتابعة على الوحدة {unitCode} أصبحت {status} — بواسطة {agentName}",
       "callLoggedTitle": "تم تسجيل مكالمة لوحدتك",
       "callLoggedMessage": "تولى {callerName} مكالمة للوحدة {unitCode}.",
       "engineeringAssignedTitle": "مهمة تشطيب جديدة",
@@ -308,7 +308,7 @@
   },
   "activityNotifications": {
     "title": "الإشعارات",
-    "subtitle": "سجل المكالمات وتنبيهات الطلبات والنسخ الممسوحة.",
+    "subtitle": "سجل المكالمات وتنبيهات الطلبات وطلبات النسخ من الأرشيف.",
     "markAllRead": "تعليم التبويب كمقروء",
     "emptyCallLogs": "لا توجد مكالمات مسجّلة بعد. عند تسجيل مكالمة ستظهر هنا.",
     "loggedBy": "سجّلها {name}",
@@ -427,28 +427,28 @@
     "executive": "لوحة الإدارة",
     "operations": "متابعة العمليات",
     "requests": "الطلبات",
-    "cases": "بلاغات العملاء",
+    "cases": "متابعات العملاء",
     "units": "الوحدات",
-    "engineering": "بوابة الهندسة",
+    "engineering": "الهندسة",
     "users": "المستخدمون",
     "imports": "استيراد البيانات",
     "auditLogs": "سجل التدقيق",
     "backups": "النسخ الاحتياطي",
     "system": "النظام",
     "loginHistory": "سجل تسجيل الدخول",
-    "twoFactorRequests": "طلبات إعادة ضبط 2FA",
+    "twoFactorRequests": "طلبات إعادة ضبط التحقق بخطوتين",
     "systemHealth": "صحة النظام",
     "notificationsLog": "سجل الإشعارات",
     "activityNotifications": "الإشعارات",
     "operationsRequests": "الطلبات",
     "systemSettings": "الإعدادات العامة",
-    "legalHome": "الرئيسية — قانوني",
-    "financeHome": "الرئيسية — حسابات",
+    "legalHome": "الرئيسية — الشؤون القانونية",
+    "financeHome": "الرئيسية — الحسابات",
     "overdueTasks": "المهام المتأخرة",
     "administration": "الإدارة",
     "groups": {
       "usersSecurity": "المستخدمون والأمان",
-      "dataHub": "مركز البيانات",
+      "dataHub": "البيانات",
       "monitoring": "المراقبة",
       "systemAdmin": "النظام"
     }
@@ -468,7 +468,7 @@
     "edit": "تعديل",
     "create": "إنشاء",
     "actions": "إجراءات",
-    "loading": "جاري التحميل...",
+    "loading": "جارٍ التحميل...",
     "noResults": "لا توجد نتائج",
     "signOut": "تسجيل الخروج",
     "previous": "السابق",
@@ -491,22 +491,22 @@
   },
   "auth": {
     "login": "تسجيل الدخول",
-    "loginSigningIn": "جاري تسجيل الدخول…",
-    "loginInvalidCredentials": "البريد أو كلمة المرور غير صحيحة. تحقق من بياناتك وحاول مرة أخرى.",
-    "accountDisabled": "تم إيقاف الحساب. يرجى التواصل مع المسؤول.",
+    "loginSigningIn": "جارٍ تسجيل الدخول…",
+    "loginInvalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة. راجع البيانات وحاول مرة أخرى.",
+    "accountDisabled": "الحساب موقوف. تواصل مع مسؤول النظام.",
     "tooManyAttempts": "محاولات تسجيل دخول كثيرة. يرجى المحاولة لاحقًا.",
     "loginSessionFailed": "تم التحقق من الحساب لكن تعذّر بدء الجلسة. يرجى المحاولة مرة أخرى.",
     "loginSessionExpired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى للمتابعة.",
     "loginTwoFactorPendingExpired": "انتهت مهلة التحقق الثنائي. سجّل الدخول مرة أخرى بالبريد وكلمة المرور.",
     "backToLoginUseAnotherAccount": "العودة لتسجيل الدخول / استخدام حساب آخر",
-    "loggingOut": "جاري تسجيل الخروج…",
+    "loggingOut": "جارٍ تسجيل الخروج…",
     "loginRequiredForSetup": "يجب تسجيل الدخول قبل إعداد المصادقة الثنائية.",
     "returnToSignIn": "العودة لتسجيل الدخول",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
-    "setup2fa": "إعداد المصادقة الثنائية",
-    "verify2fa": "التحقق من رمز المصادقة",
-    "scanQr": "امسح رمز QR بتطبيق المصادقة",
+    "setup2fa": "إعداد التحقق بخطوتين",
+    "verify2fa": "إدخال رمز التحقق بخطوتين",
+    "scanQr": "امسح رمز QR بتطبيق المصادقة على الهاتف",
     "scanQrLargeHint": "ثبّت الهاتف؛ حجم الرمز مناسب لشاشات اللابتوب والهاتف.",
     "enterCode": "أدخل الرمز المكون من 6 أرقام",
     "verify2faHint": "افتح تطبيق المصادقة (Google Authenticator أو Authy) وأدخل الرمز المكون من 6 أرقام.",
@@ -514,7 +514,7 @@
     "verifyTip1": "يتغيّر الرمز كل 30 ثانية — انتظر رمزًا جديدًا ثم حاول مرة أخرى.",
     "verifyTip2": "تأكد أن تاريخ/وقت الهاتف مضبوط تلقائيًا (وقت الشبكة).",
     "verifyTip3": "افتح حساب NJD CRM في التطبيق — وليس حسابًا قديمًا أو مكررًا.",
-    "verifying": "جاري التحقق…",
+    "verifying": "جارٍ التحقق…",
     "verifyFailed": "فشل التحقق. يرجى المحاولة مرة أخرى.",
     "verifyUnexpectedError": "حدث خطأ أثناء التحقق. حاول مرة أخرى أو تواصل مع المسؤول.",
     "resetStatusPollFailed": "تعذر تحديث حالة طلب إعادة الضبط. سنحاول تلقائياً.",
@@ -533,7 +533,7 @@
       "APPROVAL_REQUIRED": "تطبيق المصادقة الحالي ما زال فعّالًا. بعد موافقة المسؤول الأعلى على إعادة الضبط، عد إلى هذه الصفحة لمسح رمز QR جديد.",
       "SETUP_ALREADY_ENABLED": "المصادقة الثنائية مفعّلة مسبقًا على هذا الحساب. سيتم تحويلك للمتابعة."
     },
-    "lostAuthenticatorTitle": "فقدت الوصول إلى تطبيق المصادقة؟",
+    "lostAuthenticatorTitle": "فقدت تطبيق المصادقة؟",
     "lostAuthenticatorDescription": "اطلب إعادة الضبط من المسؤول الأعلى. بعد الموافقة ستُحدَّث هذه الصفحة تلقائيًا لعرض رمز QR جديد.",
     "resetAuthenticator": "طلب موافقة المسؤول الأعلى",
     "resetAuthenticatorConfirm": "إرسال طلب إعادة ضبط المصادقة إلى المسؤول الأعلى؟ يظل تطبيق المصادقة الحالي فعّالًا حتى الموافقة.",
@@ -542,8 +542,8 @@
     "resetAuthenticatorFailed": "تعذّر إرسال طلب إعادة الضبط. حاول مرة أخرى أو تواصل مع المسؤول.",
     "continueToQrSetup": "متابعة لمسح رمز QR جديد",
     "continueToQrSetupHint": "حسابك جاهز لإعداد مصادقة جديدة.",
-    "resettingAuthenticator": "جاري إعادة الضبط…",
-    "loadingQr": "جاري تحميل رمز QR…",
+    "resettingAuthenticator": "جارٍ إعادة الضبط…",
+    "loadingQr": "جارٍ تحميل رمز QR…",
     "qrAlt": "رم QR للمصادقة الثنائية",
     "qrLoadFailed": "تعذّر تحميل رمز QR.",
     "setupRateLimited": "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.",
@@ -581,14 +581,14 @@
     "banner": "وضع المعاينة — تعرض الوحدات والحالات المسندة إلى {sourceEmail}. التغييرات التي تجريها تُحفظ تحت حسابك."
   },
   "dashboard": {
-    "welcome": "مرحباً بك في نظام NJD لخدمة ما بعد البيع",
+    "welcome": "مرحباً بكم في نظام نيوجيرسي لخدمة ما بعد البيع",
     "totalUnits": "إجمالي الوحدات",
-    "pendingTickets": "التذاكر المعلقة",
-    "deliveredUnits": "الوحدات المسلمة",
+    "pendingTickets": "متابعات معلّقة",
+    "deliveredUnits": "وحدات مُسلَّمة",
     "legalDisputes": "النزاعات القانونية"
   },
   "errors": {
-    "missing_signed_contract": "لا يمكن إغلاق التذكرة: لم يتم رفع عقد البيع المُوقَّع في النظام.",
+    "missing_signed_contract": "لا يمكن إغلاق الحالة: لم يُرفع عقد البيع الموقّع على النظام.",
     "title": "حدث خطأ ما",
     "description": "حدث خطأ غير متوقع. يمكنك المحاولة مرة أخرى أو العودة إلى لوحة التحكم.",
     "tryAgain": "حاول مرة أخرى",
@@ -600,9 +600,9 @@
     }
   },
   "performance": {
-    "tabTitle": "أداء الفريق (KPIs)",
-    "leaderboard": "لوحة الشرف (أفضل أداء) 🏆",
-    "slacking": "تحتاج تدخل / تقصير ⚠️",
+    "tabTitle": "أداء الفريق",
+    "leaderboard": "أفضل أداء",
+    "slacking": "يحتاج متابعة",
     "periodThisMonth": "هذا الشهر",
     "noAgents": "لا يوجد موظفو خدمة عملاء للترتيب",
     "score": "نقاط الأداء",
@@ -620,98 +620,98 @@
   "executive": {
     "title": "مركز قيادة الإدارة",
     "subtitle": "نظرة على محفظة المشاريع وإجراءات سريعة — {name}",
-    "viewAllCases": "عرض كل البلاغات",
+    "viewAllCases": "عرض كل المتابعات",
     "projectSettings": "إعدادات المشروع",
-    "viewAllResolved": "عرض كل البلاغات المغلقة",
+    "viewAllResolved": "عرض كل المتابعات المغلقة",
     "viewProjectCases": "عرض الوحدات التي لديها عمل مفتوح في هذا المشروع",
-    "viewProjectResolved": "عرض البلاغات المغلقة لهذا المشروع",
+    "viewProjectResolved": "عرض المتابعات المغلقة لهذا المشروع",
     "resolved": "مغلقة",
-    "resolvedByProject": "البلاغات المغلقة حسب المشروع",
-    "resolvedByCategory": "البلاغات المغلقة حسب التصنيف",
-    "resolvedSearchTitle": "بحث في البلاغات المغلقة",
-    "resolvedSearchSubtitle": "ابحث في البلاغات المغلقة عبر جميع المشاريع.",
-    "resolvedTeamQueueTitle": "بلاغات الفريق المغلقة",
-    "resolvedTeamQueueSubtitle": "آخر البلاغات التي أُغلقت ولم تُسند إليك.",
-    "resolvedMyQueueTitle": "بلاغاتي المغلقة",
-    "resolvedMyQueueSubtitle": "البلاغات التي أغلقتها وأصبحت مغلقة.",
-    "resolvedTeamQueueEmpty": "لا توجد بلاغات مغلقة للفريق.",
-    "resolvedMyQueueEmpty": "لا توجد بلاغات مغلقة مسندة إليك.",
-    "noResolvedCases": "لا توجد بلاغات مغلقة بعد.",
+    "resolvedByProject": "المتابعات المغلقة حسب المشروع",
+    "resolvedByCategory": "المتابعات المغلقة حسب التصنيف",
+    "resolvedSearchTitle": "بحث في المتابعات المغلقة",
+    "resolvedSearchSubtitle": "ابحث في المتابعات المغلقة عبر جميع المشاريع.",
+    "resolvedTeamQueueTitle": "متابعات الفريق المغلقة",
+    "resolvedTeamQueueSubtitle": "آخر المتابعات التي أُغلقت ولم تُسند إليك.",
+    "resolvedMyQueueTitle": "متابعاتي المغلقة",
+    "resolvedMyQueueSubtitle": "المتابعات التي أغلقتها وأصبحت مغلقة.",
+    "resolvedTeamQueueEmpty": "لا توجد متابعات مغلقة للفريق.",
+    "resolvedMyQueueEmpty": "لا توجد متابعات مغلقة مسندة إليك.",
+    "noResolvedCases": "لا توجد متابعات مغلقة بعد.",
     "saveStatus": "حفظ",
     "projectPortfolio": "محفظة المشاريع",
     "overview": "نظرة عامة",
     "allProjects": "كل المشاريع",
     "projectTab": "{project}",
     "openCasesByProject": "الوحدات ذات العمل المفتوح حسب المشروع",
-    "casesByCategory": "البلاغات حسب التصنيف",
-    "pendingPartiesChart": "جهات العطلة (اختناقات)",
+    "casesByCategory": "المتابعات حسب التصنيف",
+    "pendingPartiesChart": "جهات التوقف (اختناقات المتابعة)",
     "handoverPipelineChart": "مسار التسليم",
     "finishingPipelineChart": "تقدم التشطيب حسب المرحلة",
-    "signedProtocolChart": "امتثال محضر التسليم الموقّع",
+    "signedProtocolChart": "رفع محضر الاستلام الموقّع",
     "keyMetricsTitle": "المؤشرات الرئيسية",
-    "keyMetricsSubtitle": "صحة المحفظة، البلاغات المفتوحة، وامتثال التسليم في لمحة واحدة. مرّر على عنوان البطاقة لمعرفة التعريف؛ انقر للتحقق في البلاغات أو الوحدات.",
+    "keyMetricsSubtitle": "صحة المحفظة، المتابعات المفتوحة، وامتثال التسليم في لمحة واحدة. مرّر على عنوان البطاقة لمعرفة التعريف؛ انقر للتحقق في المتابعات أو الوحدات.",
     "metricDescriptions": {
-      "totalUnits": "الوحدات النشطة في المحفظة (غير المحذوفة). لا يشترط وجود بلاغ مفتوح.",
-      "openTotal": "وحدات مميزة لديها بلاغ مفتوح واحد على الأقل. تُحسب الوحدة مرة واحدة. التفصيل أدناه يعيّن حالة أساسية واحدة: قانوني إن وُجد بلاغ قانوني (حالة أو فئة)، وإلا هندسة إن وُجد بلاغ هندسة، وإلا معلّق. الأسبقية: قانوني ثم هندسة ثم معلّق. مجموع الثلاثة يساوي هذا الإجمالي دائماً.",
-      "unassigned": "وحدات مميزة بعمل مفتوح دون وكيل على البلاغ أو الوحدة (طابور الفريق). يختلف عن الوحدات بلا وكيل CS على سجل الوحدة.",
+      "totalUnits": "الوحدات النشطة في المحفظة (غير المحذوفة). لا يشترط وجود متابعة مفتوحة.",
+      "openTotal": "وحدات لديها متابعة مفتوحة واحدة على الأقل. تُحسب كل وحدة مرة واحدة. التفصيل أدناه يحدّد الحالة الأساسية: قانوني إن وُجدت متابعة قانونية، وإلا هندسة إن وُجدت متابعة هندسية، وإلا معلّقة. الأسبقية: قانوني ثم هندسة ثم معلّق. مجموع الأنواع الثلاثة يساوي هذا الإجمالي دائماً.",
+      "unassigned": "وحدات مميزة بعمل مفتوح دون وكيل على المتابعة أو الوحدة (طابور الفريق). يختلف عن الوحدات بلا موظف خدمة العملاء على سجل الوحدة.",
       "legal": "وحدات بحالتها الأساسية المفتوحة «قانوني» (نفس شريحة القانوني تحت وحدات بعمل مفتوح)، بما فيها فئة قانونية عندما تكون الأعلى أسبقية.",
       "engineering": "وحدات بحالتها الأساسية المفتوحة «هندسة» (نفس شريحة الهندسة تحت وحدات بعمل مفتوح).",
-      "waitingOnAnotherParty": "وحدات مميزة ببلاغ مفتوح في انتظار جهة أخرى. التفصيل يعيّن جهة أساسية واحدة لكل وحدة (الأعلى أسبقية بين بلاغاتها المفتوحة): قانوني → مالية → هندسة → إدارة → لوجستيات → عميل → خدمة العملاء. مجموع الجهات يساوي هذا الإجمالي دائماً.",
-      "pendingWithParty": "وحدات مميزة ببلاغ مفتوح والجهة المعلّقة ليست «لا شيء».",
-      "followUpDue": "بلاغات مفتوحة بموعد متابعة اليوم أو أقدم (منتصف الليل المحلي للخادم).",
-      "deliveredUnits": "وحدات بحالة تسليم «تم التسليم» أو «بروتوكول التسليم».",
+      "waitingOnAnotherParty": "وحدات مميزة بمتابعة مفتوحة في انتظار جهة أخرى. التفصيل يعيّن جهة أساسية واحدة لكل وحدة (الأعلى أسبقية بين متابعاتها المفتوحة): قانوني → مالية → هندسة → إدارة → لوجستيات → عميل → خدمة العملاء. مجموع الجهات يساوي هذا الإجمالي دائماً.",
+      "pendingWithParty": "وحدات مميزة بمتابعة مفتوحة والجهة المعلّقة ليست «لا شيء».",
+      "followUpDue": "متابعات مفتوحة بموعد متابعة اليوم أو أقدم (منتصف الليل المحلي للخادم).",
+      "deliveredUnits": "وحدات بحالة تسليم «تم التسليم» أو «محضر استلام».",
       "deliveryOverdue": "وحدات بتاريخ تسليم قبل اليوم ولم تُسلَّم بعد (تاريخ الخادم المحلي).",
       "deliveryOverdueDetail": "وحدات بتاريخ تسليم قبل اليوم ولم تُسلَّم بعد. يُستثنى العقد الملغى.",
       "legalRiskUnits": "وحدات بحالات تسليم عالية المخاطر (رفض، نزاع، تحذيرات، إلخ).",
       "legalRiskUnitsDetail": "وحدات بحالات تسليم عالية المخاطر. يشمل الوحدات الملغاة.",
-      "signedProtocolMissing": "وحدات نشطة بلا ملف بروتوكول موقّع مرفوع.",
-      "signedProtocolMissingDetail": "وحدات بلا ملف بروتوكول مرفوع. ملف مرفوع: {fileUploaded}. خانة «بروتوكول موقّع»: {checkboxMarked}. تاريخ التوقيع: {dateMarked}.",
+      "signedProtocolMissing": "وحدات نشطة بلا ملف محضر استلام موقّع مرفوع.",
+      "signedProtocolMissingDetail": "وحدات بلا ملف محضر استلام مرفوع. ملف مرفوع: {fileUploaded}. خانة «محضر موقّع»: {checkboxMarked}. تاريخ التوقيع: {dateMarked}.",
       "feesOutstanding": "وحدات برسوم تسليم غير مدفوعة ورسوم أبواب أو ألومنيوم أكبر من صفر.",
-      "tabOpenBadge": "الشارة الرمادية في التبويب: وحدات مميزة ببلاغات مفتوحة في المشروع (وليست إجمالي الوحدات).",
-      "tabResolvedBadge": "الشارة الخضراء: وحدات مميزة ببلاغ محلول واحد على الأقل في المشروع."
+      "tabOpenBadge": "الشارة الرمادية في التبويب: وحدات مميزة بمتابعات مفتوحة في المشروع (وليست إجمالي الوحدات).",
+      "tabResolvedBadge": "الشارة الخضراء: وحدات لديها متابعة مُغلقة واحدة على الأقل في المشروع."
     },
     "projectSummary": {
       "title": "الوحدات حسب المشروع",
-      "subtitle": "أعداد المخزون والتسليم لكل مشروع. العمل المفتوح من البلاغات؛ الأعمدة الأخرى من بيانات الوحدة/العقد.",
-      "tabBadgeHint": "شارات التبويب تعد الوحدات ذات البلاغات—لا تساوي إجمالي الوحدات.",
+      "subtitle": "أعداد المخزون والتسليم لكل مشروع. العمل المفتوح من المتابعات؛ الأعمدة الأخرى من بيانات الوحدة/العقد.",
+      "tabBadgeHint": "شارات التبويب تعد الوحدات ذات المتابعات—لا تساوي إجمالي الوحدات.",
       "project": "المشروع",
       "totalUnits": "إجمالي الوحدات",
       "openWork": "عمل مفتوح",
       "delivered": "مُسلَّم",
       "overdue": "تسليم متأخر",
-      "unassigned": "وحدات بلا وكيل CS",
+      "unassigned": "وحدات بلا موظف خدمة العملاء",
       "portfolioTotal": "إجمالي المحفظة",
       "reconcileWarning": "مجموع الصفوف ({rowSum}) يختلف عن إجمالي المحفظة ({portfolioTotal})."
     },
     "agentWorkload": "عبء العمل حسب الموظف",
     "projectWorkload": "عبء العمل حسب المشروع",
-    "teamQueueTitle": "بلاغات الفريق — تعيين وإجراء",
-    "teamQueueSubtitle": "بلاغات مفتوحة غير معيّنة لك. عيّن لموظف أو حدّث الحالة مباشرة.",
-    "teamQueueEmpty": "لا توجد بلاغات مفتوحة للفريق.",
-    "myQueueTitle": "بلاغاتي المفتوحة",
-    "myQueueSubtitle": "البلاغات المعيّنة لك التي تحتاج متابعة.",
-    "myQueueEmpty": "لا توجد بلاغات مفتوحة معيّنة لك.",
-    "noProjectCases": "لا توجد بلاغات لهذا المشروع.",
-    "noOpenProjectCases": "لا توجد بلاغات مفتوحة لهذا المشروع.",
-    "projectResolvedByCategory": "البلاغات المغلقة حسب التصنيف",
-    "projectResolvedSearchTitle": "بحث في البلاغات المغلقة",
-    "projectResolvedSearchSubtitle": "ابحث في البلاغات المغلقة لهذا المشروع.",
-    "projectResolvedTeamQueueTitle": "بلاغات الفريق المغلقة",
-    "projectResolvedTeamQueueSubtitle": "آخر البلاغات المغلقة في هذا المشروع ولم تُسند إليك.",
-    "projectResolvedMyQueueTitle": "بلاغاتي المغلقة",
-    "projectResolvedMyQueueSubtitle": "البلاغات التي أغلقتها في هذا المشروع.",
-    "projectResolvedTeamQueueEmpty": "لا توجد بلاغات مغلقة للفريق في هذا المشروع.",
-    "projectResolvedMyQueueEmpty": "لا توجد بلاغات مغلقة مسندة إليك في هذا المشروع.",
+    "teamQueueTitle": "متابعات الفريق — تعيين وإجراء",
+    "teamQueueSubtitle": "متابعات مفتوحة غير معيّنة لك. عيّن لموظف أو حدّث الحالة مباشرة.",
+    "teamQueueEmpty": "لا توجد متابعات مفتوحة للفريق.",
+    "myQueueTitle": "متابعاتي المفتوحة",
+    "myQueueSubtitle": "المتابعات معيّنة لك التي تحتاج متابعة.",
+    "myQueueEmpty": "لا توجد متابعات مفتوحة معيّنة لك.",
+    "noProjectCases": "لا توجد متابعات لهذا المشروع.",
+    "noOpenProjectCases": "لا توجد متابعات مفتوحة لهذا المشروع.",
+    "projectResolvedByCategory": "المتابعات المغلقة حسب التصنيف",
+    "projectResolvedSearchTitle": "بحث في المتابعات المغلقة",
+    "projectResolvedSearchSubtitle": "ابحث في المتابعات المغلقة لهذا المشروع.",
+    "projectResolvedTeamQueueTitle": "متابعات الفريق المغلقة",
+    "projectResolvedTeamQueueSubtitle": "آخر المتابعات المغلقة في هذا المشروع ولم تُسند إليك.",
+    "projectResolvedMyQueueTitle": "متابعاتي المغلقة",
+    "projectResolvedMyQueueSubtitle": "المتابعات التي أغلقتها في هذا المشروع.",
+    "projectResolvedTeamQueueEmpty": "لا توجد متابعات مغلقة للفريق في هذا المشروع.",
+    "projectResolvedMyQueueEmpty": "لا توجد متابعات مغلقة مسندة إليك في هذا المشروع.",
     "searchPlaceholder": "بحث بالعميل، الوحدة، الملاحظات، الموظف، الحالة…",
-    "searchTitle": "بحث سريع عن البلاغات",
-    "searchSubtitleOverview": "ابحث في البلاغات المفتوحة لجميع المشاريع — فلترة بلاغات الفريق وبلاغاتك فوراً.",
-    "searchSubtitleProject": "ابحث في البلاغات المفتوحة لهذا المشروع — فلترة بلاغات الفريق وبلاغاتك فوراً.",
-    "searchNoResults": "لا توجد بلاغات مطابقة للبحث.",
-    "searchResults": "{count} من {total} بلاغ مطابق",
+    "searchTitle": "بحث سريع عن المتابعات",
+    "searchSubtitleOverview": "ابحث في المتابعات المفتوحة لجميع المشاريع — فلترة متابعات الفريق ومتابعاتك فوراً.",
+    "searchSubtitleProject": "ابحث في المتابعات المفتوحة لهذا المشروع — فلترة متابعات الفريق ومتابعاتك فوراً.",
+    "searchNoResults": "لا توجد متابعات مطابقة للبحث.",
+    "searchResults": "{count} من {total} متابعة مطابق",
     "stats": {
       "openTotal": "وحدات بعمل مفتوح",
-      "unassigned": "بلاغات مفتوحة بلا وكيل",
-      "legal": "بلاغات قانونية",
+      "unassigned": "متابعات مفتوحة بلا وكيل",
+      "legal": "متابعات قانونية",
       "engineering": "وحدات هندسية",
       "myOpen": "وحداتي",
       "teamOpen": "وحدات الفريق",
@@ -719,7 +719,7 @@
       "pendingWithParty": "معلّقة لدى جهة",
       "waitingOnAnotherParty": "في انتظار جهة أخرى",
       "customerService": "خدمة العملاء",
-      "resolvedTotal": "بلاغات مغلقة",
+      "resolvedTotal": "متابعات مغلقة",
       "myResolved": "مغلقة لدي",
       "teamResolved": "مغلقة للفريق",
       "totalUnits": "إجمالي الوحدات",
@@ -727,18 +727,18 @@
       "legalRiskUnits": "تسليم عالي المخاطر",
       "deliveryOverdue": "تسليمات متأخرة",
       "followUpDue": "متابعات مستحقة",
-      "signedProtocolMissing": "محضر موقّع مفقود",
+      "signedProtocolMissing": "محضر استلام غير مرفوع",
       "finishingInProgress": "تشطيب قيد التنفيذ",
       "feesOutstanding": "رسوم غير مسدّدة",
       "notTracked": "غير متتبّع"
     },
     "charts": {
       "openCases": "وحدات بعمل مفتوح",
-      "resolvedCases": "بلاغات مغلقة",
+      "resolvedCases": "متابعات مغلقة",
       "categoryShare": "حصة التصنيف",
       "count": "العدد",
       "units": "وحدات",
-      "noData": "لا توجد بلاغات مفتوحة للعرض",
+      "noData": "لا توجد متابعات مفتوحة للعرض",
       "noPortfolioData": "لا توجد بيانات محفظة للعرض",
       "feedbackHistory": "سجل الملاحظات",
       "general": "عام",
@@ -797,16 +797,16 @@
     },
     "communityTracking": {
       "tabLabel": "متابعة المجتمعات",
-      "title": "متابعة أداء إدارة المجتمعات (Daily Work Trace)",
-      "titlePersonal": "سجل إنجازي اليومي (My Daily Work Trace)",
+      "title": "متابعة أداء إدارة المجتمعات",
+      "titlePersonal": "سجّل إنجازي اليومي",
       "selectDate": "اختر اليوم",
       "selectAgent": "تحديد موظف المجتمعات",
       "allAgents": "جميع موظفي إدارة المجتمعات",
       "kpis": {
-        "ticketsCreated": "تذاكر جديدة مرفوعة",
+        "ticketsCreated": "متابعات جديدة",
         "callsLogged": "مكالمات مسجلة",
         "timelineNotes": "ملاحظات وتحديثات متتابعة",
-        "casesResolved": "حالات تم إغلاقها"
+        "casesResolved": "متابعات أُغلقت"
       },
       "activityLog": "سجل النشاط اليومي التفصيلي",
       "noActivity": "لا يوجد نشاط مسجل لهذا اليوم",
@@ -819,7 +819,7 @@
         "snippet": "الملخص"
       },
       "actionTypes": {
-        "TICKET_OPENED": "فتح تذكرة",
+        "TICKET_OPENED": "فتح متابعة",
         "CALL_LOGGED": "تسجيل مكالمة",
         "TIMELINE_NOTE": "ملاحظة متابعة",
         "STATUS_CHANGE": "تغيير حالة",
@@ -844,11 +844,11 @@
     "items": {
       "primaryOwnerId": "هوية المالك الأساسي",
       "coOwnerIds": "هويات الملاك المشاركين",
-      "preliminaryContract": "عقد البيع المبدئي",
+      "preliminaryContract": "عقد البيع الابتدائي",
       "finalContract": "عقد البيع النهائي",
-      "handoverRecord": "محضر التسليم",
+      "handoverRecord": "محضر استلام",
       "finishingContract": "عقد التشطيبات",
-      "gracePeriodAnnex": "ملحق المد",
+      "gracePeriodAnnex": "ملحق مد فترة السماح",
       "archiveFiling": "الأرشفة (استلام الأوراق)",
       "finishingFinancials": "البيانات المالية للتشطيب صحيحة",
       "siteVisit": "زيارة الموقع",
@@ -875,7 +875,7 @@
       "project": "المشروع",
       "unit": "الوحدة",
       "client": "العميل",
-      "agent": "موظف CS",
+      "agent": "موظف خدمة العملاء",
       "progress": "التقدم",
       "unassigned": "غير معيّن"
     },
@@ -937,10 +937,10 @@
     "filters": {
       "activeLabel": "الفلاتر النشطة",
       "clearAll": "مسح الكل",
-      "unitsWithoutCsAgent": "وحدات بلا وكيل CS",
+      "unitsWithoutCsAgent": "وحدات بلا موظف خدمة عملاء",
       "deliveryOverdue": "تسليم متأخر",
       "feesOutstanding": "رسوم غير مسدّدة",
-      "signedProtocolMissing": "محضر موقّع مفقود",
+      "signedProtocolMissing": "محضر استلام موقّع غير مرفوع",
       "projectLabel": "المشروع: {value}",
       "handoverStatusLabel": "التسليم: {value}",
       "handoverGroup": {
@@ -955,7 +955,7 @@
     "swap": {
       "action": "نقل العميل لوحدة أخرى",
       "title": "نقل العميل لوحدة أخرى",
-      "description": "نقل المالك الأساسي والمالكين المشاركين وبيانات الاتصال والبلاغات والمستندات والتشطيب والبيانات القانونية إلى وحدة فارغة في خطوة واحدة. لا يتم حذف أي بيانات.",
+      "description": "نقل المالك الأساسي والمالكين المشاركين وبيانات الاتصال والمتابعات والمستندات والتشطيب والبيانات القانونية إلى وحدة شاغرة في خطوة واحدة. لا يُحذف أي سجل.",
       "searchLabel": "الوحدة المستهدفة",
       "searchPlaceholder": "ابحث برمز الوحدة أو المشروع…",
       "noResults": "لا توجد وحدات فارغة مطابقة.",
@@ -964,7 +964,7 @@
       "confirmBody": "سيتم النقل إلى {targetUnit} ({targetProject}):",
       "summaryClient": "العميل الأساسي: {name}",
       "summaryCoOwners": "المالكون المشاركون: {count}",
-      "summaryTickets": "البلاغات / سجل المكالمات: {count}",
+      "summaryTickets": "متابعات / سجل المكالمات: {count}",
       "summaryContracts": "عقود تحتاج إعادة رفع على الوحدة الجديدة: {count}",
       "confirmButton": "نقل العميل",
       "back": "رجوع",
@@ -983,8 +983,8 @@
       "needsUpdate": "يحتاج تحديث للوحدة الجديدة",
       "preliminary": "عقد البيع الابتدائي",
       "saleAnnex": "ملحق عقد البيع",
-      "gracePeriodAnnex": "ملحق المد",
-      "handoverRecord": "محضر التسليم",
+      "gracePeriodAnnex": "ملحق مد فترة السماح",
+      "handoverRecord": "محضر استلام",
       "finalSale": "عقد البيع النهائي",
       "finishingContract": "عقد التشطيبات"
     },
@@ -1071,23 +1071,23 @@
     "formValidationFailed": "تعذّر الحفظ — راجع الحقول المظللة وحاول مرة أخرى.",
     "address1": "عنوان 1",
     "address2": "عنوان 2",
-    "deliveryYear": "السنه للتسليم",
+    "deliveryYear": "السنة للتسليم",
     "gracePeriod": "فترة سماح",
     "contractPricePerMeter": "سعر المتر وقت التعاقد",
     "whatsapp": {
       "buttonLabelShort": "واتساب",
       "buttonLabel": "مراسلة {phone} على واتساب",
-      "messageTemplate": "عزيزي عميل شركة نيوجيرسي {clientName}، نود إعلامكم بخصوص وحدتكم رقم {unitCode} في مشروع {projectName}. يرجى التواصل معنا في حال لديكم أي استفسار."
+      "messageTemplate": "أستاذ/أستاذة {clientName}، نود التواصل معكم بخصوص وحدة رقم {unitCode} في مشروع {projectName}. للاستفسار يرجى الرد على هذه الرسالة أو الاتصال بخدمة العملاء."
     },
     "package": "الباقة",
     "packageType": "نوع / باقة التشطيب",
-    "executingCompany": "الشركه المنفذه",
+    "executingCompany": "الشركة المنفذه",
     "company": "الشركة المنفّذة",
     "pricePerMeter": "سعر المتر",
-    "totalPrice": "اجمالي التشطيب",
+    "totalPrice": "إجمالي التشطيب",
     "doorFees": "رسوم الباب",
-    "aluminumFees": "الالوميتال",
-    "currentFinishingStatus": "موقف الوحده الحالي من التشطيب",
+    "aluminumFees": "الألوميتال",
+    "currentFinishingStatus": "الموقف الحالي للتشطيب على الوحدة",
     "finishingContractDate": "تاريخ التعاقد",
     "datedAt": "المؤرخ في",
     "emailDate": "تاريخ إرسال إيميل التشطيب",
@@ -1109,14 +1109,14 @@
     },
     "companies": {
       "NJD": "تشطيب شركة NJD",
-      "GERGES_YOUSSEF": "شركه م/ جرجس يوسف للانشاءات",
+      "GERGES_YOUSSEF": "شركة م/ جرجس يوسف للإنشاءات",
       "OTHER": "أخرى"
     },
     "actionLabel": "الإجراء",
     "contractDate": "تاريخ العقد",
     "deliveryDate": "تاريخ التسليم",
     "addFeedback": "إضافة ملاحظة",
-    "reopenCaseHint": "استخدم زر «إعادة فتح البلاغ» أعلاه لإلغاء الإغلاق.",
+    "reopenCaseHint": "استخدم زر «إعادة فتح المتابعة» أعلاه لإلغاء الإغلاق.",
     "csAddNote": {
       "whatIsThisAbout": "ما موضوع الملاحظة؟",
       "callOutcome": "نتيجة المكالمة",
@@ -1129,7 +1129,7 @@
       "departmentCreateNew": "طلب جديد",
       "chooseOpenRequest": "اختر الطلب…",
       "departmentCreateHint": "يفتح نموذج طلب الإدارة لهذه الوحدة (لا تُحفظ ملاحظة حتى تُرسِل الطلب).",
-      "handoverHint": "يشمل متابعة ملحق مدّ الاستلام.",
+      "handoverHint": "يشمل متابعة ملحق مدّ فترة السماح.",
       "remindMeOn": "ذكّرني يوم…",
       "pickFollowUpDate": "اختر التاريخ",
       "replyToCallTitle": "رد على المكالمة",
@@ -1145,7 +1145,7 @@
     "updateWorkflow": "تحديث",
     "deleteTicketConfirm": "حذف هذا السجل من الخط الزمني؟ لا يمكن التراجع عن ذلك.",
     "notesPlaceholder": "اكتب الملاحظة هنا...",
-    "noTickets": "لا توجد بلاغات بعد"
+    "noTickets": "لا توجد متابعات بعد"
   },
   "users": {
     "title": "المستخدمون",
@@ -1277,8 +1277,8 @@
     }
   },
   "cases": {
-    "title": "بلاغات العملاء",
-    "subtitle": "الحالة الحالية والملاحظات السابقة المستوردة من Excel للمتابعة",
+    "title": "متابعات العملاء",
+    "subtitle": "الحالة الحالية وملاحظات المتابعة المستوردة من Excel",
     "unit": "الوحدة",
     "client": "العميل",
     "category": "التصنيف",
@@ -1287,7 +1287,7 @@
     "status": "الحالة",
     "assign": "تعيين",
     "assignToCs": "تعيين لموظف خدمة العملاء",
-    "unassigned": "بلاغات مفتوحة بلا وكيل",
+    "unassigned": "متابعات مفتوحة بلا وكيل",
     "allStatuses": "كل الحالات",
     "allPendingParties": "كل الجهات",
     "pendingParty": "في انتظار جهة",
@@ -1311,7 +1311,7 @@
     "legal": "قانوني",
     "general": "عام",
     "awaitingResponse": "في انتظار الرد",
-    "crossAssignTicketHint": "هذه الوحدة مسندة للزميل/ة {agentName}. سيتم تحويل التذكرة إلى قائمة أعماله تلقائياً.",
+    "crossAssignTicketHint": "هذه الوحدة مسندة للزميل {agentName}. ستُحوَّل المتابعة تلقائياً إلى قائمة أعماله.",
     "openCases": "المفتوحة فقط",
     "showSection": "عرض",
     "hideSection": "إخفاء",
@@ -1327,11 +1327,11 @@
       "GENERAL": "عام"
     },
     "pendingWork": {
-      "title": "بلاغات العملاء المعلّقة",
-      "subtitle": "عملاؤك المعيّنون الذين لديهم بلاغات مفتوحة — المطلوب وكيفية الإغلاق",
+      "title": "متابعات العملاء المعلّقة",
+      "subtitle": "عملاؤك المعيّنون الذين لديهم متابعات مفتوحة — المطلوب وكيفية الإغلاق",
       "subtitleCalm": "ركّز على مشروع واحد في كل مرة — افتح القسم فقط عند الحاجة.",
       "summaryLine": "{units} وحدة بها أعمال مفتوحة في {projects} مشروع",
-      "summaryHint": "كل وحدة تُحسب مرة واحدة حتى لو لديها عدة بلاغات. استخدم تبويبات المشاريع للتركيز.",
+      "summaryHint": "تُحسب كل وحدة مرة واحدة حتى لو لديها أكثر من متابعة. استخدم تبويبات المشاريع للتركيز.",
       "searchPlaceholder": "ابحث عن عميل أو رقم وحدة…",
       "filterAll": "كل المشاريع",
       "noSearchResults": "لا توجد نتائج مطابقة للبحث.",
@@ -1341,16 +1341,16 @@
       "openUnitShort": "فتح الوحدة",
       "showActions": "تحديث الحالة",
       "hideActions": "إخفاء التحكم بالحالة",
-      "empty": "لا توجد بلاغات معلّقة. جميع عملائك محدّثون.",
+      "empty": "لا توجد متابعات معلّقة. جميع عملائك محدَّثون.",
       "requirements": "المطلوب من العميل",
       "howToClose": "كيفية التنفيذ والإغلاق",
       "openUnit": "فتح الوحدة وإضافة ملاحظة",
       "updateStatus": "حفظ الحالة",
       "markResolved": "تم الحل",
-      "openCount": "{count} بلاغات مفتوحة",
+      "openCount": "{count} متابعات مفتوحة",
       "projectUnitCountOne": "وحدة واحدة",
       "projectUnitCountMany": "{count} وحدات",
-      "projectOpenCases": "{count, plural, one {بلاغ مفتوح} other {# بلاغات مفتوحة}}",
+      "projectOpenCases": "{count, plural, one {متابعة مفتوحة} other {# متابعات مفتوحة}}",
       "workflow": {
         "customerServiceAwaiting": {
           "requirements": [
@@ -1359,7 +1359,7 @@
           ],
           "closeSteps": [
             "فتح سجل الوحدة وإضافة رد العميل كملاحظة جديدة",
-            "تحديث بلاغ الحالة الحالية بعد معالجة الطلب",
+            "تحديث متابعة الحالة الحالية بعد معالجة الطلب",
             "تغيير الحالة إلى «تم الحل» عند تأكيد العميل"
           ]
         },
@@ -1387,7 +1387,7 @@
         },
         "engineeringOpen": {
           "requirements": [
-            "مراجعة الملاحظة الفنية أو العيوب في البلاغ",
+            "مراجعة الملاحظة الفنية أو العيوب في المتابعة",
             "التنسيق مع فريق الهندسة / الموقع للمعاينة أو الإصلاح"
           ],
           "closeSteps": [
@@ -1398,37 +1398,37 @@
         },
         "generalOpen": {
           "requirements": [
-            "مراجعة ملاحظات البلاغ وتحديد احتياج العميل",
+            "مراجعة ملاحظات المتابعة وتحديد احتياج العميل",
             "متابعة التنفيذ مع الموظف المسؤول"
           ],
           "closeSteps": [
             "إضافة ملاحظات التقدم في سجل الوحدة",
-            "تحديث حالة البلاغ حسب المرحلة الحالية",
+            "تحديث حالة المتابعة حسب المرحلة الحالية",
             "تغيير الحالة إلى «تم الحل» عند عدم الحاجة لمزيد من إجراء"
           ]
         }
       }
     },
     "manager": {
-      "pageSubtitle": "عيّن بلاغات الفريق المفتوحة لموظفي خدمة العملاء، ثم راجع بلاغاتك المعيّنة",
+      "pageSubtitle": "عيّن متابعات الفريق المفتوحة لموظفي خدمة العملاء، ثم راجع متابعاتك المعيّنة",
       "myCases": {
-        "title": "بلاغاتي المعيّنة ({count})",
-        "subtitle": "البلاغات المعيّنة لك",
-        "pendingTitle": "بلاغاتي المفتوحة",
-        "pendingSubtitle": "عملاؤك المعيّنون الذين لديهم بلاغات مفتوحة",
-        "pendingEmpty": "لا توجد بلاغات مفتوحة معيّنة لك."
+        "title": "متابعاتي المعيّنة ({count})",
+        "subtitle": "المتابعات معيّنة لك",
+        "pendingTitle": "متابعاتي المفتوحة",
+        "pendingSubtitle": "عملاؤك المعيّنون الذين لديهم متابعات مفتوحة",
+        "pendingEmpty": "لا توجد متابعات مفتوحة معيّنة لك."
       },
       "teamCases": {
-        "title": "بلاغات الفريق ({count})",
-        "subtitle": "البلاغات المفتوحة للتعيين — اختر موظفاً واضغط تعيين",
-        "pendingTitle": "بلاغات الفريق المفتوحة",
+        "title": "متابعات الفريق ({count})",
+        "subtitle": "المتابعات المفتوحة للتعيين — اختر موظفاً واضغط تعيين",
+        "pendingTitle": "متابعات الفريق المفتوحة",
         "pendingSubtitle": "تعيين لموظف خدمة العملاء",
-        "pendingEmpty": "لا توجد بلاغات مفتوحة للفريق."
+        "pendingEmpty": "لا توجد متابعات مفتوحة للفريق."
       }
     },
     "assignedToMe": {
-      "title": "بلاغاتي المعيّنة ({count})",
-      "subtitle": "البلاغات المعيّنة لك للمتابعة"
+      "title": "متابعاتي المعيّنة ({count})",
+      "subtitle": "المتابعات معيّنة لك للمتابعة"
     }
   },
   "imports": {
@@ -1443,7 +1443,7 @@
   },
   "audit": {
     "title": "سجل التدقيق",
-    "subtitle": "يتم تسجيل التغييرات على الوحدات والبلاغات والمستخدمين والعملاء عند تنفيذ الإجراءات.",
+    "subtitle": "يُسجَّل كل تغيير على الوحدات والمتابعات والمستخدمين والعملاء عند تنفيذ الإجراءات.",
     "action": "الإجراء",
     "table": "الجدول",
     "entity": "الكيان",
@@ -1453,7 +1453,7 @@
     "user": "المستخدم",
     "timestamp": "الوقت",
     "ip": "عنوان IP",
-    "empty": "لا توجد سجلات بعد. ستظهر هنا إجراءات البلاغات والوحدات والمستخدمين.",
+    "empty": "لا توجد سجلات بعد. ستظهر هنا إجراءات المتابعات والوحدات والمستخدمين.",
     "systemUser": "النظام",
     "actions": {
       "CREATE": "إنشاء",
@@ -1469,9 +1469,9 @@
       "ClientPhone": "هاتف العميل",
       "ClientAddress": "عنوان العميل",
       "Unit": "الوحدة",
-      "ContractWorkflow": "قائمة التسليم",
+      "ContractWorkflow": "سير التسليم",
       "Finishing": "التشطيب",
-      "Ticket": "البلاغ",
+      "Ticket": "متابعة عميل",
       "User": "المستخدم",
       "AuditLog": "سجل التدقيق"
     },
@@ -1542,7 +1542,7 @@
       "databaseDump": "نسخة PostgreSQL كاملة ({size})",
       "users": "{count} مستخدم",
       "units": "{count} وحدة",
-      "tickets": "{count} بلاغ",
+      "tickets": "{count} متابعة",
       "clients": "عملاء: {count}",
       "projects": "{count} مشروع",
       "auditLogs": "{count} سجل تدقيق",
@@ -1561,7 +1561,7 @@
   "system": {
     "title": "النظام",
     "subtitle": "ضوابط البنية التحتية والاحتفاظ بالبيانات والإجراءات الإدارية.",
-    "saving": "جاري الحفظ…",
+    "saving": "جارٍ الحفظ…",
     "checkUpdates": "التحقق من التحديثات",
     "currentVersion": "الإصدار الحالي",
     "maintenance": {
@@ -1587,7 +1587,7 @@
     "updates": {
       "title": "حالة النشر",
       "description": "قارن الإصدار الحالي بأحدث إصدار متاح.",
-      "checking": "جاري التحقق…",
+      "checking": "جارٍ التحقق…",
       "checkFailed": "تعذّر التحقق من التحديثات.",
       "current": "الحالي",
       "latest": "الأحدث"
@@ -1600,7 +1600,7 @@
       "clearCache": "مسح ذاكرة التطبيق المؤقتة",
       "clearCacheConfirm": "مسح ذاكرة التطبيق المؤقتة؟ سيتم تحديث الإعدادات وبيانات التخطيط فورًا.",
       "clearCacheSuccess": "تم مسح ذاكرة التطبيق المؤقتة",
-      "clearing": "جاري المسح…"
+      "clearing": "جارٍ المسح…"
     }
   },
   "systemMonitoring": {
@@ -1669,7 +1669,7 @@
     "s3SetupHint": "أضف S3_ENDPOINT و S3_BUCKET و S3_ACCESS_KEY_ID و S3_SECRET_ACCESS_KEY إلى .env على VPS، ثم فعّل النسخ الخارجي أدناه.",
     "objectStorageDriverLabel": "محرك تخزين المستندات",
     "remoteBackupToggle": "نسخ احتياطي ليلي إلى S3/R2",
-    "savingStorageSettings": "جاري حفظ إعدادات التخزين…"
+    "savingStorageSettings": "جارٍ حفظ إعدادات التخزين…"
   },
   "systemSecurity": {
     "title": "الأمان والجلسات",
@@ -1718,7 +1718,7 @@
   "generalSettings": {
     "title": "الإعدادات العامة",
     "subtitle": "اضبط الرسائل العامة وقوالب التواصل وبيانات الشركة المستخدمة في نظام إدارة العملاء.",
-    "saving": "جاري الحفظ…",
+    "saving": "جارٍ الحفظ…",
     "savedToast": "تم حفظ الإعدادات",
     "announcementEnabledToast": "تم تفعيل شريط الإعلان",
     "announcementDisabledToast": "تم إيقاف شريط الإعلان",
@@ -1798,10 +1798,10 @@
     },
     "companies": {
       "NJD": "تشطيب شركة NJD",
-      "GERGES_YOUSSEF": "شركه م/ جرجس يوسف للانشاءات"
+      "GERGES_YOUSSEF": "شركة م/ جرجس يوسف للإنشاءات"
     },
     "unitType": {
-      "APARTMENT": "شقه",
+      "APARTMENT": "شقة",
       "DUPLEX": "دوبلكس",
       "PENTHOUSE": "بنتهاوس",
       "ROOF": "رووف",
@@ -1813,18 +1813,18 @@
     "handoverStatus": {
       "PENDING": "لم يُحدد",
       "DELIVERY_PROTOCOL": "محضر استلام",
-      "DELIVERY_EXTENSION": "ملحق بمد الاستلام",
+      "DELIVERY_EXTENSION": "ملحق مد الاستلام",
       "FINISHING_CHANGE": "تغير نوع التشطيب",
-      "UNIT_SWAP": "تبديل وحده بأخري",
+      "UNIT_SWAP": "تبديل وحدة",
       "NEW_CONTRACT": "عقد جديد",
       "WAIVER": "تنازل",
       "CANCELLED": "فسخ",
-      "REFUSED_DELIVERY": "رافض الاستلام",
-      "REFUSED_EXTENSION": "رافض المد",
-      "INSTALLMENT_STOP_WARNING": "أخطار وقف أقساط",
-      "DELIVERY_WARNING": "أخطار بالأستلام",
-      "DELIVERED": "تم التسليم (قديم)",
-      "EXTENSION": "ملحق (قديم)",
+      "REFUSED_DELIVERY": "رفض الاستلام",
+      "REFUSED_EXTENSION": "رفض ملحق مد فترة السماح",
+      "INSTALLMENT_STOP_WARNING": "إنذار بوقف الأقساط",
+      "DELIVERY_WARNING": "إنذار بالاستلام",
+      "DELIVERED": "مُسلَّمة (قديم)",
+      "EXTENSION": "ملحق مد (قديم)",
       "LEGAL_DISPUTE": "نزاع قانوني (قديم)"
     },
     "ticketStatus": {
@@ -1883,13 +1883,13 @@
       "FURNITURE": "فرش",
       "FURNITURE_AND_AC": "فرش وأجهزه",
       "FINISHING": "تشطيب",
-      "COMPANY_FINISHING": "تشطيب شركه",
+      "COMPANY_FINISHING": "تشطيب شركة",
       "CORE_AND_SHELL": "على العظم",
       "CUSTOM": "تشطيب خاص"
     },
     "executingCompany": {
       "NJD": "تشطيب شركة NJD",
-      "GERGES_YOUSSEF": "شركه م/ جرجس يوسف للانشاءات",
+      "GERGES_YOUSSEF": "شركة م/ جرجس يوسف للإنشاءات",
       "OTHER": "أخرى"
     },
     "finishingPhase": {
@@ -1945,9 +1945,9 @@
       "NOT_FOUND": "غير موجود في الأرشيف"
     },
     "officialDocumentType": {
-      "GRACE_PERIOD_ANNEX": "ملحق المد",
+      "GRACE_PERIOD_ANNEX": "ملحق مد فترة السماح",
       "CONTRACT_AMENDMENT": "تعديل العقد",
-      "HANDOVER_RECORD": "محضر التسليم",
+      "HANDOVER_RECORD": "محضر استلام",
       "FINISHING_CONTRACT_SUMMARY": "ملخص عقد التشطيب",
       "UNIT_SWAP_ADDENDUM": "ملحق استبدال الوحدة"
     },
@@ -1968,7 +1968,7 @@
   },
   "requests": {
     "title": "الطلبات",
-    "subtitle": "موافقات داخلية على تغييرات العقد والحسابات والهندسة والتسليم.",
+    "subtitle": "موافقات داخلية على تعديلات العقد والحسابات والهندسة والتسليم.",
     "empty": "لا توجد طلبات مطابقة للفلاتر.",
     "open": "فتح",
     "overdue": "متأخر",
@@ -2009,7 +2009,7 @@
       "type": "نوع الطلب",
       "description": "الوصف",
       "swapTargetUnitId": "معرّف الوحدة الفارغة المستهدفة",
-      "submit": "إنشاء مسودة",
+      "submit": "إنشاء مسودة طلب",
       "created": "تم إنشاء المسودة",
       "failed": "تعذّر إنشاء الطلب",
       "archiveScope": "نطاق مراجعة أوراق العقد",
@@ -2038,7 +2038,7 @@
       "deleteReasonPlaceholder": "أدخل سبباً لسجل المراجعة…",
       "deleteConfirmButton": "حذف",
       "deleted": "تم حذف الطلب",
-      "decisionNotePlaceholder": "ملاحظة اختيارية للموافقين أو السجل",
+      "decisionNotePlaceholder": "ملاحظة اختيارية للموافقين أو لسجل التدقيق",
       "attachments": "مرفقات",
       "noAttachments": "لم يُرفع أي ملف بعد.",
       "upload": "رفع",
@@ -2145,7 +2145,7 @@
   },
   "unitCycle": {
     "title": "دورة الوحدة",
-    "subtitle": "عقد → حسابات → هندسة → قانوني وتسليم",
+    "subtitle": "عقد ابتدائي → حسابات → هندسة → قانوني وتسليم",
     "complete": "الدورة مكتملة",
     "checklist": "قائمة المرحلة",
     "due": "الاستحقاق {date}",
@@ -2168,31 +2168,31 @@
     },
     "checklistItems": {
       "contract_date_recorded": "تاريخ العقد مسجل",
-      "sale_contract_flagged": "عقد ابتدائي أو نهائي مُعلَّم",
+      "sale_contract_flagged": "عقد ابتدائي أو نهائي مُسجَّل",
       "signed_contract_uploaded": "ملف العقد الموقع مرفوع",
       "delivery_date_recorded": "تاريخ التسليم مسجل",
       "fees_paid_when_due": "رسوم الأبواب/الألوميتال مُسدَّدة عند الاقتضاء",
       "finishing_finance_clear": "بيانات التشطيب المالية سليمة",
       "finishing_work_complete": "مراحل التشطيب الهندسية مكتملة",
       "modifications_complete": "التعديلات المخصصة مكتملة",
-      "cs_engineering_approval": "موافقة CS الهندسية مسجلة",
-      "handover_papers_complete": "أوراق التسليم مكتملة (محضر، أوراق، ملحق إن لزم)",
+      "cs_engineering_approval": "اعتماد خدمة العملاء للهندسة مسجّل",
+      "handover_papers_complete": "أوراق التسليم مكتملة (محضر استلام، أوراق، ملحق مد إن لزم)",
       "not_legally_blocked": "لا يوجد حظر قانوني",
-      "handover_protocol_signed": "محضر التسليم موقع",
+      "handover_protocol_signed": "محضر الاستلام موقّع",
       "paper_handover_complete": "محضر أصلي وتسليم مفتاح مسجل"
     },
     "actions": {
       "completeStage": "إتمام المرحلة",
       "block": "تعليم كمحظور",
       "unblock": "استئناف المرحلة",
-      "approveEngineering": "اعتماد الهندسة (CS)"
+      "approveEngineering": "اعتماد الهندسة (خدمة العملاء)"
     },
     "auditActions": {
       "cycle_initialized": "تهيئة الدورة",
       "stage_completed": "إتمام مرحلة",
       "stage_blocked": "حظر مرحلة",
       "stage_unblocked": "رفع حظر مرحلة",
-      "engineering_cs_approved": "اعتماد CS للهندسة",
+      "engineering_cs_approved": "اعتماد خدمة العملاء للهندسة",
       "escalated_overdue": "تصعيد مرحلة متأخرة"
     },
     "myTasks": {
@@ -2239,7 +2239,9 @@
       },
       "actions": {
         "openUnit": "فتح الوحدة"
-      }
+      },
+      "pageTitle": "المهام المتأخرة",
+      "pageSubtitle": "مراحل دورة الوحدة المُسنَدة إليك والمتأخرة عن المهلة."
     },
     "ownerDepartments": {
       "MANAGEMENT": "الإدارة",
@@ -2278,9 +2280,9 @@
     }
   },
   "departmentHome": {
-    "legalTitle": "قائمة القانوني",
+    "legalTitle": "لوحة الشؤون القانونية",
     "legalSubtitle": "موافقات قانونية معلّقة ومهام مرحلة قانوني وتسليم.",
-    "financeTitle": "قائمة الحسابات",
+    "financeTitle": "لوحة الحسابات",
     "financeSubtitle": "موافقات مالية معلّقة ومهام مرحلة الحسابات.",
     "awaitingTitle": "بانتظار موافقتك",
     "awaitingEmpty": "لا طلبات بانتظارك حالياً.",
@@ -2336,12 +2338,12 @@
     "noApprovedRequestNotice": "لا يوجد طلب {type} معتمد على هذه الوحدة بعد.",
     "createRequestType": "إنشاء طلب {type}",
     "askCsToCreateRequest": "اطلب من خدمة العملاء أو الإدارة إنشاء طلب {type} واعتماده.",
-    "linkedRequestHint": "ملحق المد وتعديل العقد واستبدال الوحدة يتطلبان طلباً معتمداً من النوع المطابق.",
+    "linkedRequestHint": "ملحق مد فترة السماح وتعديل العقد واستبدال الوحدة يتطلب طلباً معتمداً من النوع المطابق.",
     "generateDraft": "إنشاء مسودة PDF",
     "editText": "تعديل النص",
     "editTextDialogTitle": "تعديل نص المسودة",
     "saveDraftText": "حفظ نسخة النص",
-    "draftSaving": "جاري الحفظ…",
+    "draftSaving": "جارٍ الحفظ…",
     "draftSaved": "تم حفظ نص المسودة.",
     "draftPrepareFailed": "تعذّر تجهيز نص المسودة.",
     "draftSaveFailed": "تعذّر حفظ نص المسودة.",
@@ -2353,7 +2355,7 @@
     "reopenDraft": "إعادة فتح",
     "versionHistory": "النسخ المحفوظة",
     "loadVersion": "تحميل في المحرر",
-    "generating": "جاري الإنشاء…",
+    "generating": "جارٍ الإنشاء…",
     "generateSuccess": "تم إنشاء مسودة PDF.",
     "generateFailed": "تعذر إنشاء المستند.",
     "empty": "لا مسودات منشأة بعد.",
@@ -2386,7 +2388,7 @@
     "handoverSplitCoOwnerEmail": "بريد المالك الثاني",
     "handoverSplitMergedOwnerCancel": "إلغاء",
     "handoverSplitMergedOwnerConfirm": "تأكيد الفصل",
-    "handoverSplitMergedOwnerSubmitting": "جاري الحفظ…",
+    "handoverSplitMergedOwnerSubmitting": "جارٍ الحفظ…",
     "handoverSplitMergedOwnerSuccess": "تم فصل المالكين إلى سجلات أساسي ومشارك.",
     "handoverSplitMergedOwnerFailed": "تعذر فصل اسم المالك المدمج.",
     "templates": {
