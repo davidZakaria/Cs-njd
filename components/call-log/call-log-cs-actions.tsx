@@ -18,6 +18,32 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+export function callLogCsActionsVisible(input: {
+  reply: CallLogReplyInfo | null | undefined;
+  viewerId: string;
+  viewerRole: string;
+  onReply?: (() => void) | undefined;
+}): boolean {
+  if (!input.reply) return false;
+
+  const canCsAct = roleMayUseCallLogCsActions(input.viewerRole);
+  const showReply =
+    canCsAct &&
+    input.onReply != null &&
+    (input.reply.kind === "awaiting_cs_reply" ||
+      input.reply.kind === "under_review");
+  const showUnderReview = canCsAct && input.reply.kind === "awaiting_cs_reply";
+  const showUndo =
+    input.reply.kind === "under_review" &&
+    viewerMayClearCallLogUnderReview({
+      viewerId: input.viewerId,
+      viewerRole: input.viewerRole,
+      underReviewByUserId: input.reply.underReviewByUserId,
+    });
+
+  return showReply || showUnderReview || showUndo;
+}
+
 export function CallLogCsActions({
   ticketId,
   reply,
@@ -39,23 +65,25 @@ export function CallLogCsActions({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  if (!reply) return null;
+  if (
+    !callLogCsActionsVisible({ reply, viewerId, viewerRole, onReply })
+  ) {
+    return null;
+  }
 
   const canCsAct = roleMayUseCallLogCsActions(viewerRole);
   const showReply =
     canCsAct &&
     onReply != null &&
-    (reply.kind === "awaiting_cs_reply" || reply.kind === "under_review");
-  const showUnderReview = canCsAct && reply.kind === "awaiting_cs_reply";
+    (reply!.kind === "awaiting_cs_reply" || reply!.kind === "under_review");
+  const showUnderReview = canCsAct && reply!.kind === "awaiting_cs_reply";
   const showUndo =
-    reply.kind === "under_review" &&
+    reply!.kind === "under_review" &&
     viewerMayClearCallLogUnderReview({
       viewerId,
       viewerRole,
-      underReviewByUserId: reply.underReviewByUserId,
+      underReviewByUserId: reply!.underReviewByUserId,
     });
-
-  if (!showReply && !showUnderReview && !showUndo) return null;
 
   const run = (fn: () => Promise<{ success: boolean; error?: string }>) => {
     startTransition(async () => {

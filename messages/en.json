@@ -1924,7 +1924,7 @@
     "unitRequestRoutingDepartment": {
       "LEGAL": "Legal",
       "FINANCE": "Finance",
-      "ENGINEERING_OPERATIONS": "Engineering / Operations",
+      "CUSTOMER_SERVICE": "Customer service",
       "MANAGEMENT": "Management",
       "ARCHIVE": "Archive"
     },
@@ -1943,6 +1943,10 @@
       "ARCHIVE_FILE_REQUEST": "Request scanned copies"
     },
     "archiveFileKind": {
+      "CONTRACT": "Contract",
+      "NATIONAL_ID": "National ID",
+      "ANNEX": "Annex",
+      "OTHER": "Other",
       "PRELIMINARY_CONTRACT": "Preliminary contract",
       "FINAL_CONTRACT": "Final contract",
       "CONTRACT_ANNEX": "Contract annex (if any)",
@@ -2035,7 +2039,7 @@
       "archiveScopeSingle": "Single unit",
       "archiveScopeBulk": "Whole project (one check per unit)",
       "typeHintArchiveCheck": "Operations reviews the unit's contract papers (found, missing, unsigned) and opens follow-ups for gaps. Part of the Legal & Handover stage.",
-      "typeHintArchiveFileRequest": "Ask Operations to send scans of specific files (e.g. National ID, contract). Doesn't change the unit's stage.",
+      "typeHintArchiveFileRequest": "Ask Operations to send scanned copies of the documents you select from the checklist (preliminary/final contract, handover record, receipt, etc.). Doesn't change the unit's stage.",
       "project": "Project",
       "projectPlaceholder": "Select project",
       "projectRequired": "Select a project",
@@ -2070,6 +2074,7 @@
       "cancelEdit": "Cancel",
       "noDescription": "No description provided.",
       "routingDepartmentLabel": "Target department: {department}",
+      "approvalPathLabel": "Approval path: {path}",
       "requestedArchiveDocuments": "Documents requested from archive",
       "archiveFileStatusTitle": "Requested files",
       "archiveFileDownload": "Open file",

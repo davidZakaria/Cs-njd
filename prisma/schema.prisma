@@ -212,6 +212,11 @@ enum ArchiveFileRequestPriority {
 }
 
 enum ArchiveFileKind {
+  CONTRACT
+  NATIONAL_ID
+  ANNEX
+  RECEIPT
+  OTHER
   PRELIMINARY_CONTRACT
   FINAL_CONTRACT
   CONTRACT_ANNEX
@@ -220,7 +225,6 @@ enum ArchiveFileKind {
   FINISHING_SPECIFICATIONS
   ENGINEERING_MODIFICATION
   POWER_OF_ATTORNEY
-  RECEIPT
 }
 
 enum ArchiveFileItemStatus {

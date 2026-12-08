@@ -13,6 +13,15 @@ export const ARCHIVE_REQUEST_DOCUMENT_KINDS_ORDERED: ArchiveFileKind[] = [
   "RECEIPT",
 ];
 
+/** Pre-checklist archive file kinds still stored on legacy requests. */
+export const ARCHIVE_FILE_KIND_LEGACY_ORDERED: ArchiveFileKind[] = [
+  "CONTRACT",
+  "ANNEX",
+  "NATIONAL_ID",
+  "RECEIPT",
+  "OTHER",
+];
+
 export function isArchiveRequestType(
   type: string
 ): type is "ARCHIVE_CHECK" | "ARCHIVE_FILE_REQUEST" {
@@ -23,7 +32,9 @@ export function sortArchiveDocumentKinds(
   kinds: ArchiveFileKind[]
 ): ArchiveFileKind[] {
   const order = new Map(
-    ARCHIVE_REQUEST_DOCUMENT_KINDS_ORDERED.map((k, i) => [k, i])
+    [...ARCHIVE_REQUEST_DOCUMENT_KINDS_ORDERED, ...ARCHIVE_FILE_KIND_LEGACY_ORDERED].map(
+      (k, i) => [k, i]
+    )
   );
   return [...kinds].sort(
     (a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99)

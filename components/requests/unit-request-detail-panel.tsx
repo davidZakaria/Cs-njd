@@ -37,7 +37,10 @@ import type { UnitRequestStatus, UnitRequestType } from "@prisma/client";
 import { ArchiveCheckProgressPanel } from "@/components/archive-check/archive-check-progress-panel";
 import { fulfillmentLinkForArchiveFileItem } from "@/lib/archive-file-request/links";
 import { formatArchiveDocumentKindsList } from "@/lib/archive-file-request/kind-labels";
-import { routingDepartmentForRequestType } from "@/lib/requests/request-routing-departments";
+import {
+  approvalPathStepLabels,
+  routingDepartmentForRequestType,
+} from "@/lib/requests/request-routing-departments";
 import type {
   ArchiveCheckItemStatus,
   ArchiveCheckGapTaskStatus,
@@ -146,6 +149,18 @@ export function UnitRequestDetailPanel({
     });
   };
 
+  const approvalPathSteps = useMemo(
+    () => approvalPathStepLabels(request.type),
+    [request.type]
+  );
+
+  const approvalPathText = useMemo(() => {
+    const separator = locale === "ar" ? " ← " : " → ";
+    return approvalPathSteps
+      .map((step) => tEnums(`unitRequestApproverKind.${step.messageKey}`))
+      .join(separator);
+  }, [approvalPathSteps, locale, tEnums]);
+
   const auditLines = useMemo(() => {
     return request.auditEvents.map((event) => {
       const when = formatDisplayDateTime(event.createdAt, locale);
@@ -201,11 +216,13 @@ export function UnitRequestDetailPanel({
               : `${request.projectName} · ${request.unitCode}`}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {t("routingDepartmentLabel", {
-              department: tEnums(
-                `unitRequestRoutingDepartment.${routingDepartmentForRequestType(request.type)}`
-              ),
-            })}
+            {approvalPathSteps.length > 1
+              ? t("approvalPathLabel", { path: approvalPathText })
+              : t("routingDepartmentLabel", {
+                  department: tEnums(
+                    `unitRequestRoutingDepartment.${routingDepartmentForRequestType(request.type)}`
+                  ),
+                })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -219,9 +236,6 @@ export function UnitRequestDetailPanel({
           </Badge>
           {request.escalatedToManagement ? (
             <Badge variant="destructive">{t("escalated")}</Badge>
-          ) : null}
-          {request.currentApproverKind ? (
-            <Badge>{tEnums(`unitRequestApproverKind.${request.currentApproverKind}`)}</Badge>
           ) : null}
         </div>
       </div>

@@ -6,6 +6,12 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { actionFail, actionOk, type ActionResult } from "@/lib/actions/result";
 import { isCsAgentRole } from "@/lib/auth/unit-roles";
+import {
+  canClearCallLogUnderReview,
+  canMarkCallLogUnderReview,
+} from "@/lib/calls/call-log-under-review-policy";
+import { findReplyForCallOnUnit } from "@/lib/notifications/call-log-reply";
+import type { UnitTicketReplyRow } from "@/lib/notifications/call-log-reply";
 import { isCallLogTicketRow } from "@/lib/tickets/cs-note-kind";
 import { basePrisma, prisma } from "@/lib/prisma";
 import { recordAuditLog } from "@/lib/prisma/record-audit-log";
@@ -15,8 +21,53 @@ const ticketIdSchema = z.object({
   ticketId: z.string().min(1),
 });
 
-function managerMayClearUnderReview(role: string): boolean {
-  return role === "MANAGEMENT" || role === "SUPER_ADMIN";
+const ticketSelectForReply = {
+  id: true,
+  unitId: true,
+  status: true,
+  pendingParty: true,
+  repliesToCallLogId: true,
+  category: true,
+  noteKind: true,
+  notes: true,
+  createdAt: true,
+  updatedAt: true,
+  createdBy: {
+    select: { id: true, name: true, email: true, role: true },
+  },
+  agent: { select: { id: true, name: true, email: true } },
+} as const;
+
+async function loadCallWithReplyState(ticketId: string) {
+  const ticket = await prisma.ticket.findFirst({
+    where: { id: ticketId, deletedAt: null },
+    select: {
+      id: true,
+      unitId: true,
+      category: true,
+      notes: true,
+      createdAt: true,
+      underReviewById: true,
+      underReviewAt: true,
+    },
+  });
+  if (!ticket || !isCallLogTicketRow(ticket)) return null;
+
+  const unitTickets = await prisma.ticket.findMany({
+    where: { unitId: ticket.unitId, deletedAt: null },
+    select: ticketSelectForReply,
+  });
+
+  const reply = findReplyForCallOnUnit(
+    ticket.id,
+    ticket.createdAt.getTime(),
+    unitTickets as UnitTicketReplyRow[]
+  );
+
+  return {
+    ticket,
+    hasCsReply: reply != null,
+  };
 }
 
 export async function setCallLogUnderReviewAction(
@@ -31,17 +82,26 @@ export async function setCallLogUnderReviewAction(
   const parsed = ticketIdSchema.safeParse(input);
   if (!parsed.success) return actionFail("Invalid input");
 
-  const ticket = await prisma.ticket.findFirst({
-    where: { id: parsed.data.ticketId, deletedAt: null },
-    select: { id: true, unitId: true, category: true, notes: true },
+  const loaded = await loadCallWithReplyState(parsed.data.ticketId);
+  if (!loaded) return actionFail("Call log not found");
+
+  const gate = canMarkCallLogUnderReview({
+    ticket: {
+      underReviewById: loaded.ticket.underReviewById,
+      underReviewAt: loaded.ticket.underReviewAt,
+      hasCsReply: loaded.hasCsReply,
+    },
+    actorUserId: session.user.id,
   });
-  if (!ticket || !isCallLogTicketRow(ticket)) {
-    return actionFail("Call log not found");
-  }
+  if (!gate.ok) return actionFail(gate.reason);
 
   const now = new Date();
+  const oldUnderReviewById = loaded.ticket.underReviewById;
+  const oldUnderReviewAt =
+    loaded.ticket.underReviewAt?.toISOString() ?? null;
+
   await prisma.ticket.update({
-    where: { id: ticket.id },
+    where: { id: loaded.ticket.id },
     data: {
       underReviewById: session.user.id,
       underReviewAt: now,
@@ -55,8 +115,11 @@ export async function setCallLogUnderReviewAction(
   await recordAuditLog(basePrisma, ctx, {
     model: "Ticket",
     action: "UPDATE",
-    recordId: ticket.id,
-    oldData: { underReviewById: null, underReviewAt: null },
+    recordId: loaded.ticket.id,
+    oldData: {
+      underReviewById: oldUnderReviewById,
+      underReviewAt: oldUnderReviewAt,
+    },
     newData: {
       underReviewById: session.user.id,
       underReviewAt: now.toISOString(),
@@ -64,7 +127,7 @@ export async function setCallLogUnderReviewAction(
     },
   });
 
-  revalidatePath(`/units/${ticket.unitId}`);
+  revalidatePath(`/units/${loaded.ticket.unitId}`);
   revalidatePath("/notifications");
   return actionOk();
 }
@@ -78,31 +141,25 @@ export async function clearCallLogUnderReviewAction(
   const parsed = ticketIdSchema.safeParse(input);
   if (!parsed.success) return actionFail("Invalid input");
 
-  const ticket = await prisma.ticket.findFirst({
-    where: { id: parsed.data.ticketId, deletedAt: null },
-    select: {
-      id: true,
-      unitId: true,
-      category: true,
-      notes: true,
-      underReviewById: true,
-      underReviewAt: true,
-    },
-  });
-  if (!ticket || !isCallLogTicketRow(ticket)) {
-    return actionFail("Call log not found");
-  }
-  if (!ticket.underReviewById || !ticket.underReviewAt) {
-    return actionFail("This call is not marked under review");
-  }
+  const loaded = await loadCallWithReplyState(parsed.data.ticketId);
+  if (!loaded) return actionFail("Call log not found");
 
-  const isReviewer = ticket.underReviewById === session.user.id;
-  if (!isReviewer && !managerMayClearUnderReview(session.user.role)) {
-    return actionFail("Only the reviewer or management can clear under review");
-  }
+  const gate = canClearCallLogUnderReview({
+    ticket: {
+      underReviewById: loaded.ticket.underReviewById,
+      underReviewAt: loaded.ticket.underReviewAt,
+      hasCsReply: loaded.hasCsReply,
+    },
+    actorUserId: session.user.id,
+    actorRole: session.user.role,
+  });
+  if (!gate.ok) return actionFail(gate.reason);
+
+  const oldUnderReviewById = loaded.ticket.underReviewById;
+  const oldUnderReviewAt = loaded.ticket.underReviewAt!.toISOString();
 
   await prisma.ticket.update({
-    where: { id: ticket.id },
+    where: { id: loaded.ticket.id },
     data: {
       underReviewById: null,
       underReviewAt: null,
@@ -116,10 +173,10 @@ export async function clearCallLogUnderReviewAction(
   await recordAuditLog(basePrisma, ctx, {
     model: "Ticket",
     action: "UPDATE",
-    recordId: ticket.id,
+    recordId: loaded.ticket.id,
     oldData: {
-      underReviewById: ticket.underReviewById,
-      underReviewAt: ticket.underReviewAt.toISOString(),
+      underReviewById: oldUnderReviewById,
+      underReviewAt: oldUnderReviewAt,
     },
     newData: {
       underReviewById: null,
@@ -128,7 +185,7 @@ export async function clearCallLogUnderReviewAction(
     },
   });
 
-  revalidatePath(`/units/${ticket.unitId}`);
+  revalidatePath(`/units/${loaded.ticket.unitId}`);
   revalidatePath("/notifications");
   return actionOk();
 }

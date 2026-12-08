@@ -1,4 +1,4 @@
-import type { UnitRequestType } from "@prisma/client";
+import type { UnitRequestApproverKind, UnitRequestType } from "@prisma/client";
 
 import {
   getApprovalPathForType,
@@ -12,19 +12,19 @@ import {
 export type UnitRequestRoutingDepartment =
   | "LEGAL"
   | "FINANCE"
-  | "ENGINEERING_OPERATIONS"
+  | "CUSTOMER_SERVICE"
   | "MANAGEMENT"
   | "ARCHIVE";
 
 export const ROUTING_DEPARTMENT_DISPLAY_ORDER: UnitRequestRoutingDepartment[] = [
   "LEGAL",
   "FINANCE",
-  "ENGINEERING_OPERATIONS",
+  "CUSTOMER_SERVICE",
   "MANAGEMENT",
   "ARCHIVE",
 ];
 
-/** Explicit type → department map (first routing hop per approval path). */
+/** Explicit type → department the requester is sending to. */
 export const UNIT_REQUEST_TYPE_ROUTING_DEPARTMENT: Record<
   UnitRequestType,
   UnitRequestRoutingDepartment
@@ -35,9 +35,9 @@ export const UNIT_REQUEST_TYPE_ROUTING_DEPARTMENT: Record<
   FINISHING_PRICE_CHANGE_OR_DISCOUNT: "FINANCE",
   PAYMENT_PLAN_CHANGE: "FINANCE",
   REFUND: "FINANCE",
-  SITE_VISIT: "ENGINEERING_OPERATIONS",
-  SNAG_OR_DEFECT: "ENGINEERING_OPERATIONS",
-  HANDOVER_APPOINTMENT: "ENGINEERING_OPERATIONS",
+  SITE_VISIT: "CUSTOMER_SERVICE",
+  SNAG_OR_DEFECT: "CUSTOMER_SERVICE",
+  HANDOVER_APPOINTMENT: "CUSTOMER_SERVICE",
   UNIT_SWAP: "MANAGEMENT",
   ARCHIVE_CHECK: "ARCHIVE",
   ARCHIVE_FILE_REQUEST: "ARCHIVE",
@@ -69,29 +69,60 @@ export function requestTypesGroupedByRoutingDepartment(): Array<{
   })).filter((group) => group.types.length > 0);
 }
 
+function routingDepartmentFromFirstApprover(
+  kind: UnitRequestApproverKind
+): UnitRequestRoutingDepartment | null {
+  switch (kind) {
+    case "LEGAL":
+      return "LEGAL";
+    case "FINANCE":
+      return "FINANCE";
+    case "CS_AGENT":
+      return "CUSTOMER_SERVICE";
+    case "OPERATIONS":
+      return "ARCHIVE";
+    case "MANAGEMENT":
+      return "MANAGEMENT";
+    default:
+      return null;
+  }
+}
+
 /** Guardrail: picker departments stay aligned with the first approval step. */
 export function assertRoutingDepartmentsMatchApprovalPaths(): void {
   for (const type of Object.keys(
     UNIT_REQUEST_TYPE_ROUTING_DEPARTMENT
   ) as UnitRequestType[]) {
     const first = normalizeApprovalPath(getApprovalPathForType(type))[0];
+    if (!first) continue;
     const expected = routingDepartmentForRequestType(type);
-    const fromPath: UnitRequestRoutingDepartment | null =
-      first === "LEGAL"
-        ? "LEGAL"
-        : first === "FINANCE"
-          ? "FINANCE"
-          : first === "CS_AGENT"
-            ? "ENGINEERING_OPERATIONS"
-            : first === "OPERATIONS"
-              ? "ARCHIVE"
-              : first === "MANAGEMENT"
-                ? "MANAGEMENT"
-                : null;
+    const fromPath = routingDepartmentFromFirstApprover(first);
     if (fromPath !== expected) {
       throw new Error(
         `Routing department mismatch for ${type}: config=${expected} path=${first}`
       );
     }
   }
+}
+
+/** Ordered approver kinds for UI (e.g. Finance → Management). */
+export function approvalPathStepsForRequestType(
+  type: UnitRequestType
+): UnitRequestApproverKind[] {
+  return normalizeApprovalPath(getApprovalPathForType(type));
+}
+
+export type ApprovalPathStepLabel = {
+  key: UnitRequestApproverKind;
+  /** enums.unitRequestApproverKind.* */
+  messageKey: UnitRequestApproverKind;
+};
+
+export function approvalPathStepLabels(
+  type: UnitRequestType
+): ApprovalPathStepLabel[] {
+  return approvalPathStepsForRequestType(type).map((key) => ({
+    key,
+    messageKey: key,
+  }));
 }

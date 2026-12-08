@@ -30,7 +30,10 @@ import {
   buildOutboundOutcomeSelectItems,
 } from "@/lib/tickets/cs-add-note-ui-items";
 import { CallLogReplyBadge } from "@/components/call-log/call-log-reply-badge";
-import { CallLogCsActions } from "@/components/call-log/call-log-cs-actions";
+import {
+  CallLogCsActions,
+  callLogCsActionsVisible,
+} from "@/components/call-log/call-log-cs-actions";
 import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
 import { useRouter } from "@/i18n/navigation";
 import { useCrudToast } from "@/hooks/use-crud-toast";
@@ -519,7 +522,19 @@ function TicketCard({
               )}
             </div>
           ) : null}
-          {isInboundCallLog && ticket.callLogReply && viewerUserId && viewerRole ? (
+          {isInboundCallLog &&
+          ticket.callLogReply &&
+          viewerUserId &&
+          viewerRole &&
+          callLogCsActionsVisible({
+            reply: ticket.callLogReply,
+            viewerId: viewerUserId,
+            viewerRole,
+            onReply:
+              canReplyToCallLogs && onReplyToCall
+                ? () => onReplyToCall(ticket.id)
+                : undefined,
+          }) ? (
             <div className="mt-3 border-t border-border/40 pt-3">
               <CallLogCsActions
                 ticketId={ticket.id}

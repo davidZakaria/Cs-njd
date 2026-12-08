@@ -3,7 +3,10 @@
 import { Phone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { CallLogCsActions } from "@/components/call-log/call-log-cs-actions";
+import {
+  CallLogCsActions,
+  callLogCsActionsVisible,
+} from "@/components/call-log/call-log-cs-actions";
 import { CallLogReplyBadge } from "@/components/call-log/call-log-reply-badge";
 import type { ActivityNotificationItem } from "@/lib/actions/notifications";
 import { formatDateTime, formatDisplayDateTime } from "@/lib/format/datetime";
@@ -122,7 +125,15 @@ export function CallLogInboxRow({
               className="h-auto min-h-5 w-full max-w-full justify-start text-start leading-snug"
             />
           ) : null}
-          {item.callLogTicketId ? (
+          {item.callLogTicketId &&
+          callLogCsActionsVisible({
+            reply: item.callLogReply,
+            viewerId: viewerUserId,
+            viewerRole,
+            onReply: onReplyToCall
+              ? () => onReplyToCall(item.callLogTicketId!, item.link ?? null)
+              : undefined,
+          }) ? (
             <CallLogCsActions
               ticketId={item.callLogTicketId}
               reply={item.callLogReply}
