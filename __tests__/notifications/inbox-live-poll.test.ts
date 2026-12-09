@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   buildInboxSnapshotUrl,
+  fetchInboxCountsSnapshot,
   fetchInboxSnapshot,
   INBOX_LIVE_POLL_INTERVAL_MS,
   isNewerSnapshot,
@@ -120,6 +121,9 @@ describe("inbox snapshot fetch", () => {
     expect(buildInboxSnapshotUrl("fr")).toBe(
       "/api/notifications/inbox?locale=en"
     );
+    expect(buildInboxSnapshotUrl("ar", "counts")).toBe(
+      "/api/notifications/inbox?locale=ar&scope=counts"
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/notifications/inbox?locale=ar",
       expect.objectContaining({ cache: "no-store", credentials: "include" })
@@ -127,6 +131,26 @@ describe("inbox snapshot fetch", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.snapshot.itemsByTab.callLogs).toHaveLength(1);
+    }
+  });
+
+  it("requests counts-only with scope=counts", async () => {
+    const countsBody = {
+      unreadCounts: fakeSnapshot.unreadCounts,
+      fetchedAt: "2026-12-09T12:00:05.000Z",
+    };
+    const fetchMock = vi.fn(async () => jsonResponse(countsBody));
+    const result = await fetchInboxCountsSnapshot(
+      "en",
+      fetchMock as unknown as typeof fetch
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/notifications/inbox?locale=en&scope=counts",
+      expect.objectContaining({ cache: "no-store", credentials: "include" })
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.snapshot.unreadCounts.total).toBe(1);
     }
   });
 
