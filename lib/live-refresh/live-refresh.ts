@@ -267,6 +267,8 @@ export type DirtyTracker = {
   markChanged: (element: BusyElementLike, now: number) => void;
   markSubmitted: (form: unknown) => void;
   isDirty: (now: number) => boolean;
+  /** True while typed input still differs from its baseline (ignores the dirty TTL). */
+  isSubstantivelyDirty: (now: number) => boolean;
   clear: () => void;
 };
 
@@ -300,6 +302,26 @@ export function createDirtyTracker(
           baselined.delete(element);
         }
       }
+    },
+    isSubstantivelyDirty(now) {
+      for (const [element] of [...changed.entries()]) {
+        if (element.isConnected === false) {
+          changed.delete(element);
+          initialValues.delete(element);
+          baselined.delete(element);
+          continue;
+        }
+        if (baselined.has(element)) {
+          const initial = initialValues.get(element);
+          if (initial !== undefined && readFieldValue(element) === initial) {
+            changed.delete(element);
+            initialValues.delete(element);
+            baselined.delete(element);
+            continue;
+          }
+        }
+      }
+      return changed.size > 0;
     },
     isDirty(now) {
       for (const [element, at] of [...changed.entries()]) {
@@ -345,11 +367,13 @@ function isOverlayBlocking(
     if (latch) latch.overlaySince = null;
     return false;
   }
-  const dirtyWhileOpen = dirty.isDirty(now);
+  if (dirty.isSubstantivelyDirty(now)) {
+    return true;
+  }
   if (!latch) return true;
   if (latch.overlaySince === null) latch.overlaySince = now;
   if (now - latch.overlaySince > LIVE_REFRESH_DIRTY_TTL_MS) {
-    return dirtyWhileOpen;
+    return false;
   }
   return true;
 }

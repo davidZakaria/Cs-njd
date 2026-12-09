@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { assignTicketAgent } from "@/lib/actions/crm";
-import { shouldResetRowFormForTicket } from "@/lib/cases/ticket-row-form-state";
-import { useRowServerDriftDirty } from "@/hooks/use-row-server-drift-dirty";
+import { useSyncedRowValue } from "@/hooks/use-synced-row-value";
 import { useCrudToast } from "@/hooks/use-crud-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,17 +40,11 @@ function TicketAgentSelect({
   }, [agentId, agentName, agents, formatStaffName, unassignedLabel]);
 
   const serverValue = agentId && items[agentId] ? agentId : "unassigned";
-  const [value, setValue] = useState(serverValue);
-  const previousTicketId = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (shouldResetRowFormForTicket(ticketId, previousTicketId.current)) {
-      setValue(serverValue);
-      previousTicketId.current = ticketId;
-    }
-  }, [ticketId, serverValue]);
-
-  useRowServerDriftDirty(`ticket:${ticketId}:agent`, value, serverValue);
+  const [value, setValue] = useSyncedRowValue(
+    `ticket:${ticketId}:agent`,
+    ticketId,
+    serverValue
+  );
 
   return (
     <>
