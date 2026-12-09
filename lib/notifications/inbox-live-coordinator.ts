@@ -68,6 +68,7 @@ type CoordinatorInternals = {
   rerunManual: boolean;
   rerunBroadcast: boolean;
   rerunLive: boolean;
+  broadcastBypassCooldown: boolean;
   timer: ReturnType<typeof setInterval> | null;
   channel: BroadcastChannel | null;
   onFocus: (() => void) | null;
@@ -90,6 +91,7 @@ const internals: CoordinatorInternals = {
   rerunManual: false,
   rerunBroadcast: false,
   rerunLive: false,
+  broadcastBypassCooldown: false,
   timer: null,
   channel: null,
   onFocus: null,
@@ -219,6 +221,7 @@ async function runPoll(trigger: InboxPollTrigger) {
     }
     if (trigger === "broadcast") {
       internals.rerunBroadcast = true;
+      internals.broadcastBypassCooldown = true;
       return;
     }
     if (trigger === "live") {
@@ -228,6 +231,11 @@ async function runPoll(trigger: InboxPollTrigger) {
   }
 
   const now = Date.now();
+  const skipBroadcastCooldown =
+    trigger === "broadcast" && internals.broadcastBypassCooldown;
+  if (skipBroadcastCooldown) {
+    internals.broadcastBypassCooldown = false;
+  }
   if (
     trigger === "interval" &&
     skipIntervalForLive({
@@ -242,10 +250,11 @@ async function runPoll(trigger: InboxPollTrigger) {
   if (
     !shouldRunInboxPoll({
       trigger,
-      inFlight: false,
+      inFlight: internals.inFlight,
       visibilityState,
       lastSuccessAt: internals.lastSuccessAt,
       lastBroadcastPollAt: internals.lastBroadcastPollAt,
+      skipBroadcastCooldown,
       now,
       idlePaused: isUserIdlePaused(now),
     })
@@ -397,6 +406,7 @@ export function resetInboxLiveCoordinatorForTests() {
   internals.rerunManual = false;
   internals.rerunBroadcast = false;
   internals.rerunLive = false;
+  internals.broadcastBypassCooldown = false;
   teardownLive();
   if (internals.timer !== null) {
     clearInterval(internals.timer);

@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { updateTicketStatus } from "@/lib/actions/crm";
-import { shouldResetRowFormForTicket } from "@/lib/cases/ticket-row-form-state";
-import { useRowServerDriftDirty } from "@/hooks/use-row-server-drift-dirty";
+import { useSyncedRowValue } from "@/hooks/use-synced-row-value";
 import { useCrudToast } from "@/hooks/use-crud-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,19 +36,12 @@ export function TicketStatusForm({
 }) {
   const tWorkflow = useTranslations("workflow");
   const { pending, notify } = useCrudToast();
-  const [value, setValue] = useState(status);
+  const [value, setValue] = useSyncedRowValue(
+    `ticket:${ticketId}:status`,
+    ticketId,
+    status
+  );
   const [override, setOverride] = useState(false);
-  const previousTicketId = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (shouldResetRowFormForTicket(ticketId, previousTicketId.current)) {
-      setValue(status);
-      setOverride(false);
-      previousTicketId.current = ticketId;
-    }
-  }, [ticketId, status]);
-
-  useRowServerDriftDirty(`ticket:${ticketId}:status`, value, status);
 
   async function handleUpdate(formData: FormData) {
     if (
