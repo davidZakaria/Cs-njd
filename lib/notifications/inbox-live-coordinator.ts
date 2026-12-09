@@ -12,12 +12,10 @@ import {
 } from "@/lib/live-refresh/user-idle";
 import type { InboxSnapshot } from "@/lib/notifications/inbox-read";
 import {
-  guardAfterAppliedBusPayload,
   guardAfterAppliedResponse,
   guardAfterMarkRead,
   INBOX_LIVE_BROADCAST_CHANNEL,
-  INBOX_LIVE_WINDOW_EVENT,
-  shouldApplyInboxBusPayload,
+  isReplayableLocalAcceptedRequest,
   shouldApplyInboxLiveResponse,
   type InboxCountsSnapshot,
   type InboxLiveBusMessage,
@@ -35,11 +33,20 @@ export type InboxLiveSubscriber = {
   onCounts: (snapshot: InboxCountsSnapshot) => void;
 };
 
+const localTabId =
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : "inbox-live-tab-test";
+
 let subscriberIdSeq = 0;
 let nextRequestId = 1;
 let sharedGuard: InboxSyncGuardState = emptyInboxSyncGuard();
-let lastFullSnapshot: InboxSnapshot | null = null;
-let lastCountsSnapshot: InboxCountsSnapshot | null = null;
+let lastAcceptedFull: { snapshot: InboxSnapshot; requestId: number } | null =
+  null;
+let lastAcceptedCounts: {
+  snapshot: InboxCountsSnapshot;
+  requestId: number;
+} | null = null;
 
 type CoordinatorInternals = {
   subscribers: Map<number, InboxLiveSubscriber>;
@@ -48,7 +55,6 @@ type CoordinatorInternals = {
   rerunManual: boolean;
   timer: ReturnType<typeof setInterval> | null;
   channel: BroadcastChannel | null;
-  onWindowMessage: ((event: Event) => void) | null;
   onFocus: (() => void) | null;
   onVisibility: (() => void) | null;
   unsubscribeIdle: (() => void) | null;
@@ -61,7 +67,6 @@ const internals: CoordinatorInternals = {
   rerunManual: false,
   timer: null,
   channel: null,
-  onWindowMessage: null,
   onFocus: null,
   onVisibility: null,
   unsubscribeIdle: null,
@@ -92,35 +97,28 @@ function needsNetworkPoll(): boolean {
 }
 
 function fanOutFull(snapshot: InboxSnapshot) {
-  lastFullSnapshot = snapshot;
-  lastCountsSnapshot = {
+  const countsFromFull: InboxCountsSnapshot = {
     unreadCounts: snapshot.unreadCounts,
     fetchedAt: snapshot.fetchedAt,
   };
   for (const sub of internals.subscribers.values()) {
     if (sub.mode === "full") {
       sub.onFullSnapshot(snapshot);
-    } else {
-      sub.onCounts(lastCountsSnapshot);
+    } else if (sub.mode === "listen-only") {
+      sub.onCounts(countsFromFull);
     }
   }
 }
 
 function fanOutCounts(snapshot: InboxCountsSnapshot) {
-  lastCountsSnapshot = snapshot;
   for (const sub of internals.subscribers.values()) {
-    if (sub.mode !== "full") {
+    if (sub.mode === "counts") {
       sub.onCounts(snapshot);
     }
   }
 }
 
-function postBusSnapshot(message: InboxLiveBusMessage) {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent(INBOX_LIVE_WINDOW_EVENT, { detail: message })
-    );
-  }
+function postBusInvalidate(message: InboxLiveBusMessage) {
   try {
     internals.channel?.postMessage(message);
   } catch {
@@ -128,78 +126,54 @@ function postBusSnapshot(message: InboxLiveBusMessage) {
   }
 }
 
-function postBusMarkRead() {
-  try {
-    internals.channel?.postMessage({ type: "mark-read" } satisfies InboxLiveBusMessage);
-  } catch {
-    // ignore
-  }
-}
-
 function handleBusMessage(message: InboxLiveBusMessage) {
-  if (message.type === "mark-read") {
-    sharedGuard = guardAfterMarkRead(sharedGuard, nextRequestId);
-    void runPoll("manual");
-    return;
-  }
-  if (message.type === "poll-now") {
-    void runPoll("manual");
-    return;
-  }
-  if (message.type === "full-snapshot") {
-    applyFullSnapshot(message.snapshot, { fromBus: true });
-    return;
-  }
-  if (message.type === "counts-snapshot") {
-    applyCountsSnapshot(message.snapshot, { fromBus: true });
-  }
+  if (message.sourceTabId === localTabId) return;
+  sharedGuard = guardAfterMarkRead(sharedGuard, nextRequestId);
+  void runPoll("manual");
 }
 
-function applyFullSnapshot(
-  snapshot: InboxSnapshot,
-  options?: { fromBus?: boolean; requestId?: number }
-) {
-  if (options?.fromBus) {
-    if (!shouldApplyInboxBusPayload(snapshot, sharedGuard)) return;
-    sharedGuard = guardAfterAppliedBusPayload(sharedGuard, snapshot.fetchedAt);
-  } else {
-    const requestId = options?.requestId;
-    if (requestId === undefined) return;
-    if (!shouldApplyInboxLiveResponse(requestId, sharedGuard)) return;
-    sharedGuard = guardAfterAppliedResponse(
-      sharedGuard,
-      requestId,
-      snapshot.fetchedAt
-    );
-  }
+function applyFullSnapshot(snapshot: InboxSnapshot, requestId: number) {
+  if (!shouldApplyInboxLiveResponse(requestId, sharedGuard)) return;
+  sharedGuard = guardAfterAppliedResponse(sharedGuard, requestId);
+  lastAcceptedFull = { snapshot, requestId };
   fanOutFull(snapshot);
-  if (!options?.fromBus) {
-    postBusSnapshot({ type: "full-snapshot", snapshot });
-  }
+  postBusInvalidate({ type: "invalidate", sourceTabId: localTabId });
 }
 
-function applyCountsSnapshot(
-  snapshot: InboxCountsSnapshot,
-  options?: { fromBus?: boolean; requestId?: number }
-) {
-  if (wantsFullPoll() && !options?.fromBus) return;
-  if (options?.fromBus) {
-    if (!shouldApplyInboxBusPayload(snapshot, sharedGuard)) return;
-    sharedGuard = guardAfterAppliedBusPayload(sharedGuard, snapshot.fetchedAt);
-  } else {
-    const requestId = options?.requestId;
-    if (requestId === undefined) return;
-    if (!shouldApplyInboxLiveResponse(requestId, sharedGuard)) return;
-    sharedGuard = guardAfterAppliedResponse(
-      sharedGuard,
-      requestId,
-      snapshot.fetchedAt
-    );
-  }
+function applyCountsSnapshot(snapshot: InboxCountsSnapshot, requestId: number) {
+  if (wantsFullPoll()) return;
+  if (!shouldApplyInboxLiveResponse(requestId, sharedGuard)) return;
+  sharedGuard = guardAfterAppliedResponse(sharedGuard, requestId);
+  lastAcceptedCounts = { snapshot, requestId };
   fanOutCounts(snapshot);
-  if (!options?.fromBus) {
-    postBusSnapshot({ type: "counts-snapshot", snapshot });
+  postBusInvalidate({ type: "invalidate", sourceTabId: localTabId });
+}
+
+function replayToSubscriber(sub: InboxLiveSubscriber): boolean {
+  if (
+    (sub.mode === "full" || sub.mode === "listen-only") &&
+    lastAcceptedFull &&
+    isReplayableLocalAcceptedRequest(lastAcceptedFull.requestId, sharedGuard)
+  ) {
+    if (sub.mode === "full") {
+      sub.onFullSnapshot(lastAcceptedFull.snapshot);
+    } else {
+      sub.onCounts({
+        unreadCounts: lastAcceptedFull.snapshot.unreadCounts,
+        fetchedAt: lastAcceptedFull.snapshot.fetchedAt,
+      });
+    }
+    return true;
   }
+  if (
+    sub.mode === "counts" &&
+    lastAcceptedCounts &&
+    isReplayableLocalAcceptedRequest(lastAcceptedCounts.requestId, sharedGuard)
+  ) {
+    sub.onCounts(lastAcceptedCounts.snapshot);
+    return true;
+  }
+  return false;
 }
 
 async function runPoll(trigger: InboxPollTrigger) {
@@ -235,13 +209,13 @@ async function runPoll(trigger: InboxPollTrigger) {
       const result = await fetchInboxSnapshot(locale);
       if (result.ok) {
         internals.lastSuccessAt = Date.now();
-        applyFullSnapshot(result.snapshot, { requestId });
+        applyFullSnapshot(result.snapshot, requestId);
       }
     } else {
       const result = await fetchInboxCountsSnapshot(locale);
       if (result.ok) {
         internals.lastSuccessAt = Date.now();
-        applyCountsSnapshot(result.snapshot, { requestId });
+        applyCountsSnapshot(result.snapshot, requestId);
       }
     }
   } finally {
@@ -255,13 +229,6 @@ async function runPoll(trigger: InboxPollTrigger) {
 
 function ensureTransport() {
   if (typeof window === "undefined") return;
-  if (!internals.onWindowMessage) {
-    internals.onWindowMessage = (event: Event) => {
-      const detail = (event as CustomEvent<InboxLiveBusMessage>).detail;
-      if (detail) handleBusMessage(detail);
-    };
-    window.addEventListener(INBOX_LIVE_WINDOW_EVENT, internals.onWindowMessage);
-  }
   if (internals.channel === null && typeof BroadcastChannel !== "undefined") {
     internals.channel = new BroadcastChannel(INBOX_LIVE_BROADCAST_CHANNEL);
     internals.channel.onmessage = (event: MessageEvent<InboxLiveBusMessage>) => {
@@ -327,8 +294,8 @@ export function getSharedInboxSyncGuard(): InboxSyncGuardState {
 export function resetInboxLiveCoordinatorForTests() {
   sharedGuard = emptyInboxSyncGuard();
   nextRequestId = 1;
-  lastFullSnapshot = null;
-  lastCountsSnapshot = null;
+  lastAcceptedFull = null;
+  lastAcceptedCounts = null;
   internals.subscribers.clear();
   internals.inFlight = false;
   internals.lastSuccessAt = null;
@@ -342,18 +309,11 @@ export function resetInboxLiveCoordinatorForTests() {
     internals.channel.close();
     internals.channel = null;
   }
-  if (internals.onWindowMessage && typeof window !== "undefined") {
-    window.removeEventListener(
-      INBOX_LIVE_WINDOW_EVENT,
-      internals.onWindowMessage
-    );
-    internals.onWindowMessage = null;
-  }
 }
 
 export function notifyInboxMarkRead() {
   sharedGuard = guardAfterMarkRead(sharedGuard, nextRequestId);
-  postBusMarkRead();
+  postBusInvalidate({ type: "mark-read", sourceTabId: localTabId });
   void runPoll("manual");
 }
 
@@ -368,10 +328,8 @@ export function registerInboxLiveSubscriber(
     ensureTimer();
   }
 
-  if (sub.mode === "full" && lastFullSnapshot) {
-    sub.onFullSnapshot(lastFullSnapshot);
-  } else if (lastCountsSnapshot) {
-    sub.onCounts(lastCountsSnapshot);
+  if (!replayToSubscriber(sub) && sub.mode !== "listen-only") {
+    void runPoll("manual");
   }
 
   return id;
@@ -388,10 +346,8 @@ export function updateInboxLiveSubscriberMode(id: number, mode: InboxLiveSubscri
   } else if (wasPolling && !pollsNow && !needsNetworkPoll()) {
     teardownTimerIfIdle();
   }
-  if (mode === "full" && lastFullSnapshot) {
-    sub.onFullSnapshot(lastFullSnapshot);
-  } else if (mode !== "full" && lastCountsSnapshot) {
-    sub.onCounts(lastCountsSnapshot);
+  if (!replayToSubscriber(sub) && mode === "counts") {
+    void runPoll("manual");
   }
 }
 
@@ -402,4 +358,13 @@ export function unregisterInboxLiveSubscriber(id: number) {
 
 export function requestInboxLivePoll(trigger: InboxPollTrigger = "manual") {
   void runPoll(trigger);
+}
+
+/** For tests — stable id when crypto is stubbed. */
+export function getInboxLiveLocalTabIdForTests(): string {
+  return localTabId;
+}
+
+export function handleInboxLiveBusMessageForTests(message: InboxLiveBusMessage) {
+  handleBusMessage(message);
 }

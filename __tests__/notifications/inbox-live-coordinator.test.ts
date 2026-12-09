@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getInboxLiveLocalTabIdForTests,
   getSharedInboxSyncGuard,
+  handleInboxLiveBusMessageForTests,
   notifyInboxMarkRead,
   registerInboxLiveSubscriber,
   requestInboxLivePoll,
@@ -122,6 +124,36 @@ describe("inbox live coordinator", () => {
     unregisterInboxLiveSubscriber(sidebarId);
   });
 
+  it("does not fan counts-only polls to listen-only subscribers", async () => {
+    vi.mocked(fetchInboxCountsSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeCounts,
+    });
+
+    const listenOnlyTotals: number[] = [];
+    const countsId = registerInboxLiveSubscriber({
+      mode: "counts",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: () => {},
+    });
+
+    const listenId = registerInboxLiveSubscriber({
+      mode: "listen-only",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: (snapshot) => {
+        listenOnlyTotals.push(snapshot.unreadCounts.total);
+      },
+    });
+
+    await requestInboxLivePoll("manual");
+    expect(listenOnlyTotals).toEqual([]);
+
+    unregisterInboxLiveSubscriber(countsId);
+    unregisterInboxLiveSubscriber(listenId);
+  });
+
   it("polls counts-only when no full subscriber is registered", async () => {
     vi.mocked(fetchInboxCountsSnapshot).mockResolvedValue({
       ok: true,
@@ -186,6 +218,58 @@ describe("inbox live coordinator", () => {
 
     unregisterInboxLiveSubscriber(pageId);
     unregisterInboxLiveSubscriber(sidebarId);
+  });
+
+  it("invalidate from another tab triggers a single local poll without snapshot payload", async () => {
+    vi.mocked(fetchInboxSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeFull,
+    });
+
+    const pageId = registerInboxLiveSubscriber({
+      mode: "full",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: () => {},
+    });
+
+    await requestInboxLivePoll("manual");
+    vi.mocked(fetchInboxSnapshot).mockClear();
+
+    handleInboxLiveBusMessageForTests({
+      type: "invalidate",
+      sourceTabId: "other-tab-fake",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchInboxSnapshot).toHaveBeenCalledTimes(1);
+
+    unregisterInboxLiveSubscriber(pageId);
+  });
+
+  it("ignores invalidate signals from the same tab id", async () => {
+    vi.mocked(fetchInboxSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeFull,
+    });
+
+    const pageId = registerInboxLiveSubscriber({
+      mode: "full",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: () => {},
+    });
+
+    await requestInboxLivePoll("manual");
+    vi.mocked(fetchInboxSnapshot).mockClear();
+
+    handleInboxLiveBusMessageForTests({
+      type: "invalidate",
+      sourceTabId: getInboxLiveLocalTabIdForTests(),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchInboxSnapshot).not.toHaveBeenCalled();
+
+    unregisterInboxLiveSubscriber(pageId);
   });
 
   it("mark-as-read triggers only one full poll in the local tab", async () => {

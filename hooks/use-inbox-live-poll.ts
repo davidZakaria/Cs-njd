@@ -24,8 +24,8 @@ export type UseInboxLivePollOptions = {
  * - `counts` — Sidebar off that page; polls unread counts only.
  * - `listen-only` — Sidebar on the notifications page; reuses the page poll.
  *
- * Mark-as-read should call `notifyInboxMarkRead()` so every subscriber and tab
- * re-reads immediately with a shared stale-response guard.
+ * After a successful mark-as-read server action, call `afterInboxMarkRead()`
+ * (not `refresh()`) so the coordinator polls exactly once.
  */
 export function useInboxLivePoll(
   locale: string,
@@ -83,5 +83,11 @@ export function useInboxLivePoll(
   return {
     refresh: () => requestInboxLivePoll("manual"),
     notifyMarkRead: notifyInboxMarkRead,
+    afterInboxMarkRead: notifyInboxMarkRead,
   };
+}
+
+/** Single coordinator poll after mark-as-read; do not also call `refresh()`. */
+export function afterInboxMarkRead() {
+  notifyInboxMarkRead();
 }

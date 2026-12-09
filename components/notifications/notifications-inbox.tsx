@@ -74,7 +74,7 @@ export function NotificationsInbox({
 
   // Live updates: 15s while visible, plus immediately on focus / tab visible.
   // Failures keep the last good list instead of clearing it.
-  const { refresh, notifyMarkRead } = useInboxLivePoll(locale, applySnapshot, {
+  const { afterInboxMarkRead } = useInboxLivePoll(locale, applySnapshot, {
     mode: "full",
   });
 
@@ -87,9 +87,8 @@ export function NotificationsInbox({
     startTransition(async () => {
       const result = await markAllActivityNotificationsAsRead(tab);
       if (result.success) {
-        notifyMarkRead();
+        afterInboxMarkRead();
       }
-      await refresh();
     });
   }
 
@@ -98,13 +97,12 @@ export function NotificationsInbox({
       if (!item.isRead) {
         const result = await markActivityNotificationAsRead(item.id);
         if (result.success) {
-          notifyMarkRead();
+          afterInboxMarkRead();
         }
       }
       if (item.link) {
         router.push(item.link);
       }
-      await refresh();
     });
   }
 
