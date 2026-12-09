@@ -1,91 +1,31 @@
 "use server";
 
 import { auth } from "@/lib/auth";
-import { pickBilingual } from "@/lib/notifications/bilingual";
-import { attachCallLogDisplayToItems } from "@/lib/notifications/call-log-inbox-display";
-import type { CallLogInboxDisplay } from "@/lib/notifications/call-log-inbox-display-types";
-import { attachCallLogReplyToItems } from "@/lib/notifications/call-log-reply";
-import { parseCallLogTicketId } from "@/lib/notifications/call-log-dedupe";
-import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
+import {
+  inboxWhereForTab,
+  mapNotificationRows,
+  readActivityNotificationsForUser,
+  readInboxUnreadCountsForUser,
+  type NotificationItem,
+  type ActivityNotificationItem,
+  type InboxUnreadCounts,
+} from "@/lib/notifications/inbox-read";
 import {
   INBOX_TAB_TO_ENUM,
   type InboxTabKey,
 } from "@/lib/notifications/inbox-types";
+import { liveNotificationChanges } from "@/lib/live/live-events";
+import { publishLiveChange } from "@/lib/live/live-publish";
 import { basePrisma } from "@/lib/prisma";
 import type { Role } from "@prisma/client";
-import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { actionFail, actionOk, type ActionResult } from "@/lib/actions/result";
 
-export type NotificationItem = {
-  id: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  link: string | null;
-  createdAt: string;
+export type {
+  NotificationItem,
+  ActivityNotificationItem,
+  InboxUnreadCounts,
 };
-
-export type ActivityNotificationItem = NotificationItem & {
-  callLogReply?: CallLogReplyInfo | null;
-  callLogDisplay?: CallLogInboxDisplay | null;
-  callLogTicketId?: string | null;
-};
-
-export type InboxUnreadCounts = {
-  callLogs: number;
-  requestsAndFiles: number;
-  overdueTasks: number;
-  total: number;
-};
-
-function mapNotificationRows(
-  items: Array<{
-    id: string;
-    title: string;
-    message: string;
-    isRead: boolean;
-    link: string | null;
-    createdAt: Date;
-  }>,
-  locale: string
-): NotificationItem[] {
-  return items.map((item) => ({
-    id: item.id,
-    title: pickBilingual(item.title, locale),
-    message: pickBilingual(item.message, locale),
-    isRead: item.isRead,
-    link: item.link,
-    createdAt: item.createdAt.toISOString(),
-  }));
-}
-
-function inboxWhereForTab(userId: string, tab: InboxTabKey) {
-  if (tab === "callLogs") {
-    return {
-      userId,
-      kind: "ACTIVITY" as const,
-      inboxTab: INBOX_TAB_TO_ENUM.callLogs,
-    };
-  }
-  if (tab === "requestsAndFiles") {
-    return {
-      userId,
-      OR: [
-        {
-          kind: "ACTIVITY" as const,
-          inboxTab: INBOX_TAB_TO_ENUM.requestsAndFiles,
-        },
-        { kind: "GENERAL" as const, inboxTab: null },
-      ],
-    };
-  }
-  return {
-    userId,
-    kind: "ACTIVITY" as const,
-    inboxTab: INBOX_TAB_TO_ENUM.overdueTasks,
-  };
-}
 
 export async function getMyNotifications(): Promise<
   ActionResult & { items?: NotificationItem[] }
@@ -128,39 +68,12 @@ export async function getMyActivityNotifications(
   if (!session?.user?.id) return actionFail("Unauthorized");
 
   const locale = await getLocale();
-
-  const rows = await basePrisma.notification.findMany({
-    where: inboxWhereForTab(session.user.id, tab),
-    orderBy: { createdAt: "desc" },
-    take: 60,
-    select: {
-      id: true,
-      title: true,
-      message: true,
-      isRead: true,
-      link: true,
-      createdAt: true,
-      dedupeKey: true,
-    },
+  const items = await readActivityNotificationsForUser({
+    userId: session.user.id,
+    role: session.user.role as Role,
+    tab,
+    locale,
   });
-
-  const mapped = mapNotificationRows(rows, locale);
-  if (tab !== "callLogs") {
-    return { success: true, items: mapped };
-  }
-
-  const inboxRows = rows.map((row) => ({ id: row.id, dedupeKey: row.dedupeKey }));
-  const [replyById, displayById] = await Promise.all([
-    attachCallLogReplyToItems(inboxRows, session.user.role as Role),
-    attachCallLogDisplayToItems(inboxRows),
-  ]);
-
-  const items: ActivityNotificationItem[] = mapped.map((item, index) => ({
-    ...item,
-    callLogReply: replyById.get(item.id) ?? null,
-    callLogDisplay: displayById.get(item.id) ?? null,
-    callLogTicketId: parseCallLogTicketId(rows[index]?.dedupeKey),
-  }));
 
   return { success: true, items };
 }
@@ -192,22 +105,7 @@ export async function getMyInboxUnreadCounts(): Promise<InboxUnreadCounts> {
     };
   }
 
-  const userId = session.user.id;
-  const [callLogs, requestsAndFiles] = await Promise.all([
-    basePrisma.notification.count({
-      where: { ...inboxWhereForTab(userId, "callLogs"), isRead: false },
-    }),
-    basePrisma.notification.count({
-      where: { ...inboxWhereForTab(userId, "requestsAndFiles"), isRead: false },
-    }),
-  ]);
-
-  return {
-    callLogs,
-    requestsAndFiles,
-    overdueTasks: 0,
-    total: callLogs + requestsAndFiles,
-  };
+  return readInboxUnreadCountsForUser(session.user.id);
 }
 
 function markReadWhereForTab(userId: string, tab?: InboxTabKey) {
@@ -258,7 +156,9 @@ export async function markActivityNotificationAsRead(
     });
   }
 
-  revalidatePath("/notifications");
+  publishLiveChange(liveNotificationChanges([session.user.id]));
+  // No revalidatePath: the inbox updates its own list and badges (inbox live coordinator),
+  // so the action response no longer carries a full re-render of the page.
   return actionOk();
 }
 
@@ -274,7 +174,9 @@ export async function markAllActivityNotificationsAsRead(
     data: { isRead: true, readAt: now },
   });
 
-  revalidatePath("/notifications");
+  publishLiveChange(liveNotificationChanges([session.user.id]));
+  // No revalidatePath: the inbox marks the tab read in place and the coordinator's single
+  // follow-up poll confirms it; other tabs hear the live change.
   return actionOk();
 }
 
@@ -293,6 +195,7 @@ export async function markNotificationAsRead(id: string): Promise<ActionResult> 
       where: { id },
       data: { isRead: true },
     });
+    publishLiveChange(liveNotificationChanges([session.user.id]));
   }
 
   return actionOk();
@@ -307,6 +210,8 @@ export async function markAllNotificationsAsRead(): Promise<ActionResult> {
     data: { isRead: true },
   });
 
-  revalidatePath("/", "layout");
+  publishLiveChange(liveNotificationChanges([session.user.id]));
+  // No revalidatePath("/", "layout"): that re-rendered whatever page the user was on. The
+  // bell re-reads its own list; other tabs hear the live change.
   return actionOk();
 }

@@ -271,7 +271,7 @@ export function AuditLogsPanel({
       </div>
 
       <div className="min-w-0 rounded-md border">
-        <Table>
+        <Table stickyHeader>
           <TableHeader>
             <TableRow>
               <TableHead>{t("action")}</TableHead>

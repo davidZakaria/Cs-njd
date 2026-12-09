@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell } from "lucide-react";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 
@@ -24,7 +24,11 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { buttonVariants } from "@/components/ui/button";
 import { isTwoFactorResetReviewLink } from "@/lib/auth/two-factor-reset-links";
+import { useVisiblePoll } from "@/hooks/use-visible-poll";
 import { cn } from "@/lib/utils";
+import type { LiveTopic } from "@/lib/live/live-events";
+
+const BELL_LIVE_TOPICS: readonly LiveTopic[] = ["notification"];
 
 function formatRelativeTime(iso: string, locale: string) {
   const date = new Date(iso);
@@ -111,10 +115,33 @@ export function NotificationBell({ locale }: { locale: string }) {
     };
   }, [open]);
 
-  function handleMarkAllRead() {
-    startTransition(async () => {
-      await markAllNotificationsAsRead();
+  // The bell used to load only on mount and when opened, so its badge went stale.
+  // While closed, only the cheap unread count is re-read; the list loads when it opens.
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  const poll = useCallback(async () => {
+    if (openRef.current) {
       await refresh();
+      return;
+    }
+    setUnreadCount(await getMyUnreadNotificationCount());
+  }, [refresh]);
+  useVisiblePoll(poll, { liveTopics: BELL_LIVE_TOPICS });
+
+  function handleMarkAllRead() {
+    // Only the bell changes; the action no longer re-renders the page underneath.
+    setUnreadCount(0);
+    setItems((prev) => prev.map((item) => (item.isRead ? item : { ...item, isRead: true })));
+    startTransition(async () => {
+      try {
+        await markAllNotificationsAsRead();
+      } catch {
+        // Failed (e.g. a tab left open across a deploy: the update bar explains it).
+      }
+      // Re-read either way so the bell shows the real state.
+      await refresh().catch(() => undefined);
     });
   }
 

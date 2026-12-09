@@ -459,7 +459,11 @@ function TicketCard({
       </div>
       {isInboundCallLog && ticket.callLogReply ? (
         <div className="mt-2">
-          <CallLogReplyBadge reply={ticket.callLogReply} locale={locale} />
+          <CallLogReplyBadge
+            reply={ticket.callLogReply}
+            locale={locale}
+            waitingSince={ticket.createdAt}
+          />
         </div>
       ) : null}
 
@@ -780,11 +784,19 @@ export function UnitTimelineCrud({
 
   function handleLogCall() {
     runAction(
-      () =>
-        logCallQuickAction({
+      async () => {
+        const result = await logCallQuickAction({
           unitId,
           notes: callNotes.trim(),
-        }),
+        });
+        if (result.success) {
+          const { notifyInboxLocalMutation } = await import(
+            "@/lib/notifications/inbox-live-coordinator"
+          );
+          notifyInboxLocalMutation();
+        }
+        return result;
+      },
       "created",
       tWorkflow("logCall")
     );

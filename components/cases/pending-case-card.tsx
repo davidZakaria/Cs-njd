@@ -22,6 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { StatusPill } from "@/components/ui/status-pill";
+import { ticketStatusTone } from "@/lib/ui/status-tone";
 
 const TICKET_STATUSES = ["PENDING", "ENGINEERING", "LEGAL", "RESOLVED"] as const;
 
@@ -120,9 +122,9 @@ export function PendingCaseCard({
               <Badge variant="outline" className="font-normal">
                 <LocaleIdentifierText kind="unitCode">{unitCode}</LocaleIdentifierText>
               </Badge>
-              <Badge variant="secondary">
+              <StatusPill tone={ticketStatusTone(status)}>
                 {labels.ticketStatus(status)}
-              </Badge>
+              </StatusPill>
               {openCount > 1 ? (
                 <Badge variant="outline">
                   {t("openCount", { count: formatCount(openCount) })}
@@ -200,7 +202,9 @@ export function PendingCaseCard({
             {clientName}
           </Link>
           <Badge variant="outline">{labels.ticketCategory(category)}</Badge>
-          <Badge variant="secondary">{labels.ticketStatus(status)}</Badge>
+          <StatusPill tone={ticketStatusTone(status)}>
+            {labels.ticketStatus(status)}
+          </StatusPill>
           {openCount > 1 && (
             <Badge variant="outline">{t("openCount", { count: formatCount(openCount) })}</Badge>
           )}

@@ -48,6 +48,9 @@ import { SidebarActivityNotificationsLink } from "@/components/layout/sidebar-ac
 import { SidebarOperationsRequestsLink } from "@/components/layout/sidebar-operations-requests-link";
 import { GlobalAnnouncementBanner } from "@/components/layout/global-announcement-banner";
 import { GlobalSpotlight } from "@/components/layout/global-spotlight";
+import { LiveRefresh } from "@/components/layout/live-refresh";
+import { AppUpdateBar } from "@/components/layout/app-update-bar";
+import { SessionSync } from "@/components/layout/session-sync";
 import { JCommunitiesLogo } from "@/components/brand/j-communities-logo";
 
 const iconMap = {
@@ -83,7 +86,10 @@ function DashboardTopBar() {
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2 [dir=rtl]:flex-row-reverse">
           <SidebarTrigger className="shrink-0 transition-transform duration-300 active:scale-95" />
-          <JCommunitiesLogo height={26} className="max-w-[min(100%,12rem)]" />
+          <JCommunitiesLogo
+            height={26}
+            className="max-w-[min(100%,12rem)] md:hidden"
+          />
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <NotificationBell locale={locale} />
@@ -174,14 +180,19 @@ export function AppSidebar({ role }: { role: Role }) {
 export function DashboardShell({
   role,
   announcementText,
+  sessionCookieStale = false,
   children,
 }: {
   role: Role;
   announcementText?: string | null;
+  /** The session cookie carries an older role than the database (see SessionSync). */
+  sessionCookieStale?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <SidebarProvider>
+      <LiveRefresh />
+      <SessionSync cookieStale={sessionCookieStale} />
       {role !== "ENGINEER" ? <GlobalSpotlight /> : null}
       <AppSidebar role={role} />
       <SidebarInset className="min-h-svh min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
@@ -189,6 +200,7 @@ export function DashboardShell({
           {announcementText ? (
             <GlobalAnnouncementBanner text={announcementText} />
           ) : null}
+          <AppUpdateBar />
           <DashboardTopBar />
           <div className="flex-1 animate-fade-in">{children}</div>
         </div>

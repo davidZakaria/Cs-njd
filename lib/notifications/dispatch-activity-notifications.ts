@@ -2,6 +2,8 @@ import { formatCallLogNotesForDisplay } from "@/lib/calls/call-log-notes";
 import { isCommunityManagementRole } from "@/lib/auth/unit-roles";
 import { callLogDedupeKey } from "@/lib/notifications/call-log-dedupe";
 import { encodeBilingual } from "@/lib/notifications/bilingual";
+import { liveNotificationChanges } from "@/lib/live/live-events";
+import { publishLiveChange } from "@/lib/live/live-publish";
 import { basePrisma } from "@/lib/prisma";
 
 type UnitContext = {
@@ -128,4 +130,5 @@ export async function dispatchCallLogActivity(input: {
     }),
     skipDuplicates: true,
   });
+  publishLiveChange(liveNotificationChanges(recipientIds));
 }

@@ -124,7 +124,7 @@ export function NotificationsLogTable({ rows }: { rows: NotificationLogRow[] }) 
       </div>
 
       <div className="rounded-xl border">
-        <Table>
+        <Table stickyHeader>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

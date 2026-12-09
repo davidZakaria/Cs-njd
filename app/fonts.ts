@@ -1,3 +1,4 @@
+import { Fraunces } from "next/font/google";
 import localFont from "next/font/local";
 
 /** Arabic body — tables, forms, paragraphs (bundled; no build-time Google fetch). */
@@ -91,10 +92,23 @@ export const geistMono = localFont({
   display: "swap",
 });
 
+/**
+ * English page titles only (h1 in the dashboard shell). One weight, Latin
+ * subset: next/font self-hosts it, so there is no runtime request to Google.
+ * Arabic headings never use it (see globals.css).
+ */
+export const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["600"],
+  variable: "--font-serif-display",
+  display: "swap",
+});
+
 /** All font CSS variables — load every face once; locale picks active families in layout. */
 export const fontVariables = [
   tajawal.variable,
   cairo.variable,
   plusJakartaSans.variable,
   geistMono.variable,
+  fraunces.variable,
 ].join(" ");

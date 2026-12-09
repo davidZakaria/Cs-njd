@@ -1,19 +1,21 @@
 "use client";
 
 import { Inbox } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
 import { getUnreadOperationsArchiveFileInboxCountAction } from "@/lib/actions/archive-file-request";
+import { useVisiblePoll } from "@/hooks/use-visible-poll";
+import type { LiveTopic } from "@/lib/live/live-events";
+
+const REQUEST_LIVE_TOPICS: readonly LiveTopic[] = ["request"];
 import { Badge } from "@/components/ui/badge";
 import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
-
-const POLL_MS = 30_000;
 
 export function SidebarOperationsRequestsLink() {
   const t = useTranslations("nav");
@@ -22,24 +24,28 @@ export function SidebarOperationsRequestsLink() {
   const active = pathname === href || pathname.startsWith(`${href}/`);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  const load = useCallback(async () => {
+    const count = await getUnreadOperationsArchiveFileInboxCountAction();
+    setUnreadCount(count);
+  }, []);
+
+  // Read on mount and whenever the user navigates...
   useEffect(() => {
     let cancelled = false;
 
-    async function load() {
+    async function loadOnNavigate() {
       const count = await getUnreadOperationsArchiveFileInboxCountAction();
       if (!cancelled) setUnreadCount(count);
     }
 
-    void load();
-    const timer = window.setInterval(() => {
-      void load();
-    }, POLL_MS);
-
+    void loadOnNavigate();
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
     };
   }, [pathname]);
+
+  // ...and keep it live every 15s while the tab is visible (and on focus).
+  useVisiblePoll(load, { liveTopics: REQUEST_LIVE_TOPICS });
 
   return (
     <SidebarMenuItem>

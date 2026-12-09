@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ColumnDef,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
@@ -13,13 +12,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { RemovableFilterChip } from "@/components/filters/removable-filter-chip";
 import { formatDateTime } from "@/lib/format/datetime";
 import { formatLocaleInteger } from "@/lib/format/locale-display";
-import { Link, useRouter } from "@/i18n/navigation";
-import { updateTicketStatus } from "@/lib/actions/crm";
-import { useCrudToast } from "@/hooks/use-crud-toast";
+import { useRouter } from "@/i18n/navigation";
+import {
+  CASES_TABLE_COLUMNS,
+  type CasesTableMeta,
+} from "@/components/cases/cases-table-columns";
 import { isAwaitingResponseNote } from "@/lib/import/master-cases";
-import { OPEN_TICKET_STATUSES } from "@/lib/cases/workflow";
 import { useDomainLabels } from "@/hooks/use-domain-labels";
-import { TicketAgentAssignForm } from "@/components/cases/ticket-agent-assign-form";
+import { useStableValue } from "@/hooks/use-stable-value";
+import { clampPageIndex } from "@/lib/ui/list-pagination";
 import {
   isUnassignedAgentName,
   UNASSIGNED_AGENT_FILTER,
@@ -33,12 +34,6 @@ import {
 } from "@/lib/cases/cases-filter-url";
 import { PENDING_PARTY_CHART_KEYS } from "@/lib/executive/chart-theme";
 import { filterCaseDashboardRows } from "@/lib/cases/case-dashboard-filters";
-import { isFollowUpDue } from "@/lib/cases/follow-up-sprint";
-import {
-  confirmManagementOverride,
-  ManagementOverrideCheckbox,
-} from "@/components/workflow/management-override-field";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -57,7 +52,6 @@ import {
 } from "@/components/ui/table";
 import { ExportCsvButton } from "@/components/export/export-csv-button";
 import { cn } from "@/lib/utils";
-import { UnitDisplayFieldsCompactLine } from "@/components/units/unit-display-fields-compact-line";
 import type { SerializableUnitDisplayFields } from "@/lib/units/unit-display-fields";
 
 export type CaseRow = {
@@ -110,86 +104,16 @@ function categoryFilterRank(category: string) {
   return index === -1 ? CATEGORY_FILTER_ORDER.length : index;
 }
 
-function TicketStatusForm({
-  ticketId,
-  status,
-  statusItems,
-  saveLabel,
-  canUseManagementOverride,
-}: {
-  ticketId: string;
-  status: string;
-  statusItems: Record<string, string>;
-  saveLabel: string;
-  canUseManagementOverride: boolean;
-}) {
-  const tWorkflow = useTranslations("workflow");
-  const { pending, notify } = useCrudToast();
-  const [value, setValue] = useState(status);
-  const [override, setOverride] = useState(false);
-
-  async function handleUpdate(formData: FormData) {
-    if (
-      !confirmManagementOverride(
-        value,
-        override,
-        tWorkflow("override.confirm")
-      )
-    ) {
-      return;
-    }
-    notify(await updateTicketStatus(formData), "saved");
-  }
-
-  return (
-    <form action={handleUpdate} className="flex flex-col gap-2">
-      <input type="hidden" name="id" value={ticketId} />
-      <input type="hidden" name="status" value={value} />
-      <div className="flex flex-wrap gap-2">
-        <Select
-          value={value}
-          onValueChange={(next) => {
-            if (next != null) {
-              setValue(next);
-              if (next !== "RESOLVED") setOverride(false);
-            }
-          }}
-          items={statusItems}
-        >
-          <SelectTrigger className="w-[9.5rem]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TICKET_STATUSES.map((ticketStatus) => (
-              <SelectItem key={ticketStatus} value={ticketStatus}>
-                {statusItems[ticketStatus]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button type="submit" size="sm" disabled={pending}>
-          {saveLabel}
-        </Button>
-      </div>
-      <ManagementOverrideCheckbox
-        visible={canUseManagementOverride && value === "RESOLVED"}
-        checked={override}
-        onCheckedChange={setOverride}
-      />
-    </form>
-  );
-}
-
-const CASE_TABLE_MIN_WIDTH = "min-w-[86.5rem]";
+const CASE_TABLE_MIN_WIDTH = "min-w-[75rem]";
 
 const CASE_COLUMN_CLASS: Record<string, string> = {
-  unit: "w-[11rem] min-w-[11rem] max-w-[11rem]",
+  unit: "w-[12rem] min-w-[12rem] max-w-[12rem]",
   client: "w-[9rem] min-w-[9rem] max-w-[9rem]",
   category: "w-[8.5rem] min-w-[8.5rem] max-w-[8.5rem]",
   notes: "w-[16rem] min-w-[16rem] max-w-[16rem]",
   agent: "w-[12rem] min-w-[12rem] max-w-[12rem]",
-  status: "w-[8.5rem] min-w-[8.5rem] max-w-[8.5rem]",
-  manage: "w-[12rem] min-w-[12rem] max-w-[12rem]",
+  status: "w-[12rem] min-w-[12rem] max-w-[12rem]",
+  manage: "w-[5.5rem] min-w-[5.5rem] max-w-[5.5rem]",
 };
 
 function CaseTableHeaderCell({
@@ -221,7 +145,7 @@ export function CasesTable({
   defaultAgentFilter = "all",
   defaultFollowUpFilter = "all",
   defaultPendingPartyFilter = "all",
-  defaultPageFilters,
+  defaultPageFilters: defaultPageFiltersProp,
   viewerUserId,
   defaultCollapsed = false,
   canExport = true,
@@ -251,8 +175,24 @@ export function CasesTable({
   const tFilters = useTranslations("filters");
   const labels = useDomainLabels();
   const router = useRouter();
+  // Live refresh sends the filters as a new object every time; keep the old reference
+  // while the content is the same.
+  const defaultPageFilters = useStableValue(defaultPageFiltersProp);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [query, setQuery] = useState("");
+  /** Ticket ids whose row is in edit mode (assign / status controls shown). */
+  const [editingIds, setEditingIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const setRowEditing = useCallback((ticketId: string, editing: boolean) => {
+    setEditingIds((prev) => {
+      if (prev.has(ticketId) === editing) return prev;
+      const next = new Set(prev);
+      if (editing) next.add(ticketId);
+      else next.delete(ticketId);
+      return next;
+    });
+  }, []);
   const resolvedInitialFilters = useMemo((): CasesPageFilters => {
     if (defaultPageFilters) return defaultPageFilters;
     return {
@@ -488,140 +428,80 @@ export function CasesTable({
     [filtered, labels, categoryLabels, locale, t]
   );
 
-  const columns = useMemo<ColumnDef<CaseRow>[]>(() => {
-    const cols: ColumnDef<CaseRow>[] = [
-      {
-        accessorKey: "unit",
-        header: t("unit"),
-        cell: ({ row }) => (
-          <div className="max-w-[11rem] sm:max-w-[14rem]">
-            <Link
-              href={`/units/${row.original.unitId}`}
-              className="block truncate font-medium hover:underline"
-              title={`${labels.project(row.original.project)} · ${row.original.unitCode}`}
-            >
-              {labels.project(row.original.project)} · {row.original.unitCode}
-            </Link>
-            {row.original.unitDisplayFields ? (
-              <UnitDisplayFieldsCompactLine
-                fields={row.original.unitDisplayFields}
-                locale={locale}
-                maxWidthClass="max-w-full"
-              />
-            ) : null}
-          </div>
-        ),
+  const tableMeta = useMemo(
+    (): CasesTableMeta => ({
+      locale,
+      categoryLabels,
+      canAssign,
+      canUseManagementOverride,
+      agents,
+      rowStatusItems,
+      saveLabel: tCommon("save"),
+      editLabel: tCommon("edit"),
+      cancelLabel: tCommon("cancel"),
+      editingIds,
+      setRowEditing,
+      assignLabel: t("assign"),
+      unassignedLabel: t("unassigned"),
+      awaitingResponseLabel: t("awaitingResponse"),
+      dueTodayLabel: tFilters("dueToday"),
+      formatProject: labels.project,
+      formatStaffName: labels.staffName,
+      formatTicketStatus: labels.ticketStatus,
+      formatPendingParty: labels.pendingParty,
+      headers: {
+        unit: t("unit"),
+        client: t("client"),
+        category: t("category"),
+        notes: t("caseNotes"),
+        agent: canAssign ? t("assignToCs") : t("agent"),
+        status: t("status"),
+        actions: tCommon("actions"),
       },
-      {
-        accessorKey: "client",
-        header: t("client"),
-        cell: ({ row }) => (
-          <span className="block max-w-[10rem] truncate" title={row.original.client}>
-            {row.original.client}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "category",
-        header: t("category"),
-        cell: ({ row }) => (
-          <Badge variant="outline">
-            {categoryLabels[row.original.category] ?? row.original.category}
-          </Badge>
-        ),
-      },
-      {
-        accessorKey: "notes",
-        header: t("caseNotes"),
-        cell: ({ row }) => (
-          <p
-            className="max-w-md whitespace-normal line-clamp-3 text-sm leading-snug"
-            title={row.original.notes}
-          >
-            {isAwaitingResponseNote(row.original.notes) ? (
-              <span className="text-amber-600 dark:text-amber-400">
-                {t("awaitingResponse")}
-              </span>
-            ) : (
-              row.original.notes
-            )}
-          </p>
-        ),
-      },
-      {
-        id: "agent",
-        header: canAssign ? t("assignToCs") : t("agent"),
-        cell: ({ row }) =>
-          canAssign ? (
-            <TicketAgentAssignForm
-              ticketId={row.original.id}
-              agentId={row.original.agentId}
-              agentName={row.original.agent}
-              agents={agents}
-              assignLabel={t("assign")}
-              unassignedLabel={t("unassigned")}
-              formatStaffName={labels.staffName}
-            />
-          ) : (
-            <span className="text-sm">
-              {row.original.effectiveAgent
-                ? labels.staffName(row.original.effectiveAgent)
-                : t("unassigned")}
-            </span>
-          ),
-      },
-      {
-        id: "status",
-        header: t("status"),
-        cell: ({ row }) => (
-          <div className="flex flex-col gap-1">
-            <span className="text-sm">{labels.ticketStatus(row.original.status)}</span>
-            {row.original.pendingParty !== "NONE" ? (
-              <Badge variant="secondary" className="w-fit text-xs">
-                {labels.pendingParty(row.original.pendingParty)}
-              </Badge>
-            ) : null}
-            {isFollowUpDue(row.original.nextFollowUpDate) ? (
-              <Badge variant="destructive" className="w-fit text-xs">
-                {tFilters("dueToday")}
-              </Badge>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        id: "manage",
-        header: tCommon("actions"),
-        cell: ({ row }) => (
-          <div className="flex min-w-[12rem] flex-col gap-2 whitespace-normal">
-            <TicketStatusForm
-              ticketId={row.original.id}
-              status={row.original.status}
-              statusItems={rowStatusItems}
-              saveLabel={tCommon("save")}
-              canUseManagementOverride={canUseManagementOverride}
-            />
-          </div>
-        ),
-      },
-    ];
-
-    return cols;
-  }, [agents, canAssign, canUseManagementOverride, categoryLabels, labels, rowStatusItems, t, tCommon, tFilters]);
+    }),
+    [
+      agents,
+      canAssign,
+      canUseManagementOverride,
+      categoryLabels,
+      editingIds,
+      labels,
+      locale,
+      rowStatusItems,
+      setRowEditing,
+      t,
+      tCommon,
+      tFilters,
+    ]
+  );
 
   const table = useReactTable({
     data: filtered,
-    columns,
+    columns: CASES_TABLE_COLUMNS,
+    meta: tableMeta,
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    autoResetPageIndex: true,
+    // Live refresh replaces `data` often; the page the user is on must survive that.
+    // Filter changes reset the page explicitly (see the effect below).
+    autoResetPageIndex: false,
     initialState: { pagination: { pageSize: 20 } },
   });
 
   const pageIndex = table.getState().pagination.pageIndex;
   const pageSize = table.getState().pagination.pageSize;
   const total = filtered.length;
+  const filterSignature = JSON.stringify([urlFilters, query]);
+  useEffect(() => {
+    table.setPageIndex(0);
+  }, [filterSignature, table]);
+  useEffect(() => {
+    const nextIndex = clampPageIndex(pageIndex, total, pageSize);
+    if (nextIndex !== pageIndex) {
+      table.setPageIndex(nextIndex);
+    }
+  }, [pageIndex, pageSize, table, total]);
   const from = total === 0 ? 0 : pageIndex * pageSize + 1;
   const to = Math.min((pageIndex + 1) * pageSize, total);
 
@@ -653,6 +533,7 @@ export function CasesTable({
         <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
         <Input
+          data-live-refresh-ignore=""
           placeholder={tCommon("search")}
           value={query}
           onChange={(e) => {
@@ -862,7 +743,7 @@ export function CasesTable({
         <table
           data-slot="table"
           className={cn(
-            "w-max table-fixed border-separate border-spacing-0 caption-bottom text-sm",
+            "w-full table-fixed border-separate border-spacing-0 caption-bottom text-sm",
             CASE_TABLE_MIN_WIDTH
           )}
         >
@@ -874,7 +755,7 @@ export function CasesTable({
               />
             ))}
           </colgroup>
-          <TableHeader className="sticky top-0 z-20 bg-background [&_tr]:border-b [&_tr]:shadow-[inset_0_-1px_0_0_hsl(var(--border))]">
+          <TableHeader className="sticky top-0 z-20 bg-background [&_tr]:border-b [&_tr]:shadow-[inset_0_-1px_0_0_var(--border)]">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="hover:bg-transparent">
                 {headerGroup.headers.map((header) => (
@@ -906,7 +787,7 @@ export function CasesTable({
                     <TableCell
                       key={cell.id}
                       className={cn(
-                        "align-top overflow-hidden whitespace-normal break-words bg-background",
+                        "overflow-hidden whitespace-normal break-words border-b border-border/70 px-3 py-2 align-middle",
                         CASE_COLUMN_CLASS[cell.column.id]
                       )}
                     >
@@ -917,7 +798,7 @@ export function CasesTable({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
+                <TableCell colSpan={CASES_TABLE_COLUMNS.length} className="h-24 text-center">
                   {tCommon("noResults")}
                 </TableCell>
               </TableRow>

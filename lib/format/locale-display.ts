@@ -26,16 +26,28 @@ export function formatLocaleMessageNumber(
   return formatLocaleInteger(value, locale);
 }
 
+/** Constructing Intl.NumberFormat is slow; tables format many numbers per render. */
+const numberFormatCache = new Map<string, Intl.NumberFormat>();
+
 /** Counts, KPIs, pagination, table metrics (not identifiers). */
 export function formatLocaleNumber(
   value: number,
   locale: string,
   options?: Intl.NumberFormatOptions
 ): string {
-  return new Intl.NumberFormat(resolveNumberFormatLocale(locale), {
+  const intlLocale = resolveNumberFormatLocale(locale);
+  const resolved: Intl.NumberFormatOptions = {
     numberingSystem: numberingSystemForLocale(locale),
     ...options,
-  }).format(value);
+  };
+  const key = `${intlLocale}|${JSON.stringify(resolved)}`;
+  let formatter = numberFormatCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(intlLocale, resolved);
+    if (numberFormatCache.size > 200) numberFormatCache.clear();
+    numberFormatCache.set(key, formatter);
+  }
+  return formatter.format(value);
 }
 
 export function formatLocaleInteger(value: number, locale: string): string {

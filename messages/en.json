@@ -310,6 +310,7 @@
     "title": "Notifications",
     "subtitle": "Call activity and request or scanned-copy alerts.",
     "markAllRead": "Mark tab as read",
+    "tabUnreadBadgeLabel": "{count} unread",
     "emptyCallLogs": "No logged calls yet. When someone logs a call, it will appear here.",
     "loggedBy": "Logged by {name}",
     "callLogReply": {
@@ -2480,5 +2481,17 @@
       "weeklyTrend": "Weekly case activity",
       "leaderboard": "CS resolved this month"
     }
+  },
+  "appUpdate": {
+    "available": "A new version of the app is available.",
+    "actionFailed": "This page is out of date, so your last change wasn't saved. Refresh the page and try again.",
+    "refresh": "Refresh",
+    "later": "Later"
+  },
+  "waitingAge": {
+    "minutes": "{count}m",
+    "hours": "{count}h",
+    "days": "{count}d",
+    "label": "Waiting for {age}"
   }
 }

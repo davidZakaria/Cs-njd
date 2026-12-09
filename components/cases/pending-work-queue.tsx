@@ -1,3 +1,4 @@
+import { CheckCircle2 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import type { PendingWorkUnit } from "@/lib/cases/pending-work";
@@ -7,7 +8,8 @@ import {
 } from "@/lib/cases/pending-work";
 import { CsPendingWorkDashboard } from "@/components/cases/cs-pending-work-dashboard";
 import { PendingCaseCard } from "@/components/cases/pending-case-card";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { getDomainLabels } from "@/lib/i18n/domain-labels";
 
 type AgentOption = { id: string; name: string };
@@ -78,9 +80,7 @@ export async function PendingWorkQueue({
     if (!hasAny) {
       return (
         <Card>
-          <CardContent className="py-6 text-center text-sm text-muted-foreground">
-            {t("empty")}
-          </CardContent>
+          <EmptyState icon={<CheckCircle2 />} title={t("empty")} />
         </Card>
       );
     }
@@ -120,9 +120,7 @@ export async function PendingWorkQueue({
   if (list.length === 0) {
     return (
       <Card>
-        <CardContent className="py-6 text-center text-sm text-muted-foreground">
-          {t("empty")}
-        </CardContent>
+        <EmptyState icon={<CheckCircle2 />} title={t("empty")} />
       </Card>
     );
   }

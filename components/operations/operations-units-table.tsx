@@ -134,6 +134,7 @@ export function OperationsUnitsTable({
         <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
           <label className="text-xs text-muted-foreground">{t("search")}</label>
           <Input
+            data-live-refresh-ignore=""
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => {
@@ -206,7 +207,7 @@ export function OperationsUnitsTable({
       </div>
 
       <div className="overflow-x-auto rounded-md border">
-        <Table>
+        <Table stickyHeader>
           <TableHeader>
             <TableRow>
               <TableHead>{t("table.project")}</TableHead>

@@ -9,18 +9,11 @@ import {
 } from "@/lib/units/unit-display-fields";
 import { cn } from "@/lib/utils";
 
-export function UnitDisplayFieldsCompactLine({
-  fields,
-  locale,
-  className,
-  maxWidthClass = "max-w-[14rem]",
-}: {
-  fields: SerializableUnitDisplayFields;
-  locale: string;
-  className?: string;
-  /** Narrower for dense tables at 1024px */
-  maxWidthClass?: string;
-}) {
+/** The "Delivery … · Contract … · Finishing …" text, for lines and tooltips. */
+export function useUnitDisplayFieldsLine(
+  fields: SerializableUnitDisplayFields,
+  locale: string
+) {
   const t = useTranslations("units.displayFieldsCompact");
   const tSummary = useTranslations("units.csSummary");
   const labels = useDomainLabels();
@@ -33,7 +26,22 @@ export function UnitDisplayFieldsCompactLine({
     ? labels.finishingType(fields.finishingType)
     : tSummary("notSet");
 
-  const line = `${t("delivery")} ${delivery} · ${t("contract")} ${contract} · ${t("finishing")} ${finishing}`;
+  return `${t("delivery")} ${delivery} · ${t("contract")} ${contract} · ${t("finishing")} ${finishing}`;
+}
+
+export function UnitDisplayFieldsCompactLine({
+  fields,
+  locale,
+  className,
+  maxWidthClass = "max-w-[14rem]",
+}: {
+  fields: SerializableUnitDisplayFields;
+  locale: string;
+  className?: string;
+  /** Narrower for dense tables at 1024px */
+  maxWidthClass?: string;
+}) {
+  const line = useUnitDisplayFieldsLine(fields, locale);
 
   return (
     <p

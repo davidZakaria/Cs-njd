@@ -3,7 +3,6 @@
 import { Eye, MessageSquareReply, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
-import { useRouter } from "@/i18n/navigation";
 import { toast } from "sonner";
 
 import {
@@ -16,6 +15,7 @@ import {
   viewerMayClearCallLogUnderReview,
 } from "@/lib/notifications/call-log-reply-types";
 import { Button } from "@/components/ui/button";
+import { notifyInboxLocalMutation } from "@/lib/notifications/inbox-live-coordinator";
 import { cn } from "@/lib/utils";
 
 export function callLogCsActionsVisible(input: {
@@ -62,7 +62,6 @@ export function CallLogCsActions({
   layout?: "row" | "stack";
 }) {
   const t = useTranslations("activityNotifications.callLogReply");
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   if (
@@ -93,7 +92,7 @@ export function CallLogCsActions({
         return;
       }
       toast.success(t("actionSaved"));
-      router.refresh();
+      notifyInboxLocalMutation();
     });
   };
 

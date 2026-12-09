@@ -1,11 +1,11 @@
 "use client";
 
 import { Bell } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
-import { getMyInboxUnreadCounts } from "@/lib/actions/notifications";
+import { useInboxLivePoll } from "@/hooks/use-inbox-live-poll";
 import { Badge } from "@/components/ui/badge";
 import {
   SidebarMenuButton,
@@ -13,34 +13,41 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
-const POLL_MS = 30_000;
-
 export function SidebarActivityNotificationsLink() {
-  const t = useTranslations("nav");
+  const tNav = useTranslations("nav");
+  const tInbox = useTranslations("activityNotifications");
   const pathname = usePathname();
   const href = "/notifications";
   const active =
     pathname === href || pathname.startsWith(`${href}/`);
+  const locale = useLocale();
   const [unreadCount, setUnreadCount] = useState(0);
+  const onNotificationsPage = active;
 
-  useEffect(() => {
-    let cancelled = false;
+  const pollMode = useMemo(
+    () => (onNotificationsPage ? "listen-only" : "counts"),
+    [onNotificationsPage]
+  );
 
-    async function load() {
-      const counts = await getMyInboxUnreadCounts();
-      if (!cancelled) setUnreadCount(counts.total);
+  useInboxLivePoll(
+    locale,
+    () => {
+      /* full snapshots are delivered via onCounts when listen-only */
+    },
+    {
+      mode: pollMode,
+      onCounts: (snapshot) => {
+        setUnreadCount(snapshot.unreadCounts.total);
+      },
     }
+  );
 
-    void load();
-    const timer = window.setInterval(() => {
-      void load();
-    }, POLL_MS);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [pathname]);
+  const display =
+    unreadCount > 99 ? "99+" : unreadCount > 0 ? String(unreadCount) : null;
+  const unreadLabel =
+    display !== null
+      ? tInbox("tabUnreadBadgeLabel", { count: display })
+      : undefined;
 
   return (
     <SidebarMenuItem>
@@ -53,13 +60,15 @@ export function SidebarActivityNotificationsLink() {
         render={<Link href={href} />}
       >
         <Bell className="h-4 w-4 shrink-0" />
-        <span className="flex-1 truncate">{t("activityNotifications")}</span>
-        {unreadCount > 0 ? (
+        <span className="flex-1 truncate">{tNav("activityNotifications")}</span>
+        {display !== null ? (
           <Badge
             variant="destructive"
             className="ms-auto h-5 min-w-5 justify-center px-1 text-[10px]"
+            title={unreadLabel}
+            aria-label={unreadLabel}
           >
-            {unreadCount > 99 ? "99+" : unreadCount}
+            {display}
           </Badge>
         ) : null}
       </SidebarMenuButton>
