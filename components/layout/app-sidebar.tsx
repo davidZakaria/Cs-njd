@@ -83,7 +83,10 @@ function DashboardTopBar() {
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2 [dir=rtl]:flex-row-reverse">
           <SidebarTrigger className="shrink-0 transition-transform duration-300 active:scale-95" />
-          <JCommunitiesLogo height={26} className="max-w-[min(100%,12rem)]" />
+          <JCommunitiesLogo
+            height={26}
+            className="max-w-[min(100%,12rem)] md:hidden"
+          />
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <NotificationBell locale={locale} />

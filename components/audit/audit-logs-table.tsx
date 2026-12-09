@@ -1,5 +1,6 @@
 "use client";
 
+import { Inbox } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -16,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export type AuditLogRow = {
   id: string;
@@ -48,7 +50,7 @@ export function AuditLogsTable({ rows }: { rows: AuditLogRow[] }) {
 
   return (
     <div className="rounded-md border">
-      <Table>
+      <Table stickyHeader>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
@@ -78,11 +80,8 @@ export function AuditLogsTable({ rows }: { rows: AuditLogRow[] }) {
             ))
           ) : (
             <TableRow>
-              <TableCell
-                colSpan={columns.length}
-                className="h-24 text-center text-muted-foreground"
-              >
-                {t("empty")}
+              <TableCell colSpan={columns.length}>
+                <EmptyState icon={<Inbox />} title={t("empty")} />
               </TableCell>
             </TableRow>
           )}

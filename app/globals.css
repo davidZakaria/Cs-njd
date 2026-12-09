@@ -54,6 +54,14 @@
   --animate-scale-in: scale-in 0.35s ease-out forwards;
   --shadow-premium: var(--elevation-premium);
   --shadow-premium-lg: var(--elevation-premium-lg);
+  --shadow-card: var(--elevation-card);
+  --shadow-raised: var(--elevation-raised);
+
+  /* Brand accent + semantic status colours (Design refresh) */
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-gold-strong: var(--gold-strong);
+  --color-gold-soft: var(--gold-soft);
 
   @keyframes fade-up {
     0% {
@@ -92,86 +100,157 @@
   --font-body: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
-  /* Premium light — soft slate canvas, white cards, deep slate type */
-  --background: hsl(210 40% 98%);
-  --foreground: hsl(222 47% 11%);
+  /* ── J Communities · light ─────────────────────────────────────────
+     Ink-navy primary, cool paper canvas, gold used as the single accent. */
+  --background: hsl(220 22% 96%);
+  --foreground: hsl(224 40% 11%);
   --card: hsl(0 0% 100%);
-  --card-foreground: hsl(222 47% 11%);
+  --card-foreground: hsl(224 40% 11%);
   --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(222 47% 11%);
-  --primary: hsl(222 47% 11%);
-  --primary-foreground: hsl(210 40% 98%);
-  --secondary: hsl(210 35% 96%);
-  --secondary-foreground: hsl(222 47% 11%);
-  --muted: hsl(210 35% 96%);
-  --muted-foreground: hsl(215 16% 47%);
-  --accent: hsl(210 32% 94%);
-  --accent-foreground: hsl(222 47% 11%);
-  --destructive: hsl(0 72% 51%);
-  --border: hsl(214 32% 91%);
-  --input: hsl(214 32% 91%);
-  --ring: hsl(222 47% 11% / 0.18);
-  --chart-1: hsl(222 47% 28%);
-  --chart-2: hsl(43 74% 49%);
-  --chart-3: hsl(0 72% 51%);
-  --chart-4: hsl(217 33% 45%);
-  --chart-5: hsl(195 45% 42%);
-  --radius: 0.75rem;
-  --sidebar: hsl(0 0% 100%);
-  --sidebar-foreground: hsl(222 47% 11%);
-  --sidebar-primary: hsl(222 47% 11%);
-  --sidebar-primary-foreground: hsl(210 40% 98%);
-  --sidebar-accent: hsl(210 35% 96%);
-  --sidebar-accent-foreground: hsl(222 47% 11%);
-  --sidebar-border: hsl(214 32% 91%);
-  --sidebar-ring: hsl(222 47% 11% / 0.18);
+  --popover-foreground: hsl(224 40% 11%);
+  --primary: hsl(224 47% 17%);
+  --primary-foreground: hsl(40 33% 98%);
+  --secondary: hsl(220 20% 93%);
+  --secondary-foreground: hsl(224 40% 14%);
+  --muted: hsl(220 20% 94%);
+  --muted-foreground: hsl(221 13% 37%);
+  --accent: hsl(220 25% 92%);
+  --accent-foreground: hsl(224 40% 12%);
+  --destructive: hsl(0 70% 45%);
+  --border: hsl(220 16% 88%);
+  --input: hsl(220 10% 57%);
+  --ring: hsl(40 90% 38%);
 
-  /* Premium elevation — light */
+  /* Brand accent (gold). "strong" is the AA-safe text shade on light surfaces. */
+  --gold: hsl(41 78% 51%);
+  --gold-foreground: hsl(224 47% 14%);
+  --gold-strong: hsl(36 92% 27%);
+  --gold-soft: hsl(42 95% 93%);
+
+  /* Status pills — soft fill + readable text + dot */
+  --status-warning-bg: hsl(41 96% 91%);
+  --status-warning-fg: hsl(31 90% 25%);
+  --status-warning-dot: hsl(38 92% 48%);
+  --status-info-bg: hsl(214 95% 93%);
+  --status-info-fg: hsl(219 68% 32%);
+  --status-info-dot: hsl(217 85% 54%);
+  --status-legal-bg: hsl(262 90% 95%);
+  --status-legal-fg: hsl(263 52% 36%);
+  --status-legal-dot: hsl(262 62% 56%);
+  --status-success-bg: hsl(150 55% 91%);
+  --status-success-fg: hsl(160 75% 20%);
+  --status-success-dot: hsl(152 60% 38%);
+  --status-danger-bg: hsl(0 90% 95%);
+  --status-danger-fg: hsl(0 66% 36%);
+  --status-danger-dot: hsl(0 72% 50%);
+  --status-neutral-bg: hsl(220 18% 92%);
+  --status-neutral-fg: hsl(222 22% 28%);
+  --status-neutral-dot: hsl(220 12% 52%);
+
+  --chart-1: hsl(224 47% 30%);
+  --chart-2: hsl(41 78% 48%);
+  --chart-3: hsl(0 70% 48%);
+  --chart-4: hsl(214 55% 48%);
+  --chart-5: hsl(178 50% 34%);
+  --radius: 0.75rem;
+
+  /* Sidebar tokens (the sidebar itself always renders with the navy .dark set) */
+  --sidebar: hsl(0 0% 100%);
+  --sidebar-foreground: hsl(224 40% 11%);
+  --sidebar-primary: hsl(224 47% 17%);
+  --sidebar-primary-foreground: hsl(40 33% 98%);
+  --sidebar-accent: hsl(220 25% 92%);
+  --sidebar-accent-foreground: hsl(224 40% 11%);
+  --sidebar-border: hsl(220 16% 88%);
+  --sidebar-ring: hsl(40 90% 38% / 0.45);
+
+  /* Logo (header). The sidebar re-skins these through .dark. */
+  --brand-logo-mark: hsl(224 47% 17%);
+  --brand-logo-mark-letter: hsl(40 33% 98%);
+  --brand-logo-word: hsl(224 47% 17%);
+
+  /* Elevation — premium tokens kept as before (print preview uses shadow-premium) */
   --elevation-premium: 0 10px 30px -10px rgb(15 23 42 / 0.06),
     0 4px 12px -4px rgb(15 23 42 / 0.04);
   --elevation-premium-lg: 0 20px 40px -12px rgb(15 23 42 / 0.1),
     0 8px 20px -8px rgb(15 23 42 / 0.06);
+  /* New: resting card + hovered/raised card */
+  --elevation-card: 0 1px 2px rgb(16 24 48 / 0.05), 0 1px 3px rgb(16 24 48 / 0.04);
+  --elevation-raised: 0 8px 24px -8px rgb(16 24 48 / 0.14),
+    0 2px 6px -2px rgb(16 24 48 / 0.08);
 }
 
 .dark {
-  /* Premium dark — midnight blue canvas, elevated cards, champagne accent */
-  --background: hsl(222 47% 11%);
-  --foreground: hsl(210 40% 98%);
-  --card: hsl(217 33% 17%);
-  --card-foreground: hsl(210 40% 98%);
-  --popover: hsl(217 33% 17%);
-  --popover-foreground: hsl(210 40% 98%);
-  --primary: hsl(43 74% 49%);
-  --primary-foreground: hsl(222 47% 11%);
-  --secondary: hsl(217 33% 20%);
-  --secondary-foreground: hsl(210 40% 98%);
-  --muted: hsl(217 33% 20%);
-  --muted-foreground: hsl(215 20% 65%);
-  --accent: hsl(217 33% 22%);
-  --accent-foreground: hsl(210 40% 98%);
-  --destructive: hsl(0 62% 55%);
-  --border: hsl(217 33% 22%);
-  --input: hsl(217 33% 22%);
-  --ring: hsl(43 74% 49% / 0.45);
-  --chart-1: hsl(43 74% 49%);
-  --chart-2: hsl(195 45% 52%);
-  --chart-3: hsl(0 62% 55%);
-  --chart-4: hsl(217 33% 55%);
-  --chart-5: hsl(222 47% 65%);
-  --sidebar: hsl(222 47% 9%);
-  --sidebar-foreground: hsl(210 40% 98%);
-  --sidebar-primary: hsl(43 74% 49%);
-  --sidebar-primary-foreground: hsl(222 47% 11%);
-  --sidebar-accent: hsl(217 33% 20%);
-  --sidebar-accent-foreground: hsl(210 40% 98%);
-  --sidebar-border: hsl(217 33% 22%);
-  --sidebar-ring: hsl(43 74% 49% / 0.45);
+  /* ── J Communities · dark (matches the TV display: deep navy + gold) ── */
+  --background: hsl(226 32% 9%);
+  --foreground: hsl(220 30% 96%);
+  --card: hsl(226 28% 13%);
+  --card-foreground: hsl(220 30% 96%);
+  --popover: hsl(226 28% 14%);
+  --popover-foreground: hsl(220 30% 96%);
+  --primary: hsl(41 78% 52%);
+  --primary-foreground: hsl(226 40% 10%);
+  --secondary: hsl(226 24% 18%);
+  --secondary-foreground: hsl(220 30% 96%);
+  --muted: hsl(226 24% 18%);
+  --muted-foreground: hsl(220 14% 70%);
+  --accent: hsl(226 24% 20%);
+  --accent-foreground: hsl(220 30% 96%);
+  --destructive: hsl(0 80% 68%);
+  --border: hsl(226 20% 22%);
+  --input: hsl(226 14% 46%);
+  --ring: hsl(41 78% 56%);
 
-  /* Premium elevation — dark */
+  --gold: hsl(41 78% 52%);
+  --gold-foreground: hsl(226 40% 10%);
+  --gold-strong: hsl(41 85% 65%);
+  --gold-soft: hsl(41 70% 52% / 0.14);
+
+  --status-warning-bg: hsl(41 90% 55% / 0.16);
+  --status-warning-fg: hsl(41 92% 72%);
+  --status-warning-dot: hsl(41 90% 58%);
+  --status-info-bg: hsl(214 90% 62% / 0.16);
+  --status-info-fg: hsl(213 92% 78%);
+  --status-info-dot: hsl(214 90% 66%);
+  --status-legal-bg: hsl(262 85% 70% / 0.18);
+  --status-legal-fg: hsl(262 90% 83%);
+  --status-legal-dot: hsl(262 80% 72%);
+  --status-success-bg: hsl(152 60% 48% / 0.16);
+  --status-success-fg: hsl(152 65% 70%);
+  --status-success-dot: hsl(152 60% 52%);
+  --status-danger-bg: hsl(0 85% 62% / 0.18);
+  --status-danger-fg: hsl(0 90% 79%);
+  --status-danger-dot: hsl(0 85% 66%);
+  --status-neutral-bg: hsl(220 20% 60% / 0.16);
+  --status-neutral-fg: hsl(220 20% 82%);
+  --status-neutral-dot: hsl(220 15% 62%);
+
+  --chart-1: hsl(41 78% 52%);
+  --chart-2: hsl(195 50% 56%);
+  --chart-3: hsl(0 75% 64%);
+  --chart-4: hsl(217 45% 62%);
+  --chart-5: hsl(222 50% 72%);
+
+  --sidebar: hsl(227 42% 7%);
+  --sidebar-foreground: hsl(220 25% 90%);
+  --sidebar-primary: hsl(41 78% 52%);
+  --sidebar-primary-foreground: hsl(226 40% 10%);
+  --sidebar-accent: hsl(226 30% 15%);
+  --sidebar-accent-foreground: hsl(220 30% 97%);
+  --sidebar-border: hsl(226 25% 15%);
+  --sidebar-ring: hsl(41 78% 56% / 0.5);
+
+  --brand-logo-mark: hsl(41 78% 52%);
+  --brand-logo-mark-letter: hsl(226 40% 10%);
+  --brand-logo-word: hsl(40 30% 96%);
+
   --elevation-premium: 0 10px 30px -10px rgb(0 0 0 / 0.45),
     0 4px 12px -4px rgb(0 0 0 / 0.3);
   --elevation-premium-lg: 0 20px 40px -12px rgb(0 0 0 / 0.55),
     0 8px 20px -8px rgb(0 0 0 / 0.35);
+  --elevation-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(255 255 255 / 0.02);
+  --elevation-raised: 0 10px 28px -8px rgb(0 0 0 / 0.55),
+    0 2px 6px -2px rgb(0 0 0 / 0.4);
 }
 
 @layer base {
@@ -182,15 +261,55 @@
     --font-body: var(--font-tajawal), ui-sans-serif, system-ui, sans-serif;
     --font-display: var(--font-cairo), var(--font-tajawal), ui-sans-serif, sans-serif;
   }
+  /* Arabic app screens: Latin letters/digits (unit codes, names, numbers) use the
+     same Jakarta face as English instead of a random system fallback. Arabic glyphs
+     still come from Tajawal/Cairo because Jakarta only ships Latin. The handover
+     print sheet sets its own font and is excluded. */
+  html[data-locale="ar"]:not(:has(.handover-print-sheet)) {
+    --font-body: var(--font-jakarta), var(--font-tajawal), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-jakarta), var(--font-cairo), var(--font-tajawal), ui-sans-serif, sans-serif;
+  }
   html[data-locale="en"] {
     --font-body: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
     --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
   }
   html {
     @apply font-sans;
+  }
+  /* Dashboard content only (the print sheet is untouched). */
+  [data-slot="sidebar-inset"] :is(h1, h2, h3) {
+    text-wrap: balance;
+  }
+  /* Tables opted into <Table stickyHeader>: the wrapper is the scroll
+     container (both axes), so the header sticks to it and horizontal scroll
+     keeps working, also in RTL. Opaque background so rows never show through. */
+  [data-slot="table-container"][data-sticky-header] [data-slot="table-header"] th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: color-mix(in oklab, var(--muted) 60%, var(--card));
+    box-shadow: inset 0 -1px 0 var(--border);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--gold) 35%, transparent);
+  }
+  /* Numbers line up in tables and KPIs */
+  [data-slot="table-cell"],
+  [data-slot="table-head"] {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
   html[dir="rtl"] body {
     font-feature-settings: "kern";
@@ -209,33 +328,24 @@
     transform: scaleX(-1);
   }
 
-  /* Premium thin scrollbars */
+  /* Thin, token-driven scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: hsl(214 32% 78% / 0.55) transparent;
-  }
-  .dark * {
-    scrollbar-color: hsl(217 33% 35% / 0.7) transparent;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 40%, transparent) transparent;
   }
   *::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
   }
   *::-webkit-scrollbar-track {
     background: transparent;
   }
   *::-webkit-scrollbar-thumb {
-    background: hsl(214 32% 78% / 0.55);
+    background: color-mix(in oklab, var(--muted-foreground) 38%, transparent);
     border-radius: 9999px;
   }
   *::-webkit-scrollbar-thumb:hover {
-    background: hsl(214 32% 65% / 0.75);
-  }
-  .dark *::-webkit-scrollbar-thumb {
-    background: hsl(217 33% 35% / 0.7);
-  }
-  .dark *::-webkit-scrollbar-thumb:hover {
-    background: hsl(217 33% 45% / 0.85);
+    background: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
   }
 
   /* Stagger helpers for cascade entrance animations (Step 5) */
@@ -260,6 +370,11 @@
   .animate-fill-backwards {
     animation-fill-mode: backwards;
   }
+}
+
+/* Arabic letters must stay joined: no tracking on RTL text (SVG logo excluded). */
+html[dir="rtl"] :not(svg, svg *) {
+  letter-spacing: 0;
 }
 
 @media print {
@@ -301,4 +416,18 @@
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+}
+
+/* English dashboard page titles: serif (Fraunces). Arabic keeps Cairo/Tajawal,
+   and the handover print sheet never matches (it is outside the shell and
+   guarded by :has). Unlayered on purpose: it must beat the font-bold /
+   tracking-tight utilities on the h1s. */
+html[data-locale="en"]:not(:has(.handover-print-sheet))
+  [data-slot="sidebar-inset"]
+  h1 {
+  /* So `font-heading` on page titles still resolves to Fraunces, not Jakarta. */
+  --font-heading: var(--font-serif-display), Georgia, "Times New Roman", serif;
+  font-family: var(--font-serif-display), Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  letter-spacing: -0.012em;
 }
