@@ -29,6 +29,7 @@ import {
   type BusyLatchState,
 } from "@/lib/live-refresh/live-refresh";
 import { ensureUserIdleListeners, msSinceUserActivity } from "@/lib/live-refresh/user-idle";
+import { hasUnsavedRowEdits } from "@/lib/live-refresh/unsaved-row-edits";
 import { isLiveHealthy } from "@/lib/live/live-connection";
 import { STAFF_LIVE_STREAM_URL } from "@/lib/live/live-client";
 import { cn } from "@/lib/utils";
@@ -112,7 +113,8 @@ export function AppUpdateBar({ kiosk = false }: { kiosk?: boolean }) {
     const now = Date.now();
     const ok = shouldAutoReload({
       reason,
-      busy: isUserBusy(document, dirty.current, now, latch.current),
+      busy:
+        isUserBusy(document, dirty.current, now, latch.current) || hasUnsavedRowEdits(),
       hidden: document.visibilityState === "hidden",
       idleMs: msSinceUserActivity(now),
       online: navigator.onLine !== false,

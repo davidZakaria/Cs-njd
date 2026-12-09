@@ -104,7 +104,7 @@ function categoryFilterRank(category: string) {
   return index === -1 ? CATEGORY_FILTER_ORDER.length : index;
 }
 
-const CASE_TABLE_MIN_WIDTH = "min-w-[78rem]";
+const CASE_TABLE_MIN_WIDTH = "min-w-[86.5rem]";
 
 const CASE_COLUMN_CLASS: Record<string, string> = {
   unit: "w-[11rem] min-w-[11rem] max-w-[11rem]",
@@ -112,7 +112,8 @@ const CASE_COLUMN_CLASS: Record<string, string> = {
   category: "w-[8.5rem] min-w-[8.5rem] max-w-[8.5rem]",
   notes: "w-[16rem] min-w-[16rem] max-w-[16rem]",
   agent: "w-[12rem] min-w-[12rem] max-w-[12rem]",
-  status: "w-[12rem] min-w-[12rem] max-w-[12rem]",
+  status: "w-[8.5rem] min-w-[8.5rem] max-w-[8.5rem]",
+  manage: "w-[12rem] min-w-[12rem] max-w-[12rem]",
 };
 
 function CaseTableHeaderCell({

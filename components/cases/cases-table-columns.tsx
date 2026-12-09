@@ -134,19 +134,13 @@ export function CasesAgentCell({ row, table }: CellContext<CaseRow, unknown>) {
 export function CasesStatusCell({ row, table }: CellContext<CaseRow, unknown>) {
   const m = meta({ table });
   return (
-    <div className="flex min-w-[12rem] flex-col gap-1 whitespace-normal">
-      <div className="flex flex-wrap items-start gap-1.5">
-        <TicketStatusForm
-          ticketId={row.original.id}
-          status={row.original.status}
-          statusItems={m.rowStatusItems}
-          saveLabel={m.saveLabel}
-          canUseManagementOverride={m.canUseManagementOverride}
-        />
+    <div className="flex flex-col gap-1">
+      <span className="flex flex-wrap items-center gap-1.5 text-sm">
+        {m.formatTicketStatus(row.original.status)}
         {caseIsWaiting(row.original.status) ? (
-          <WaitingAgeBadge since={row.original.createdAt} className="mt-1" />
+          <WaitingAgeBadge since={row.original.createdAt} />
         ) : null}
-      </div>
+      </span>
       {row.original.pendingParty !== "NONE" ? (
         <Badge variant="secondary" className="w-fit text-xs">
           {m.formatPendingParty(row.original.pendingParty)}
@@ -157,6 +151,21 @@ export function CasesStatusCell({ row, table }: CellContext<CaseRow, unknown>) {
           {m.dueTodayLabel}
         </Badge>
       ) : null}
+    </div>
+  );
+}
+
+export function CasesManageCell({ row, table }: CellContext<CaseRow, unknown>) {
+  const m = meta({ table });
+  return (
+    <div className="flex min-w-[12rem] flex-col gap-2 whitespace-normal">
+      <TicketStatusForm
+        ticketId={row.original.id}
+        status={row.original.status}
+        statusItems={m.rowStatusItems}
+        saveLabel={m.saveLabel}
+        canUseManagementOverride={m.canUseManagementOverride}
+      />
     </div>
   );
 }
@@ -192,5 +201,10 @@ export const CASES_TABLE_COLUMNS: ColumnDef<CaseRow>[] = [
     id: "status",
     header: ({ table }) => meta({ table }).headers.status,
     cell: CasesStatusCell,
+  },
+  {
+    id: "manage",
+    header: ({ table }) => meta({ table }).headers.actions,
+    cell: CasesManageCell,
   },
 ];
