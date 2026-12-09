@@ -385,6 +385,7 @@ export function UnitsTable({
         header: t("unitCode"),
         cell: ({ row }) => (
           <Link
+            prefetch={false}
             href={`/units/${row.original.id}`}
             className="font-medium text-primary hover:underline"
           >
@@ -446,6 +447,7 @@ export function UnitsTable({
   const table = useReactTable({
     data: filteredData,
     columns,
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),

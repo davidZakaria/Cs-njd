@@ -2,17 +2,27 @@ import { describe, expect, it } from "vitest";
 
 import {
   createDirtyTracker,
+  isOpenOverlayElement,
   isTypingTarget,
   isUserBusy,
   LIVE_REFRESH_DIRTY_TTL_MS,
   LIVE_REFRESH_INTERVAL_MS,
   LIVE_REFRESH_MAX_IN_FLIGHT_MS,
   LIVE_REFRESH_MIN_GAP_MS,
+  OPEN_OVERLAY_CANDIDATE_SELECTOR,
   shouldLiveRefreshPath,
   shouldRunLiveRefresh,
   type BusyDocumentLike,
   type BusyElementLike,
+  type BusyLatchState,
+  type BusyOverlayLike,
 } from "@/lib/live-refresh/live-refresh";
+import {
+  isUserIdlePaused,
+  LIVE_REFRESH_IDLE_CUTOFF_MS,
+  resetUserIdleForTests,
+  touchUserActivity,
+} from "@/lib/live-refresh/user-idle";
 
 describe("live refresh interval", () => {
   it("is 15 seconds", () => {
@@ -139,6 +149,30 @@ describe("shouldRunLiveRefresh", () => {
       shouldRunLiveRefresh({ ...base, trigger: "interval", lastRefreshAt: recent })
     ).toBe(true);
   });
+
+  it("skips background refresh after the idle cutoff until the user is active again", () => {
+    const start = 500_000;
+    resetUserIdleForTests(start);
+    const pausedAt = start + LIVE_REFRESH_IDLE_CUTOFF_MS + 1;
+    expect(isUserIdlePaused(pausedAt)).toBe(true);
+    expect(
+      shouldRunLiveRefresh({
+        ...base,
+        now: pausedAt,
+        idlePaused: isUserIdlePaused(pausedAt),
+      })
+    ).toBe(false);
+
+    touchUserActivity(pausedAt + 1);
+    expect(isUserIdlePaused(pausedAt + 2)).toBe(false);
+    expect(
+      shouldRunLiveRefresh({
+        ...base,
+        now: pausedAt + 2,
+        idlePaused: isUserIdlePaused(pausedAt + 2),
+      })
+    ).toBe(true);
+  });
 });
 
 function el(partial: Partial<BusyElementLike> & { ignored?: boolean }): BusyElementLike {
@@ -230,14 +264,99 @@ describe("dirty tracker", () => {
     tracker.clear();
     expect(tracker.isDirty(1_001)).toBe(false);
   });
+
+  it("clears dirty state when the value returns to its initial value", () => {
+    const tracker = createDirtyTracker();
+    const field = el({ tagName: "TEXTAREA", form, value: "hello" });
+    tracker.rememberInitial(field);
+    field.value = "hello!";
+    tracker.markChanged(field, 1_000);
+    expect(tracker.isDirty(2_000)).toBe(true);
+    field.value = "hello";
+    expect(tracker.isDirty(2_001)).toBe(false);
+  });
+});
+
+function overlay(partial: Partial<BusyOverlayLike>): BusyOverlayLike {
+  return {
+    offsetWidth: 120,
+    offsetHeight: 40,
+    getAttribute: (name) => {
+      if (name === "role" && partial.getAttribute) {
+        return partial.getAttribute(name);
+      }
+      return partial.getAttribute?.(name) ?? null;
+    },
+    hasAttribute: (name) => partial.hasAttribute?.(name) ?? false,
+    ...partial,
+  };
+}
+
+function docWithOverlays(
+  activeElement: BusyElementLike | null,
+  overlays: BusyOverlayLike[]
+): BusyDocumentLike {
+  return {
+    activeElement,
+    querySelector: (selector) => {
+      if (selector.includes("aria-expanded")) return null;
+      return null;
+    },
+    querySelectorAll: (selector) => {
+      if (selector === OPEN_OVERLAY_CANDIDATE_SELECTOR) return overlays;
+      return [];
+    },
+  };
+}
+
+describe("open overlay detection", () => {
+  const emptyDoc: BusyDocumentLike = {
+    activeElement: null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+
+  it("ignores a stale listbox left in the DOM without an open signal", () => {
+    const stale = overlay({
+      getAttribute: (name) => (name === "role" ? "listbox" : null),
+    });
+    expect(isOpenOverlayElement(emptyDoc, stale)).toBe(false);
+    expect(isUserBusy(docWithOverlays(null, [stale]), createDirtyTracker(), 1)).toBe(
+      false
+    );
+  });
+
+  it("treats a visible listbox with data-state=open as blocking", () => {
+    const open = overlay({
+      getAttribute: (name) => {
+        if (name === "role") return "listbox";
+        if (name === "data-state") return "open";
+        return null;
+      },
+    });
+    expect(isOpenOverlayElement(emptyDoc, open)).toBe(true);
+    expect(isUserBusy(docWithOverlays(null, [open]), createDirtyTracker(), 1)).toBe(true);
+  });
+
+  it("stops treating an overlay as blocking after the busy TTL", () => {
+    const open = overlay({
+      getAttribute: (name) => {
+        if (name === "role") return "dialog";
+        if (name === "data-state") return "open";
+        return null;
+      },
+    });
+    const latch: BusyLatchState = { overlaySince: 1_000 };
+    const now = 1_000 + LIVE_REFRESH_DIRTY_TTL_MS + 1;
+    expect(
+      isUserBusy(docWithOverlays(null, [open]), createDirtyTracker(), now, latch)
+    ).toBe(false);
+  });
 });
 
 describe("isUserBusy", () => {
-  function doc(
-    activeElement: BusyElementLike | null,
-    overlayOpen = false
-  ): BusyDocumentLike {
-    return { activeElement, querySelector: () => (overlayOpen ? {} : null) };
+  function doc(activeElement: BusyElementLike | null): BusyDocumentLike {
+    return docWithOverlays(activeElement, []);
   }
 
   it("is idle on a calm page", () => {
@@ -250,30 +369,9 @@ describe("isUserBusy", () => {
     );
   });
 
-  it("is busy while a dialog, menu or select list is open", () => {
-    expect(isUserBusy(doc(null, true), createDirtyTracker(), 1)).toBe(true);
-  });
-
   it("is busy while there is unsaved input, even without focus", () => {
     const tracker = createDirtyTracker();
     tracker.markChanged(el({ tagName: "TEXTAREA", form: {} }), 1);
     expect(isUserBusy(doc(null), tracker, 2)).toBe(true);
-  });
-
-  it("looks for open overlays with the ARIA roles base-ui renders", () => {
-    let seen = "";
-    const d: BusyDocumentLike = {
-      activeElement: null,
-      querySelector: (selector) => {
-        seen = selector;
-        return null;
-      },
-    };
-    isUserBusy(d, createDirtyTracker(), 1);
-    expect(seen).toContain('[role="dialog"]');
-    expect(seen).toContain('[role="alertdialog"]');
-    expect(seen).toContain('[role="menu"]');
-    expect(seen).toContain('[role="listbox"]');
-    expect(seen).toContain("data-live-refresh-pause");
   });
 });

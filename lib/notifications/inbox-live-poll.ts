@@ -43,7 +43,10 @@ export function shouldRunInboxPoll(input: {
   visibilityState: "visible" | "hidden" | string;
   lastSuccessAt: number | null;
   now: number;
+  /** When true, skip background polls until the user interacts again. */
+  idlePaused?: boolean;
 }): boolean {
+  if (input.idlePaused) return false;
   if (input.inFlight) return false;
   if (input.trigger === "interval" && input.visibilityState !== "visible") {
     return false;

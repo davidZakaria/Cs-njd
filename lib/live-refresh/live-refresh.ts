@@ -6,6 +6,8 @@
  * unit-tested without a browser.
  */
 
+import { isUserIdlePaused } from "@/lib/live-refresh/user-idle";
+
 /** How often an open, visible tab re-reads its page. */
 export const LIVE_REFRESH_INTERVAL_MS = 15_000;
 
@@ -72,7 +74,10 @@ export function shouldRunLiveRefresh(input: {
   now: number;
   /** True while the user is typing, has a dialog/menu open or has unsaved input. */
   busy: boolean;
+  /** When true, background polls are paused until the user interacts again. */
+  idlePaused?: boolean;
 }): boolean {
+  if (input.idlePaused ?? isUserIdlePaused(input.now)) return false;
   if (input.visibilityState !== "visible") return false;
   if (!input.online) return false;
   if (
@@ -100,16 +105,31 @@ export function shouldRunLiveRefresh(input: {
 export type BusyElementLike = {
   tagName?: string;
   type?: string;
+  value?: string;
   isContentEditable?: boolean;
   isConnected?: boolean;
+  hidden?: boolean;
+  id?: string;
+  offsetWidth?: number;
+  offsetHeight?: number;
   getAttribute?: (name: string) => string | null;
+  hasAttribute?: (name: string) => boolean;
+  getBoundingClientRect?: () => { width: number; height: number };
   closest?: (selector: string) => unknown;
   form?: unknown;
 };
 
+export type BusyOverlayLike = BusyElementLike;
+
 export type BusyDocumentLike = {
   activeElement: BusyElementLike | null;
   querySelector: (selector: string) => unknown;
+  querySelectorAll?: (selector: string) => Iterable<BusyOverlayLike>;
+};
+
+/** Mutable latch so a phantom overlay cannot block refresh past the busy TTL. */
+export type BusyLatchState = {
+  overlaySince: number | null;
 };
 
 /** Marks something that must pause live refresh (add `data-live-refresh-pause`). */
@@ -130,13 +150,13 @@ const NON_TEXT_INPUT_TYPES = new Set([
   "color",
 ]);
 
-/** Open dialogs, sheets, popovers, menus and select lists (base-ui renders these with ARIA roles). */
-const OPEN_OVERLAY_SELECTOR = [
-  '[role="dialog"]:not([data-closed]):not([hidden])',
-  '[role="alertdialog"]:not([data-closed]):not([hidden])',
-  '[role="menu"]:not([data-closed]):not([hidden])',
-  '[role="listbox"]:not([data-closed]):not([hidden])',
-  '[aria-modal="true"]:not([data-closed]):not([hidden])',
+/** Candidates for open overlay detection (filtered further below). */
+export const OPEN_OVERLAY_CANDIDATE_SELECTOR = [
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+  '[role="menu"]',
+  '[role="listbox"]',
+  '[aria-modal="true"]',
   `[${LIVE_REFRESH_PAUSE_ATTRIBUTE}]`,
 ].join(",");
 
@@ -145,6 +165,78 @@ function isIgnored(element: BusyElementLike): boolean {
     return Boolean(element.closest(`[${LIVE_REFRESH_IGNORE_ATTRIBUTE}]`));
   }
   return false;
+}
+
+function readFieldValue(element: BusyElementLike): string {
+  if (typeof element.value === "string") return element.value;
+  return element.getAttribute?.("value") ?? "";
+}
+
+function isHiddenOrZeroSize(element: BusyOverlayLike): boolean {
+  if (element.hidden) return true;
+  if (element.hasAttribute?.("hidden")) return true;
+  if (element.getAttribute?.("aria-hidden") === "true") return true;
+  const width = element.offsetWidth ?? element.getBoundingClientRect?.().width ?? 0;
+  const height = element.offsetHeight ?? element.getBoundingClientRect?.().height ?? 0;
+  return width === 0 && height === 0;
+}
+
+function hasExplicitOpenState(element: BusyOverlayLike): boolean {
+  if (element.hasAttribute?.(LIVE_REFRESH_PAUSE_ATTRIBUTE)) return true;
+  const state = element.getAttribute?.("data-state");
+  if (state === "open") return true;
+  if (state === "closed") return false;
+  if (element.hasAttribute?.("data-open")) return true;
+  if (element.getAttribute?.("data-closed") !== null) return false;
+  const role = element.getAttribute?.("role");
+  if (role === "dialog" || role === "alertdialog") {
+    return element.getAttribute?.("aria-modal") === "true" && state !== "closed";
+  }
+  return false;
+}
+
+function hasExpandedTrigger(doc: BusyDocumentLike, element: BusyOverlayLike): boolean {
+  const popupId = element.id;
+  if (popupId && doc.querySelector) {
+    const controls = doc.querySelector(`[aria-expanded="true"][aria-controls="${popupId}"]`);
+    if (controls && !isHiddenOrZeroSize(controls as BusyOverlayLike)) return true;
+  }
+  const nodes = doc.querySelectorAll?.('[aria-expanded="true"]') ?? [];
+  for (const trigger of nodes) {
+    if (!isHiddenOrZeroSize(trigger)) return true;
+  }
+  return false;
+}
+
+/** True when a floating layer is actually open on screen (not a stale detached popup). */
+export function isOpenOverlayElement(
+  doc: BusyDocumentLike,
+  element: BusyOverlayLike
+): boolean {
+  if (isHiddenOrZeroSize(element)) return false;
+  if (element.hasAttribute?.(LIVE_REFRESH_PAUSE_ATTRIBUTE)) return true;
+  if (hasExplicitOpenState(element)) return true;
+  const role = element.getAttribute?.("role");
+  if (role === "listbox" || role === "menu") {
+    return hasExpandedTrigger(doc, element);
+  }
+  if (role === "dialog" || role === "alertdialog") {
+    return false;
+  }
+  return false;
+}
+
+export function findOpenOverlay(
+  doc: BusyDocumentLike
+): BusyOverlayLike | null {
+  if (doc.querySelectorAll) {
+    for (const node of doc.querySelectorAll(OPEN_OVERLAY_CANDIDATE_SELECTOR)) {
+      if (isOpenOverlayElement(doc, node)) return node;
+    }
+    return null;
+  }
+  const legacy = doc.querySelector(OPEN_OVERLAY_CANDIDATE_SELECTOR);
+  return legacy ? (legacy as BusyOverlayLike) : null;
 }
 
 /** True for a field the user can type into right now (text-like input, textarea, select, editable). */
@@ -165,10 +257,12 @@ export function isTypingTarget(element: BusyElementLike | null | undefined): boo
 
 /**
  * Tracks fields the user has changed but not yet saved (a form submit clears its fields;
- * otherwise the mark expires after LIVE_REFRESH_DIRTY_TTL_MS or when the field leaves the
- * page). Filter and search boxes opt out with `data-live-refresh-ignore`.
+ * otherwise the mark expires after LIVE_REFRESH_DIRTY_TTL_MS, reverts to the initial
+ * value, or when the field leaves the page). Filter and search boxes opt out with
+ * `data-live-refresh-ignore`.
  */
 export type DirtyTracker = {
+  rememberInitial: (element: BusyElementLike) => void;
   markChanged: (element: BusyElementLike, now: number) => void;
   markSubmitted: (form: unknown) => void;
   isDirty: (now: number) => boolean;
@@ -179,8 +273,17 @@ export function createDirtyTracker(
   ttlMs: number = LIVE_REFRESH_DIRTY_TTL_MS
 ): DirtyTracker {
   const changed = new Map<BusyElementLike, number>();
+  const initialValues = new Map<BusyElementLike, string>();
+  const baselined = new Set<BusyElementLike>();
 
   return {
+    rememberInitial(element) {
+      if (isIgnored(element)) return;
+      const type = (element.type ?? "").toLowerCase();
+      if (type === "search" || type === "hidden") return;
+      initialValues.set(element, readFieldValue(element));
+      baselined.add(element);
+    },
     markChanged(element, now) {
       if (isIgnored(element)) return;
       const type = (element.type ?? "").toLowerCase();
@@ -189,29 +292,71 @@ export function createDirtyTracker(
     },
     markSubmitted(form) {
       for (const element of [...changed.keys()]) {
-        if (element.form === form) changed.delete(element);
+        if (element.form === form) {
+          changed.delete(element);
+          initialValues.delete(element);
+          baselined.delete(element);
+        }
       }
     },
     isDirty(now) {
       for (const [element, at] of [...changed.entries()]) {
-        if (now - at > ttlMs || element.isConnected === false) {
+        if (element.isConnected === false) {
           changed.delete(element);
+          initialValues.delete(element);
+          baselined.delete(element);
+          continue;
+        }
+        if (baselined.has(element)) {
+          const initial = initialValues.get(element);
+          if (initial !== undefined && readFieldValue(element) === initial) {
+            changed.delete(element);
+            initialValues.delete(element);
+            baselined.delete(element);
+            continue;
+          }
+        }
+        if (now - at > ttlMs) {
+          changed.delete(element);
+          initialValues.delete(element);
+          baselined.delete(element);
         }
       }
       return changed.size > 0;
     },
     clear() {
       changed.clear();
+      initialValues.clear();
+      baselined.clear();
     },
   };
+}
+
+function isOverlayBlocking(
+  doc: BusyDocumentLike,
+  now: number,
+  latch: BusyLatchState | undefined
+): boolean {
+  const open = findOpenOverlay(doc);
+  if (!open) {
+    if (latch) latch.overlaySince = null;
+    return false;
+  }
+  if (!latch) return true;
+  if (latch.overlaySince === null) latch.overlaySince = now;
+  if (now - latch.overlaySince > LIVE_REFRESH_DIRTY_TTL_MS) {
+    return false;
+  }
+  return true;
 }
 
 export function isUserBusy(
   doc: BusyDocumentLike,
   dirty: DirtyTracker,
-  now: number
+  now: number,
+  latch?: BusyLatchState
 ): boolean {
   if (isTypingTarget(doc.activeElement)) return true;
-  if (doc.querySelector(OPEN_OVERLAY_SELECTOR)) return true;
+  if (isOverlayBlocking(doc, now, latch)) return true;
   return dirty.isDirty(now);
 }

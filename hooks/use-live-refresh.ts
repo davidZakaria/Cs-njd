@@ -9,8 +9,13 @@ import {
   LIVE_REFRESH_INTERVAL_MS,
   shouldRunLiveRefresh,
   type BusyElementLike,
+  type BusyLatchState,
   type LiveRefreshTrigger,
 } from "@/lib/live-refresh/live-refresh";
+import {
+  ensureUserIdleListeners,
+  subscribeUserIdleResume,
+} from "@/lib/live-refresh/user-idle";
 
 /**
  * Quietly re-reads the current server-rendered page so changes made by other staff show
@@ -38,6 +43,7 @@ export function useLiveRefresh(
   const sawPending = useRef(false);
   const lastRefreshAt = useRef<number | null>(null);
   const dirty = useRef(createDirtyTracker());
+  const busyLatch = useRef<BusyLatchState>({ overlaySince: null });
   const intervalMs = options?.intervalMs ?? LIVE_REFRESH_INTERVAL_MS;
 
   // The transition stays pending until the refreshed page has been applied.
@@ -53,7 +59,7 @@ export function useLiveRefresh(
   const attempt = useCallback(
     (trigger: LiveRefreshTrigger) => {
       const now = Date.now();
-      const busy = isUserBusy(document, dirty.current, now);
+      const busy = isUserBusy(document, dirty.current, now, busyLatch.current);
       const run = shouldRunLiveRefresh({
         trigger,
         inFlightSince: inFlightSince.current,
@@ -77,14 +83,21 @@ export function useLiveRefresh(
   useEffect(() => {
     if (!enabled) return;
 
+    ensureUserIdleListeners();
     const tracker = dirty.current;
     tracker.clear();
+    busyLatch.current.overlaySince = null;
     lastRefreshAt.current = Date.now(); // the page was just rendered
 
     const timer = window.setInterval(() => attempt("interval"), intervalMs);
     const onFocus = () => attempt("focus");
     const onVisibility = () => {
       if (document.visibilityState === "visible") attempt("visible");
+    };
+    const onFieldFocused = (event: Event) => {
+      if (!event.isTrusted) return;
+      const target = event.target as BusyElementLike | null;
+      if (target) tracker.rememberInitial(target);
     };
     const onFieldChanged = (event: Event) => {
       if (!event.isTrusted) return; // only real user edits, not programmatic ones
@@ -94,9 +107,11 @@ export function useLiveRefresh(
     const onFormDone = (event: Event) => {
       tracker.markSubmitted(event.target);
     };
+    const unsubscribeIdle = subscribeUserIdleResume(() => attempt("focus"));
 
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("focusin", onFieldFocused, true);
     document.addEventListener("input", onFieldChanged, true);
     document.addEventListener("change", onFieldChanged, true);
     document.addEventListener("submit", onFormDone, true);
@@ -106,10 +121,12 @@ export function useLiveRefresh(
       window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("focusin", onFieldFocused, true);
       document.removeEventListener("input", onFieldChanged, true);
       document.removeEventListener("change", onFieldChanged, true);
       document.removeEventListener("submit", onFormDone, true);
       document.removeEventListener("reset", onFormDone, true);
+      unsubscribeIdle();
       tracker.clear();
     };
   }, [attempt, enabled, intervalMs]);

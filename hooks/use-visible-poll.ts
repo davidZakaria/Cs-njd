@@ -7,6 +7,10 @@ import {
   shouldRunLiveRefresh,
   type LiveRefreshTrigger,
 } from "@/lib/live-refresh/live-refresh";
+import {
+  ensureUserIdleListeners,
+  subscribeUserIdleResume,
+} from "@/lib/live-refresh/user-idle";
 
 /**
  * Calls `run` every 15s while the tab is visible, and right away when the window regains
@@ -25,6 +29,7 @@ export function useVisiblePoll(
   const intervalMs = options?.intervalMs ?? LIVE_REFRESH_INTERVAL_MS;
 
   useEffect(() => {
+    ensureUserIdleListeners();
     let inFlightSince: number | null = null;
     let lastRunAt: number | null = Date.now();
 
@@ -58,12 +63,15 @@ export function useVisiblePoll(
     const onVisibility = () => {
       if (document.visibilityState === "visible") attempt("visible");
     };
+    const unsubscribeIdle = subscribeUserIdleResume(() => attempt("focus"));
+
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
+      unsubscribeIdle();
     };
   }, [intervalMs]);
 }

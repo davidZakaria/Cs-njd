@@ -501,6 +501,7 @@ export function CasesTable({
         cell: ({ row }) => (
           <div className="max-w-[11rem] sm:max-w-[14rem]">
             <Link
+              prefetch={false}
               href={`/units/${row.original.unitId}`}
               className="block truncate font-medium hover:underline"
               title={`${labels.project(row.original.project)} · ${row.original.unitCode}`}
@@ -617,6 +618,7 @@ export function CasesTable({
   const table = useReactTable({
     data: filtered,
     columns,
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
