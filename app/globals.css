@@ -293,7 +293,6 @@
     /* Opaque in both themes — semi-transparent thead utilities must not show body rows through. */
     background-color: color-mix(in oklab, var(--muted) 60%, var(--card));
     background-clip: padding-box;
-    box-shadow: inset 0 -1px 0 var(--border);
   }
   ::selection {
     background: color-mix(in oklab, var(--gold) 35%, transparent);
