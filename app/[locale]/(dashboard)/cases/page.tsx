@@ -48,15 +48,38 @@ export default async function CasesPage({
   const [tickets, agents] = await Promise.all([
     prisma.ticket.findMany({
       where: ticketWhere,
-      include: {
-        agent: true,
+      // Only the columns the table (and dedupe/ownership helpers) read. The old
+      // `include` pulled every column of the ticket, agent, unit, project,
+      // client, workflow and finishing rows for ~3.5k tickets, which cost
+      // several times more Prisma CPU than the query itself.
+      select: {
+        id: true,
+        notes: true,
+        category: true,
+        status: true,
+        pendingParty: true,
+        nextFollowUpDate: true,
+        createdAt: true,
+        unitId: true,
+        agentId: true,
+        agent: { select: { name: true } },
         unit: {
-          include: {
-            project: true,
-            client: true,
-            agent: true,
-            contractWorkflow: true,
-            finishing: true,
+          select: {
+            unitCode: true,
+            agentId: true,
+            agent: { select: { name: true } },
+            project: { select: { name: true } },
+            client: { select: { name: true } },
+            contractWorkflow: {
+              select: {
+                contractDate: true,
+                deliveryDate: true,
+                finalSaleContractDate: true,
+                signedProtocolDate: true,
+                deletedAt: true,
+              },
+            },
+            finishing: { select: { finishingType: true, contractDate: true } },
           },
         },
       },

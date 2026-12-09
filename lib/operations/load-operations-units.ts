@@ -25,17 +25,75 @@ export type OperationsUnitRecord = Prisma.UnitGetPayload<{
   include: typeof operationsUnitInclude;
 }>;
 
+/**
+ * Columns the operations list actually reads (progress input + row fields).
+ * The unit detail page still uses the wider `operationsUnitInclude`.
+ */
+export const operationsListUnitSelect = {
+  id: true,
+  unitCode: true,
+  gracePeriod: true,
+  area: true,
+  clientId: true,
+  agentId: true,
+  project: { select: { name: true } },
+  client: { select: { name: true, nationalIdFile: true } },
+  agent: { select: { id: true, name: true } },
+  unitClients: {
+    orderBy: [{ role: "asc" }, { position: "asc" }],
+    select: {
+      role: true,
+      position: true,
+      client: { select: { nationalIdFile: true } },
+    },
+  },
+  contractWorkflow: {
+    select: {
+      handoverStatus: true,
+      hasPreliminarySaleContract: true,
+      hasFinalSaleContract: true,
+      hasSignedExtension: true,
+      hasSignedProtocol: true,
+      signedContractFile: true,
+      extensionAnnexFile: true,
+      signedProtocolStoredName: true,
+      papersReceived: true,
+      siteVisitDone: true,
+      paperHandoverPreliminaryCopy: true,
+      paperHandoverOriginalProtocol: true,
+      paperHandoverFinishingPapers: true,
+      paperHandoverKeyReceived: true,
+      contractUnitUpdateFlags: true,
+    },
+  },
+  finishing: {
+    select: {
+      packageType: true,
+      finishingContractFile: true,
+      finishingContractNeedsUnitUpdate: true,
+      totalFinishingPrice: true,
+      doorFees: true,
+      aluminumFees: true,
+      pricePerMeter: true,
+    },
+  },
+} satisfies Prisma.UnitSelect;
+
+export type OperationsListUnitRecord = Prisma.UnitGetPayload<{
+  select: typeof operationsListUnitSelect;
+}>;
+
 export async function loadOperationsProgressUnits() {
   const units = await prisma.unit.findMany({
     where: activeUnitWhere({}),
-    include: operationsUnitInclude,
+    select: operationsListUnitSelect,
     orderBy: [{ project: { name: "asc" } }, { unitCode: "asc" }],
   });
 
   return units.map(mapUnitRecordToRow);
 }
 
-export function mapUnitRecordToRow(unit: OperationsUnitRecord) {
+export function mapUnitRecordToRow(unit: OperationsListUnitRecord) {
   const progress = computeOperationsProgress(
     mapUnitToOperationsProgressInput({
       gracePeriod: unit.gracePeriod,
