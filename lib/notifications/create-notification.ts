@@ -1,4 +1,6 @@
 import { encodeBilingual } from "@/lib/notifications/bilingual";
+import { liveNotificationChanges } from "@/lib/live/live-events";
+import { publishLiveChange } from "@/lib/live/live-publish";
 import { basePrisma } from "@/lib/prisma";
 
 export type CreateNotificationInput = {
@@ -16,7 +18,7 @@ export async function createNotification(input: CreateNotificationInput) {
       ? input.message
       : encodeBilingual(input.message, input.message);
 
-  return basePrisma.notification.create({
+  const row = await basePrisma.notification.create({
     data: {
       userId: input.userId,
       title,
@@ -24,12 +26,14 @@ export async function createNotification(input: CreateNotificationInput) {
       link: input.link ?? null,
     },
   });
+  publishLiveChange(liveNotificationChanges([input.userId]));
+  return row;
 }
 
 export async function createNotifications(inputs: CreateNotificationInput[]) {
   if (inputs.length === 0) return { count: 0 };
 
-  return basePrisma.notification.createMany({
+  const result = await basePrisma.notification.createMany({
     data: inputs.map((input) => ({
       userId: input.userId,
       title: input.title.startsWith("{")
@@ -41,6 +45,8 @@ export async function createNotifications(inputs: CreateNotificationInput[]) {
       link: input.link ?? null,
     })),
   });
+  publishLiveChange(liveNotificationChanges(inputs.map((input) => input.userId)));
+  return result;
 }
 
 export async function getManagementRecipientIds() {

@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useRef, useTransition } from "react";
 
 import { useRouter } from "@/i18n/navigation";
+import { useLiveEvents } from "@/hooks/use-live-events";
+import {
+  LIVE_BUSY_RETRY_MS,
+  liveEventDelayMs,
+  liveMessageAffectsPath,
+  STAFF_LIVE_STREAM_URL,
+} from "@/lib/live/live-client";
 import {
   createDirtyTracker,
   isUserBusy,
@@ -27,10 +34,13 @@ import {
  * - Never overlaps: the next refresh waits until the previous one has settled.
  * - Skips a refresh while the user is typing, has a dialog/menu open, or has changed a
  *   field and not saved it yet (see lib/live-refresh/live-refresh.ts).
+ * - Real time: when the live stream reports a change relevant to `path`, refreshes within
+ *   about a second. If the user is busy, the refresh waits and runs once they are free.
+ *   While the stream is healthy the 15s timer only acts as a 60s safety net.
  */
 export function useLiveRefresh(
   enabled: boolean,
-  options?: { intervalMs?: number }
+  options?: { intervalMs?: number; path?: string | null }
 ) {
   const router = useRouter();
   const routerRef = useRef(router);
@@ -45,6 +55,13 @@ export function useLiveRefresh(
   const dirty = useRef(createDirtyTracker());
   const busyLatch = useRef<BusyLatchState>({ overlaySince: null });
   const intervalMs = options?.intervalMs ?? LIVE_REFRESH_INTERVAL_MS;
+  const pathRef = useRef(options?.path ?? null);
+  useEffect(() => {
+    pathRef.current = options?.path ?? null;
+  }, [options?.path]);
+  const liveHealthyRef = useRef(false);
+  const pendingLive = useRef(false);
+  const liveTimer = useRef<number | null>(null);
 
   // The transition stays pending until the refreshed page has been applied.
   useEffect(() => {
@@ -68,17 +85,49 @@ export function useLiveRefresh(
         lastRefreshAt: lastRefreshAt.current,
         now,
         busy,
+        liveHealthy: liveHealthyRef.current,
       });
-      if (!run) return;
+      if (!run) return false;
+      pendingLive.current = false;
       inFlightSince.current = now;
       lastRefreshAt.current = now;
       sawPending.current = false;
       startTransition(() => {
         routerRef.current.refresh();
       });
+      return true;
     },
     [startTransition]
   );
+
+  const tryLiveRef = useRef<() => void>(() => undefined);
+  const tryLive = useCallback(() => {
+    liveTimer.current = null;
+    if (!pendingLive.current) return;
+    if (document.visibilityState !== "visible") return;
+    if (attempt("live")) return;
+    liveTimer.current = window.setTimeout(() => tryLiveRef.current(), LIVE_BUSY_RETRY_MS);
+  }, [attempt]);
+  useEffect(() => {
+    tryLiveRef.current = tryLive;
+  }, [tryLive]);
+
+  const queueLive = useCallback(
+    (delayMs: number) => {
+      pendingLive.current = true;
+      if (liveTimer.current === null) {
+        liveTimer.current = window.setTimeout(tryLive, delayMs);
+      }
+    },
+    [tryLive]
+  );
+
+  const liveHealthy = useLiveEvents(enabled ? STAFF_LIVE_STREAM_URL : null, (message) => {
+    if (liveMessageAffectsPath(pathRef.current, message)) queueLive(liveEventDelayMs());
+  });
+  useEffect(() => {
+    liveHealthyRef.current = liveHealthy;
+  }, [liveHealthy]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -87,12 +136,14 @@ export function useLiveRefresh(
     const tracker = dirty.current;
     tracker.clear();
     busyLatch.current.overlaySince = null;
-    lastRefreshAt.current = Date.now(); // the page was just rendered
+    lastRefreshAt.current = Date.now();
 
     const timer = window.setInterval(() => attempt("interval"), intervalMs);
     const onFocus = () => attempt("focus");
     const onVisibility = () => {
-      if (document.visibilityState === "visible") attempt("visible");
+      if (document.visibilityState !== "visible") return;
+      attempt("visible");
+      if (pendingLive.current) queueLive(0);
     };
     const onFieldFocused = (event: Event) => {
       if (!event.isTrusted) return;
@@ -100,7 +151,7 @@ export function useLiveRefresh(
       if (target) tracker.rememberInitial(target);
     };
     const onFieldChanged = (event: Event) => {
-      if (!event.isTrusted) return; // only real user edits, not programmatic ones
+      if (!event.isTrusted) return;
       const target = event.target as BusyElementLike | null;
       if (target) tracker.markChanged(target, Date.now());
     };
@@ -128,6 +179,11 @@ export function useLiveRefresh(
       document.removeEventListener("reset", onFormDone, true);
       unsubscribeIdle();
       tracker.clear();
+      if (liveTimer.current !== null) {
+        window.clearTimeout(liveTimer.current);
+        liveTimer.current = null;
+      }
+      pendingLive.current = false;
     };
-  }, [attempt, enabled, intervalMs]);
+  }, [attempt, enabled, intervalMs, queueLive]);
 }

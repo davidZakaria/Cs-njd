@@ -12,6 +12,14 @@ import {
 } from "@/lib/live-refresh/user-idle";
 import type { InboxSnapshot } from "@/lib/notifications/inbox-read";
 import {
+  liveEventDelayMs,
+  liveMessageHasTopic,
+  skipIntervalForLive,
+  STAFF_LIVE_STREAM_URL,
+} from "@/lib/live/live-client";
+import { subscribeLive } from "@/lib/live/live-connection";
+import type { LiveTopic } from "@/lib/live/live-events";
+import {
   guardAfterAppliedResponse,
   guardAfterMarkRead,
   INBOX_LIVE_BROADCAST_CHANNEL,
@@ -58,7 +66,14 @@ type CoordinatorInternals = {
   onFocus: (() => void) | null;
   onVisibility: (() => void) | null;
   unsubscribeIdle: (() => void) | null;
+  /** Real-time stream (lib/live): unsubscribe, health and the pending debounce. */
+  liveUnsubscribe: (() => void) | null;
+  liveHealthy: boolean;
+  liveTimer: ReturnType<typeof setTimeout> | null;
 };
+
+/** Topics that can change call logs, CS replies, requests & files or their unread counts. */
+const INBOX_LIVE_TOPICS: readonly LiveTopic[] = ["notification", "ticket", "request"];
 
 const internals: CoordinatorInternals = {
   subscribers: new Map(),
@@ -70,6 +85,9 @@ const internals: CoordinatorInternals = {
   onFocus: null,
   onVisibility: null,
   unsubscribeIdle: null,
+  liveUnsubscribe: null,
+  liveHealthy: false,
+  liveTimer: null,
 };
 
 function resolvePollLocale(): string {
@@ -128,7 +146,9 @@ function postBusInvalidate(message: InboxLiveBusMessage) {
 
 function handleBusMessage(message: InboxLiveBusMessage) {
   if (message.sourceTabId === localTabId) return;
-  sharedGuard = guardAfterMarkRead(sharedGuard, nextRequestId);
+  if (message.type === "mark-read") {
+    sharedGuard = guardAfterMarkRead(sharedGuard, nextRequestId);
+  }
   void runPoll("manual");
 }
 
@@ -189,6 +209,17 @@ async function runPoll(trigger: InboxPollTrigger) {
 
   const now = Date.now();
   if (
+    trigger === "interval" &&
+    skipIntervalForLive({
+      liveHealthy: internals.liveHealthy,
+      lastRunAt: internals.lastSuccessAt,
+      now,
+    })
+  ) {
+    return;
+  }
+
+  if (
     !shouldRunInboxPoll({
       trigger,
       inFlight: internals.inFlight,
@@ -237,7 +268,35 @@ function ensureTransport() {
   }
 }
 
+function ensureLive() {
+  if (internals.liveUnsubscribe !== null) return;
+  internals.liveUnsubscribe = subscribeLive(STAFF_LIVE_STREAM_URL, {
+    onHealthChange: (healthy) => {
+      internals.liveHealthy = healthy;
+    },
+    onMessage: (message) => {
+      if (!liveMessageHasTopic(message, INBOX_LIVE_TOPICS)) return;
+      if (internals.liveTimer !== null) return;
+      internals.liveTimer = setTimeout(() => {
+        internals.liveTimer = null;
+        void runPoll("manual");
+      }, liveEventDelayMs());
+    },
+  });
+}
+
+function teardownLive() {
+  internals.liveUnsubscribe?.();
+  internals.liveUnsubscribe = null;
+  internals.liveHealthy = false;
+  if (internals.liveTimer !== null) {
+    clearTimeout(internals.liveTimer);
+    internals.liveTimer = null;
+  }
+}
+
 function ensureTimer() {
+  ensureLive();
   if (internals.timer !== null) return;
   ensureUserIdleListeners();
   void runPoll("mount");
@@ -279,6 +338,7 @@ function removeTimerListeners() {
 
 function teardownTimerIfIdle() {
   if (needsNetworkPoll()) return;
+  teardownLive();
   if (internals.timer !== null) {
     clearInterval(internals.timer);
     internals.timer = null;
@@ -300,6 +360,7 @@ export function resetInboxLiveCoordinatorForTests() {
   internals.inFlight = false;
   internals.lastSuccessAt = null;
   internals.rerunManual = false;
+  teardownLive();
   if (internals.timer !== null) {
     clearInterval(internals.timer);
     internals.timer = null;

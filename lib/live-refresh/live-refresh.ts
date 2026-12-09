@@ -1,3 +1,5 @@
+import { LIVE_MIN_GAP_MS, skipIntervalForLive } from "@/lib/live/live-client";
+
 /**
  * Shared rules for the quiet "live refresh" of staff pages.
  *
@@ -20,7 +22,12 @@ export const LIVE_REFRESH_MAX_IN_FLIGHT_MS = 20_000;
 /** Typed-but-unsaved input protects the page from refreshing for at most this long. */
 export const LIVE_REFRESH_DIRTY_TTL_MS = 3 * 60_000;
 
-export type LiveRefreshTrigger = "interval" | "focus" | "visible";
+/**
+ * - interval: the timed poll (slowed to a 60s safety net while the live stream is healthy)
+ * - focus / visible: the user came back to the tab
+ * - live: the server said something relevant changed (lib/live)
+ */
+export type LiveRefreshTrigger = "interval" | "focus" | "visible" | "live";
 
 /**
  * Staff pages where other people's changes matter, matched on the path without the
@@ -76,10 +83,22 @@ export function shouldRunLiveRefresh(input: {
   busy: boolean;
   /** When true, background polls are paused until the user interacts again. */
   idlePaused?: boolean;
+  /** True while the real-time stream is connected and listening. */
+  liveHealthy?: boolean;
 }): boolean {
   if (input.idlePaused ?? isUserIdlePaused(input.now)) return false;
   if (input.visibilityState !== "visible") return false;
   if (!input.online) return false;
+  if (
+    input.trigger === "interval" &&
+    skipIntervalForLive({
+      liveHealthy: input.liveHealthy === true,
+      lastRunAt: input.lastRefreshAt,
+      now: input.now,
+    })
+  ) {
+    return false;
+  }
   if (
     input.inFlightSince !== null &&
     input.now - input.inFlightSince < LIVE_REFRESH_MAX_IN_FLIGHT_MS
@@ -91,6 +110,13 @@ export function shouldRunLiveRefresh(input: {
     (input.trigger === "focus" || input.trigger === "visible") &&
     input.lastRefreshAt !== null &&
     input.now - input.lastRefreshAt < LIVE_REFRESH_MIN_GAP_MS
+  ) {
+    return false;
+  }
+  if (
+    input.trigger === "live" &&
+    input.lastRefreshAt !== null &&
+    input.now - input.lastRefreshAt < LIVE_MIN_GAP_MS
   ) {
     return false;
   }

@@ -1,6 +1,8 @@
 import type { NotificationInboxTab, Role } from "@prisma/client";
 
 import { encodeBilingual } from "@/lib/notifications/bilingual";
+import { liveNotificationChanges } from "@/lib/live/live-events";
+import { publishLiveChange } from "@/lib/live/live-publish";
 import { basePrisma } from "@/lib/prisma";
 
 const activeUserWhere = { deletedAt: null, isActive: true } as const;
@@ -43,18 +45,22 @@ export async function notifyRolesInboxTab(input: {
 
   if (input.dedupeKey) {
     let created = 0;
+    const recipients: string[] = [];
     for (const row of data) {
       try {
         await basePrisma.notification.create({ data: row });
         created += 1;
+        recipients.push(row.userId);
       } catch {
         // Unique (userId, dedupeKey) — digest already sent.
       }
     }
+    publishLiveChange(liveNotificationChanges(recipients));
     return created;
   }
 
   const result = await basePrisma.notification.createMany({ data });
+  publishLiveChange(liveNotificationChanges(data.map((row) => row.userId)));
   return result.count;
 }
 
@@ -89,6 +95,7 @@ export async function notifyUserInboxTab(input: {
   if (input.dedupeKey) {
     try {
       await basePrisma.notification.create({ data });
+      publishLiveChange(liveNotificationChanges([input.userId]));
       return true;
     } catch {
       return false;
@@ -96,5 +103,6 @@ export async function notifyUserInboxTab(input: {
   }
 
   await basePrisma.notification.create({ data });
+  publishLiveChange(liveNotificationChanges([input.userId]));
   return true;
 }

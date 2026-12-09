@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 
+import { LIVE_PG_CHANNEL } from "@/lib/live/live-events";
+import { livePublisher, setDefaultLiveSend } from "@/lib/live/live-publish";
 import { auditContext } from "@/lib/prisma/audit-context";
 import { isAuditedModel } from "@/lib/prisma/audited-models";
 import {
@@ -9,6 +11,10 @@ import {
   recordUpdateManyAudits,
   singleMutationAction,
 } from "@/lib/prisma/bulk-audit";
+import {
+  liveChangeExtension,
+  withLiveTransactions,
+} from "@/lib/prisma/live-change-extension";
 import { recordAuditLog } from "@/lib/prisma/record-audit-log";
 import {
   archivedUserEmail,
@@ -240,15 +246,31 @@ function createAuditExtension(client: ReturnType<typeof createSoftDeleteExtensio
 
 const prismaWithSoftDelete = createSoftDeleteExtension(basePrisma);
 
+/**
+ * Real-time updates: after a write commits, tell every app process which area changed
+ * (one tiny pg_notify per burst, no record data). See lib/live/live-events.ts.
+ */
+setDefaultLiveSend(
+  (payload) => basePrisma.$executeRaw`SELECT pg_notify(${LIVE_PG_CHANNEL}, ${payload})`
+);
+
+function createLiveClient(client: ReturnType<typeof createAuditExtension>) {
+  return withLiveTransactions(client.$extends(liveChangeExtension(livePublisher)), livePublisher);
+}
+
 const globalForPrisma = globalThis as unknown as {
-  prisma: ReturnType<typeof createAuditExtension> | undefined;
+  prisma: ReturnType<typeof createLiveClient> | undefined;
+  auditPrisma: ReturnType<typeof createAuditExtension> | undefined;
 };
 
-export const prisma = globalForPrisma.prisma ?? createAuditExtension(prismaWithSoftDelete);
-extendedPrismaRef.current = prisma;
+const auditPrisma = globalForPrisma.auditPrisma ?? createAuditExtension(prismaWithSoftDelete);
+extendedPrismaRef.current = auditPrisma;
+
+export const prisma = globalForPrisma.prisma ?? createLiveClient(auditPrisma);
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
+  globalForPrisma.auditPrisma = auditPrisma;
 }
 
 export default prisma;

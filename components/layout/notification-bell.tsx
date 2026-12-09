@@ -26,6 +26,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { isTwoFactorResetReviewLink } from "@/lib/auth/two-factor-reset-links";
 import { useVisiblePoll } from "@/hooks/use-visible-poll";
 import { cn } from "@/lib/utils";
+import type { LiveTopic } from "@/lib/live/live-events";
+
+const BELL_LIVE_TOPICS: readonly LiveTopic[] = ["notification"];
 
 function formatRelativeTime(iso: string, locale: string) {
   const date = new Date(iso);
@@ -125,7 +128,7 @@ export function NotificationBell({ locale }: { locale: string }) {
     }
     setUnreadCount(await getMyUnreadNotificationCount());
   }, [refresh]);
-  useVisiblePoll(poll);
+  useVisiblePoll(poll, { liveTopics: BELL_LIVE_TOPICS });
 
   function handleMarkAllRead() {
     startTransition(async () => {
