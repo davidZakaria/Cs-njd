@@ -220,6 +220,33 @@ describe("inbox live coordinator", () => {
     unregisterInboxLiveSubscriber(sidebarId);
   });
 
+  it("does not broadcast invalidate after a successful local poll", async () => {
+    const postMessage = vi.fn();
+    class FakeBroadcastChannel {
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      postMessage = postMessage;
+      close() {}
+    }
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+
+    vi.mocked(fetchInboxSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeFull,
+    });
+
+    const pageId = registerInboxLiveSubscriber({
+      mode: "full",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: () => {},
+    });
+
+    await requestInboxLivePoll("manual");
+    expect(postMessage).not.toHaveBeenCalled();
+
+    unregisterInboxLiveSubscriber(pageId);
+  });
+
   it("invalidate from another tab triggers a single local poll without snapshot payload", async () => {
     vi.mocked(fetchInboxSnapshot).mockResolvedValue({
       ok: true,

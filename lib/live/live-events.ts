@@ -22,6 +22,13 @@ export const LIVE_STREAM_MAX_AGE_MS = 15 * 60_000;
 /** Above this many distinct changes in one burst the publisher drops ids and sends one event per topic. */
 export const LIVE_MAX_CHANGES_PER_NOTIFY = 40;
 
+/**
+ * Per-user changes (notifications, read markers) keep their recipient even in a collapsed
+ * burst, so they are never widened to everyone. Above this many recipients they are dropped
+ * (those screens catch up on their 60s safety-net poll). 100 × ~45 bytes stays under 8000.
+ */
+export const LIVE_MAX_RECIPIENTS_PER_NOTIFY = 100;
+
 export type LiveTopic =
   | "ticket"
   | "unit"
@@ -223,7 +230,16 @@ export function dedupeLiveChanges(changes: LiveChange[]): LiveChange[] {
 export function encodeLiveNotifyPayload(changes: LiveChange[]): string {
   let unique = dedupeLiveChanges(changes);
   if (unique.length > LIVE_MAX_CHANGES_PER_NOTIFY) {
-    unique = dedupeLiveChanges(unique.map((change) => ({ t: change.t })));
+    const shared = unique.filter((change) => change.r === undefined);
+    const perUser = dedupeLiveChanges(
+      unique
+        .filter((change) => change.r !== undefined)
+        .map((change) => ({ t: change.t, r: change.r }))
+    );
+    unique = [
+      ...dedupeLiveChanges(shared.map((change) => ({ t: change.t }))),
+      ...(perUser.length <= LIVE_MAX_RECIPIENTS_PER_NOTIFY ? perUser : []),
+    ];
   }
   const payload: LiveNotifyPayload = { v: 1, e: unique };
   return JSON.stringify(payload);
@@ -241,7 +257,10 @@ export function decodeLiveNotifyPayload(raw: string | undefined): LiveNotifyPayl
   const rec = pickRecord(parsed);
   if (!rec || rec.v !== 1 || !Array.isArray(rec.e)) return null;
   const changes: LiveChange[] = [];
-  for (const item of rec.e.slice(0, LIVE_MAX_CHANGES_PER_NOTIFY)) {
+  for (const item of rec.e.slice(
+    0,
+    LIVE_MAX_CHANGES_PER_NOTIFY + LIVE_MAX_RECIPIENTS_PER_NOTIFY + LIVE_TOPICS.length
+  )) {
     const row = pickRecord(item);
     if (!row) continue;
     const topic = row.t;

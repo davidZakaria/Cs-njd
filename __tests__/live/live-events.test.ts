@@ -6,6 +6,7 @@ import {
   filterLiveChangesForViewer,
   formatSseMessage,
   LIVE_MAX_CHANGES_PER_NOTIFY,
+  LIVE_MAX_RECIPIENTS_PER_NOTIFY,
   liveChangesForMutation,
   liveTopicForModel,
   type LiveNotifyPayload,
@@ -130,6 +131,47 @@ describe("encode / decode", () => {
     const raw = encodeLiveNotifyPayload([...many, { t: "ticket", u: "x" }]);
     expect(decodeLiveNotifyPayload(raw)).toEqual({ v: 1, e: [{ t: "unit" }, { t: "ticket" }] });
     expect(raw.length).toBeLessThan(8000);
+  });
+
+  it("keeps the recipient of per-user changes when a burst is collapsed", () => {
+    const many = Array.from({ length: LIVE_MAX_CHANGES_PER_NOTIFY + 5 }, (_, i) => ({
+      t: "ticket" as const,
+      u: `unit_${i}`,
+    }));
+    const raw = encodeLiveNotifyPayload([
+      ...many,
+      { t: "notification", r: "user_a" },
+      { t: "request", r: "user_b" },
+    ]);
+    const decoded = decodeLiveNotifyPayload(raw)!;
+    expect(decoded.e).toEqual([
+      { t: "ticket" },
+      { t: "notification", r: "user_a" },
+      { t: "request", r: "user_b" },
+    ]);
+    expect(
+      filterLiveChangesForViewer(decoded, { kind: "staff", userId: "user_c", projectScope: null })
+    ).toEqual({ e: [{ t: "ticket" }] });
+    expect(raw.length).toBeLessThan(8000);
+  });
+
+  it("drops (never broadcasts) per-user changes above the recipient cap", () => {
+    const users = Array.from({ length: LIVE_MAX_RECIPIENTS_PER_NOTIFY + 1 }, (_, i) => ({
+      t: "notification" as const,
+      r: `user_${i}`,
+    }));
+    const raw = encodeLiveNotifyPayload(users);
+    expect(decodeLiveNotifyPayload(raw)).toEqual({ v: 1, e: [] });
+  });
+
+  it("decodes a collapsed burst with the maximum number of recipients", () => {
+    const users = Array.from({ length: LIVE_MAX_RECIPIENTS_PER_NOTIFY }, (_, i) => ({
+      t: "notification" as const,
+      r: `user_${String(i).padStart(24, "x")}`,
+    }));
+    const raw = encodeLiveNotifyPayload(users);
+    expect(raw.length).toBeLessThan(8000);
+    expect(decodeLiveNotifyPayload(raw)!.e).toHaveLength(LIVE_MAX_RECIPIENTS_PER_NOTIFY);
   });
 
   it("ignores malformed or foreign payloads", () => {

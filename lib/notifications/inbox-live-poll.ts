@@ -28,7 +28,8 @@ export type InboxPollTrigger =
   | "interval"
   | "focus"
   | "visible"
-  | "manual";
+  | "manual"
+  | "live";
 
 /**
  * Decide whether a poll should hit the network.

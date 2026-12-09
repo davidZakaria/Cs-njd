@@ -18,7 +18,7 @@ import {
   STAFF_LIVE_STREAM_URL,
 } from "@/lib/live/live-client";
 import { subscribeLive } from "@/lib/live/live-connection";
-import type { LiveTopic } from "@/lib/live/live-events";
+import type { LiveClientMessage, LiveTopic } from "@/lib/live/live-events";
 import {
   guardAfterAppliedResponse,
   guardAfterMarkRead,
@@ -61,6 +61,7 @@ type CoordinatorInternals = {
   inFlight: boolean;
   lastSuccessAt: number | null;
   rerunManual: boolean;
+  rerunLive: boolean;
   timer: ReturnType<typeof setInterval> | null;
   channel: BroadcastChannel | null;
   onFocus: (() => void) | null;
@@ -80,6 +81,7 @@ const internals: CoordinatorInternals = {
   inFlight: false,
   lastSuccessAt: null,
   rerunManual: false,
+  rerunLive: false,
   timer: null,
   channel: null,
   onFocus: null,
@@ -157,7 +159,6 @@ function applyFullSnapshot(snapshot: InboxSnapshot, requestId: number) {
   sharedGuard = guardAfterAppliedResponse(sharedGuard, requestId);
   lastAcceptedFull = { snapshot, requestId };
   fanOutFull(snapshot);
-  postBusInvalidate({ type: "invalidate", sourceTabId: localTabId });
 }
 
 function applyCountsSnapshot(snapshot: InboxCountsSnapshot, requestId: number) {
@@ -166,7 +167,6 @@ function applyCountsSnapshot(snapshot: InboxCountsSnapshot, requestId: number) {
   sharedGuard = guardAfterAppliedResponse(sharedGuard, requestId);
   lastAcceptedCounts = { snapshot, requestId };
   fanOutCounts(snapshot);
-  postBusInvalidate({ type: "invalidate", sourceTabId: localTabId });
 }
 
 function replayToSubscriber(sub: InboxLiveSubscriber): boolean {
@@ -202,9 +202,15 @@ async function runPoll(trigger: InboxPollTrigger) {
   const visibilityState =
     typeof document === "undefined" ? "visible" : document.visibilityState;
 
-  if (trigger === "manual" && internals.inFlight) {
-    internals.rerunManual = true;
-    return;
+  if (internals.inFlight) {
+    if (trigger === "manual") {
+      internals.rerunManual = true;
+      return;
+    }
+    if (trigger === "live") {
+      internals.rerunLive = true;
+      return;
+    }
   }
 
   const now = Date.now();
@@ -254,6 +260,9 @@ async function runPoll(trigger: InboxPollTrigger) {
     if (internals.rerunManual) {
       internals.rerunManual = false;
       void runPoll("manual");
+    } else if (internals.rerunLive) {
+      internals.rerunLive = false;
+      void runPoll("live");
     }
   }
 }
@@ -276,11 +285,7 @@ function ensureLive() {
     },
     onMessage: (message) => {
       if (!liveMessageHasTopic(message, INBOX_LIVE_TOPICS)) return;
-      if (internals.liveTimer !== null) return;
-      internals.liveTimer = setTimeout(() => {
-        internals.liveTimer = null;
-        void runPoll("manual");
-      }, liveEventDelayMs());
+      queueInboxLiveStreamPoll();
     },
   });
 }
@@ -360,6 +365,7 @@ export function resetInboxLiveCoordinatorForTests() {
   internals.inFlight = false;
   internals.lastSuccessAt = null;
   internals.rerunManual = false;
+  internals.rerunLive = false;
   teardownLive();
   if (internals.timer !== null) {
     clearInterval(internals.timer);
@@ -428,4 +434,27 @@ export function getInboxLiveLocalTabIdForTests(): string {
 
 export function handleInboxLiveBusMessageForTests(message: InboxLiveBusMessage) {
   handleBusMessage(message);
+}
+
+function queueInboxLiveStreamPoll() {
+  if (internals.liveTimer !== null) return;
+  internals.liveTimer = setTimeout(() => {
+    internals.liveTimer = null;
+    void runPoll("live");
+  }, liveEventDelayMs());
+}
+
+/** Test-only: same code path as a debounced SSE inbox nudge (never broadcasts). */
+export function triggerInboxLiveStreamMessageForTests(message: LiveClientMessage) {
+  if (!liveMessageHasTopic(message, INBOX_LIVE_TOPICS)) return;
+  queueInboxLiveStreamPoll();
+}
+
+/** Test-only: flush a queued SSE poll immediately (skips debounce). */
+export function flushInboxLiveStreamPollForTests() {
+  if (internals.liveTimer !== null) {
+    clearTimeout(internals.liveTimer);
+    internals.liveTimer = null;
+  }
+  void runPoll("live");
 }
