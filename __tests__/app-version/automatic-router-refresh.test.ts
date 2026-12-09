@@ -4,6 +4,10 @@ import {
   shouldBlockAutomaticRouterRefresh,
 } from "@/lib/app-version/automatic-router-refresh";
 import { shouldRunLiveRefresh } from "@/lib/live-refresh/live-refresh";
+import {
+  stubVersionCheckBrowserGlobals,
+  unstubVersionCheckBrowserGlobals,
+} from "@/__tests__/app-version/stub-browser-globals";
 
 describe("shouldBlockAutomaticRouterRefresh", () => {
   it("blocks while an update is known", () => {
@@ -19,10 +23,12 @@ describe("canRunAutomaticRouterRefresh", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "build-1");
+    stubVersionCheckBrowserGlobals();
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    unstubVersionCheckBrowserGlobals();
     globalThis.fetch = originalFetch;
     (globalThis as { window?: unknown }).window = originalWindow;
   });
@@ -43,7 +49,6 @@ describe("canRunAutomaticRouterRefresh", () => {
     (globalThis as { window?: unknown }).window = {
       location: { href: "https://app.test/en/cases", origin: "https://app.test" },
     };
-    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
     globalThis.fetch = vi.fn(async () => Response.json({ v: "build-1" })) as typeof fetch;
     const { canRunAutomaticRouterRefresh } = await import(
       "@/lib/app-version/automatic-router-refresh"
@@ -59,7 +64,6 @@ describe("canRunAutomaticRouterRefresh", () => {
     (globalThis as { window?: unknown }).window = {
       location: { href: "https://app.test/en/cases", origin: "https://app.test" },
     };
-    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
     globalThis.fetch = vi.fn(async () => Response.error()) as typeof fetch;
     const client = await import("@/lib/app-version/version-client");
     client.resetUpdateStateForTests();
@@ -74,7 +78,6 @@ describe("canRunAutomaticRouterRefresh", () => {
     (globalThis as { window?: unknown }).window = {
       location: { href: "https://app.test/en/cases", origin: "https://app.test" },
     };
-    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
     const fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new Error("offline"))
@@ -94,7 +97,6 @@ describe("canRunAutomaticRouterRefresh", () => {
     (globalThis as { window?: unknown }).window = {
       location: { href: "https://app.test/en/cases", origin: "https://app.test" },
     };
-    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
     let resolveFetch!: (value: Response) => void;
     const fetchMock = vi.fn(
       () =>

@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  stubVersionCheckBrowserGlobals,
+  unstubVersionCheckBrowserGlobals,
+} from "@/__tests__/app-version/stub-browser-globals";
+
+import {
   APP_VERSION_HEADER,
   AUTO_RELOAD_IDLE_MS,
   inspectResponse,
@@ -123,17 +128,17 @@ describe("inspectResponse / isServerActionRequest", () => {
 
 describe("version-client store + fetch watch", () => {
   const originalWindow = (globalThis as { window?: unknown }).window;
-  const originalDocument = (globalThis as { document?: unknown }).document;
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "build-1");
+    stubVersionCheckBrowserGlobals();
   });
   afterEach(() => {
     vi.unstubAllEnvs();
+    unstubVersionCheckBrowserGlobals();
     (globalThis as { window?: unknown }).window = originalWindow;
-    (globalThis as { document?: unknown }).document = originalDocument;
     globalThis.fetch = originalFetch;
   });
 
@@ -209,7 +214,6 @@ describe("version-client store + fetch watch", () => {
     (globalThis as { window?: unknown }).window = {
       location: { href: "https://app.test/", origin: "https://app.test" },
     };
-    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     const client = await import("@/lib/app-version/version-client");
     client.resetUpdateStateForTests();
@@ -228,7 +232,6 @@ describe("version-client store + fetch watch", () => {
     (globalThis as { window?: unknown }).window = {
       location: { href: "https://app.test/", origin: "https://app.test" },
     };
-    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     const client = await import("@/lib/app-version/version-client");
     await client.checkServerVersion();

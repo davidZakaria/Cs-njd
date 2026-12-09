@@ -178,8 +178,11 @@ async function runServerVersionCheck(
     !shouldCheckVersion({
       lastCheckAt,
       now,
-      visible: document.visibilityState === "visible",
-      online: navigator.onLine !== false,
+      visible:
+        typeof document === "undefined" ||
+        document.visibilityState === "visible",
+      online:
+        typeof navigator === "undefined" || navigator.onLine !== false,
       force: options?.force,
     })
   ) {
