@@ -136,7 +136,7 @@ export default async function CasesPage({
     return (
       <div className="space-y-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+          <h1 className="font-heading text-3xl font-bold tracking-tight">{t("title")}</h1>
           <p className="text-muted-foreground">{t("manager.pageSubtitle")}</p>
         </div>
         {drillDownActive ? (

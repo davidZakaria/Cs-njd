@@ -126,7 +126,7 @@ export function LoginHistoryTable({ data }: { data: LoginHistoryRow[] }) {
   return (
     <div className="space-y-4" dir={locale === "ar" ? "rtl" : "ltr"}>
       <div className="min-w-0 rounded-md border">
-        <Table className="min-w-[56rem] table-fixed">
+        <Table stickyHeader className="min-w-[56rem] table-fixed">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

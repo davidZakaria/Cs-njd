@@ -230,7 +230,7 @@ export function UsersDataTable({
         )}
       >
         <div className="min-w-0 rounded-xl border border-border/50 bg-card shadow-premium">
-          <Table className="min-w-[36rem] table-fixed">
+          <Table stickyHeader className="min-w-[36rem] table-fixed">
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow

@@ -19,6 +19,11 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        success: "bg-(--status-success-bg) text-(--status-success-fg)",
+        warning: "bg-(--status-warning-bg) text-(--status-warning-fg)",
+        info: "bg-(--status-info-bg) text-(--status-info-fg)",
+        legal: "bg-(--status-legal-bg) text-(--status-legal-fg)",
+        neutral: "bg-(--status-neutral-bg) text-(--status-neutral-fg)",
       },
     },
     defaultVariants: {

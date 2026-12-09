@@ -49,7 +49,7 @@ function TicketAgentSelect({
         }}
         items={items}
       >
-        <SelectTrigger className="w-[11rem]">
+        <SelectTrigger className="w-full min-w-0 max-w-[11rem]">
           <SelectValue placeholder={unassignedLabel} />
         </SelectTrigger>
         <SelectContent>
@@ -73,6 +73,7 @@ export function TicketAgentAssignForm({
   assignLabel,
   unassignedLabel,
   formatStaffName,
+  onDone,
 }: {
   ticketId: string;
   agentId: string | null;
@@ -81,15 +82,19 @@ export function TicketAgentAssignForm({
   assignLabel: string;
   unassignedLabel: string;
   formatStaffName: (name: string) => string;
+  /** Called after a successful assignment (e.g. to leave row edit mode). */
+  onDone?: () => void;
 }) {
   const { pending, notify } = useCrudToast();
 
   async function handleAssign(formData: FormData) {
-    notify(await assignTicketAgent(formData), "assigned");
+    const result = await assignTicketAgent(formData);
+    notify(result, "assigned");
+    if (result.success) onDone?.();
   }
 
   return (
-    <form action={handleAssign} className="flex flex-wrap items-center gap-2">
+    <form action={handleAssign} className="flex flex-wrap items-center gap-1.5">
       <input type="hidden" name="id" value={ticketId} />
       <TicketAgentSelect
         key={`${ticketId}-${agentId ?? "unassigned"}`}

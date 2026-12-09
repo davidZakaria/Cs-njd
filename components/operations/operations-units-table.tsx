@@ -206,7 +206,7 @@ export function OperationsUnitsTable({
       </div>
 
       <div className="overflow-x-auto rounded-md border">
-        <Table>
+        <Table stickyHeader>
           <TableHeader>
             <TableRow>
               <TableHead>{t("table.project")}</TableHead>

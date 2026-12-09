@@ -101,15 +101,15 @@ function parseGraceStatus(gracePeriod: string | null): GraceStatus {
 
 function GraceStatusChip({ status, label }: { status: GraceStatus; label: string }) {
   const statusStyles = {
-    active: "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-200 dark:border-emerald-700",
-    expiring: "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-700",
-    expired: "bg-red-100 text-red-800 border-red-300 dark:bg-red-900/40 dark:text-red-200 dark:border-red-700",
-    unknown: "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600",
+    active: "bg-(--status-success-bg) text-(--status-success-fg)",
+    expiring: "bg-(--status-warning-bg) text-(--status-warning-fg)",
+    expired: "bg-(--status-danger-bg) text-(--status-danger-fg)",
+    unknown: "bg-(--status-neutral-bg) text-(--status-neutral-fg)",
   };
 
   return (
     <span className={cn(
-      "inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold",
+      "inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold",
       statusStyles[status]
     )}>
       {label}
@@ -247,11 +247,11 @@ export function CsSummaryHeader({
   return (
     <Card
       data-locale-digit-surface="cs-summary"
-      className="overflow-hidden border-2 border-primary/20 bg-gradient-to-br from-primary/5 via-background to-primary/10 shadow-lg dark:border-primary/30 dark:from-primary/10 dark:via-background dark:to-primary/5"
+      className="overflow-hidden border-t-[3px] border-t-gold bg-card shadow-raised"
     >
       <CardContent className="p-0">
         {/* Client Header Section */}
-        <div className="border-b border-primary/10 bg-primary/5 px-6 py-4 dark:bg-primary/10">
+        <div className="border-b border-border bg-muted/50 px-6 py-4">
           <div className="flex flex-wrap items-center gap-3">
             {showDualOwners ? (
               <Users className="h-6 w-6 text-primary dark:text-primary" />
@@ -284,7 +284,7 @@ export function CsSummaryHeader({
               </div>
               {/* Co-Owner */}
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                <span className="text-xs font-semibold uppercase tracking-wide text-gold-strong">
                   {t("coOwner")}
                 </span>
                 <h3 className="text-xl font-semibold tracking-tight text-foreground/90 sm:text-2xl">

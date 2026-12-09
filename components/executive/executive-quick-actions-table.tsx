@@ -31,6 +31,8 @@ import {
   ManagementOverrideCheckbox,
 } from "@/components/workflow/management-override-field";
 import { cn } from "@/lib/utils";
+import { StatusPill } from "@/components/ui/status-pill";
+import { ticketStatusTone } from "@/lib/ui/status-tone";
 
 const TICKET_STATUSES = ["PENDING", "ENGINEERING", "LEGAL", "RESOLVED"] as const;
 
@@ -159,7 +161,7 @@ export function ExecutiveQuickActionsTable({
   }
 
   return (
-    <Table className="min-w-[920px]">
+    <Table stickyHeader className="min-w-[920px]">
       <TableHeader>
         <TableRow className="bg-muted/30 hover:bg-muted/30">
           <TableHead className="min-w-[9rem] ps-4 text-start">
@@ -199,9 +201,9 @@ export function ExecutiveQuickActionsTable({
               </TableCell>
               <TableCell>
                 <div className="flex flex-col items-start gap-1">
-                  <Badge variant="secondary">
+                  <StatusPill tone={ticketStatusTone(row.status)}>
                     {labels.ticketStatus(row.status)}
-                  </Badge>
+                  </StatusPill>
                   <Badge variant="outline">
                     {labels.ticketCategory(row.category)}
                   </Badge>

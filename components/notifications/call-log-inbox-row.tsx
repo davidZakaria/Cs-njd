@@ -45,9 +45,9 @@ export function CallLogInboxRow({
     <li>
       <div
         className={cn(
-          "group flex w-full min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 text-start shadow-sm sm:flex-row sm:items-stretch sm:p-4",
+          "group flex w-full min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-3 text-start shadow-card transition-shadow duration-200 hover:shadow-raised sm:flex-row sm:items-stretch sm:p-4",
           !item.isRead &&
-            "border-s-[3px] border-s-primary bg-primary/[0.03] ps-[calc(0.75rem-1px)] sm:ps-[calc(1rem-1px)]"
+            "border-s-[3px] border-s-gold bg-gold-soft/20 ps-[calc(0.75rem-1px)] sm:ps-[calc(1rem-1px)]"
         )}
       >
         <button
@@ -64,7 +64,7 @@ export function CallLogInboxRow({
           >
             <Phone className="size-4" aria-hidden />
             {!item.isRead ? (
-              <span className="absolute -start-0.5 -top-0.5 size-2 rounded-full bg-primary ring-2 ring-card" />
+              <span className="absolute -start-0.5 -top-0.5 size-2 rounded-full bg-gold ring-2 ring-card" />
             ) : null}
           </div>
 

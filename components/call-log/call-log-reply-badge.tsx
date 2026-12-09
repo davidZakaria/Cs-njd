@@ -25,11 +25,8 @@ export function CallLogReplyBadge({
     const time = formatDisplayDateTime(reply.repliedAt, locale);
     return (
       <Badge
-        variant="outline"
-        className={cn(
-          "border-emerald-500/50 bg-emerald-500/10 font-normal text-emerald-800 dark:text-emerald-300",
-          className
-        )}
+        variant="success"
+        className={cn("font-normal", className)}
       >
         <Check className="size-3 shrink-0" aria-hidden />
         <span className="min-w-0 whitespace-normal">
@@ -43,11 +40,8 @@ export function CallLogReplyBadge({
     const time = formatDisplayDateTime(reply.repliedAt, locale);
     return (
       <Badge
-        variant="outline"
-        className={cn(
-          "border-sky-500/50 bg-sky-500/10 font-normal text-sky-900 dark:text-sky-100",
-          className
-        )}
+        variant="info"
+        className={cn("font-normal", className)}
       >
         <Eye className="size-3 shrink-0" aria-hidden />
         <span className="min-w-0 whitespace-normal">
@@ -60,12 +54,9 @@ export function CallLogReplyBadge({
   const label = t("awaitingReply");
   return (
     <Badge
-      variant="outline"
+      variant="warning"
       title={label}
-      className={cn(
-        "border-amber-500/40 bg-amber-500/10 font-normal text-amber-900 dark:text-amber-200",
-        className
-      )}
+      className={cn("font-normal", className)}
     >
       <Clock className="size-3 shrink-0" aria-hidden />
       <span className="min-w-0 whitespace-normal">{label}</span>

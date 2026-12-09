@@ -1,5 +1,6 @@
 "use client";
 
+import { Inbox } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -7,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 
 import { RemovableFilterChip } from "@/components/filters/removable-filter-chip";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -266,7 +268,7 @@ export function RequestsTable({
       ) : null}
 
       <div className="rounded-md border">
-        <Table>
+        <Table stickyHeader>
           <TableHeader>
             <TableRow>
               <TableHead>{t("columns.unit")}</TableHead>
@@ -280,8 +282,8 @@ export function RequestsTable({
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
-                  {t("empty")}
+                <TableCell colSpan={6}>
+                  <EmptyState icon={<Inbox />} title={t("empty")} />
                 </TableCell>
               </TableRow>
             ) : (

@@ -16,7 +16,8 @@ const paletteByVariant = {
     "[--logo-mark:#5c6778] [--logo-mark-letter:#eef1f4] [--logo-word:#2f3844]",
   "dark-ui":
     "[--logo-mark:#c5cdd6] [--logo-mark-letter:#1a2332] [--logo-word:#eef1f4]",
-  auto: "[--logo-mark:#5c6778] [--logo-mark-letter:#eef1f4] [--logo-word:#2f3844] dark:[--logo-mark:#c5cdd6] dark:[--logo-mark-letter:#1a2332] dark:[--logo-word:#eef1f4]",
+  /* Header / sidebar logo follows the theme tokens (see --brand-logo-* in globals.css). */
+  auto: "[--logo-mark:var(--brand-logo-mark)] [--logo-mark-letter:var(--brand-logo-mark-letter)] [--logo-word:var(--brand-logo-word)]",
 } as const;
 
 /** J Communities wordmark — transparent SVG, theme-aware (no PNG black bar). */

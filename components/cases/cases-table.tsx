@@ -9,6 +9,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Pencil, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { RemovableFilterChip } from "@/components/filters/removable-filter-chip";
 import { formatDateTime } from "@/lib/format/datetime";
@@ -34,6 +35,8 @@ import {
 import { PENDING_PARTY_CHART_KEYS } from "@/lib/executive/chart-theme";
 import { filterCaseDashboardRows } from "@/lib/cases/case-dashboard-filters";
 import { isFollowUpDue } from "@/lib/cases/follow-up-sprint";
+import { StatusPill } from "@/components/ui/status-pill";
+import { ticketStatusTone } from "@/lib/ui/status-tone";
 import {
   confirmManagementOverride,
   ManagementOverrideCheckbox,
@@ -57,7 +60,7 @@ import {
 } from "@/components/ui/table";
 import { ExportCsvButton } from "@/components/export/export-csv-button";
 import { cn } from "@/lib/utils";
-import { UnitDisplayFieldsCompactLine } from "@/components/units/unit-display-fields-compact-line";
+import { useUnitDisplayFieldsLine } from "@/components/units/unit-display-fields-compact-line";
 import type { SerializableUnitDisplayFields } from "@/lib/units/unit-display-fields";
 
 export type CaseRow = {
@@ -116,12 +119,15 @@ function TicketStatusForm({
   statusItems,
   saveLabel,
   canUseManagementOverride,
+  onDone,
 }: {
   ticketId: string;
   status: string;
   statusItems: Record<string, string>;
   saveLabel: string;
   canUseManagementOverride: boolean;
+  /** Called after a successful save (leaves row edit mode). */
+  onDone?: () => void;
 }) {
   const tWorkflow = useTranslations("workflow");
   const { pending, notify } = useCrudToast();
@@ -138,14 +144,16 @@ function TicketStatusForm({
     ) {
       return;
     }
-    notify(await updateTicketStatus(formData), "saved");
+    const result = await updateTicketStatus(formData);
+    notify(result, "saved");
+    if (result.success) onDone?.();
   }
 
   return (
-    <form action={handleUpdate} className="flex flex-col gap-2">
+    <form action={handleUpdate} className="flex flex-col gap-1.5">
       <input type="hidden" name="id" value={ticketId} />
       <input type="hidden" name="status" value={value} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <Select
           value={value}
           onValueChange={(next) => {
@@ -156,7 +164,7 @@ function TicketStatusForm({
           }}
           items={statusItems}
         >
-          <SelectTrigger className="w-[9.5rem]">
+          <SelectTrigger className="min-w-0 flex-1 basis-24">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -180,16 +188,16 @@ function TicketStatusForm({
   );
 }
 
-const CASE_TABLE_MIN_WIDTH = "min-w-[86.5rem]";
+const CASE_TABLE_MIN_WIDTH = "min-w-[75rem]";
 
 const CASE_COLUMN_CLASS: Record<string, string> = {
-  unit: "w-[11rem] min-w-[11rem] max-w-[11rem]",
+  unit: "w-[12rem] min-w-[12rem] max-w-[12rem]",
   client: "w-[9rem] min-w-[9rem] max-w-[9rem]",
   category: "w-[8.5rem] min-w-[8.5rem] max-w-[8.5rem]",
   notes: "w-[16rem] min-w-[16rem] max-w-[16rem]",
   agent: "w-[12rem] min-w-[12rem] max-w-[12rem]",
-  status: "w-[8.5rem] min-w-[8.5rem] max-w-[8.5rem]",
-  manage: "w-[12rem] min-w-[12rem] max-w-[12rem]",
+  status: "w-[12rem] min-w-[12rem] max-w-[12rem]",
+  manage: "w-[5.5rem] min-w-[5.5rem] max-w-[5.5rem]",
 };
 
 function CaseTableHeaderCell({
@@ -205,6 +213,79 @@ function CaseTableHeaderCell({
     <div className="truncate px-3 py-2.5" title={title}>
       {children}
     </div>
+  );
+}
+
+/**
+ * Two lines, never truncated: project name, then the unit code on its own
+ * line. The delivery / contract / finishing line lives in the tooltip.
+ */
+function CaseUnitLink({
+  row,
+  projectLabel,
+  title,
+}: {
+  row: CaseRow;
+  projectLabel: string;
+  title: string;
+}) {
+  return (
+    <Link
+      href={`/units/${row.unitId}`}
+      className="block whitespace-normal break-words leading-tight hover:underline"
+      title={title}
+    >
+      <span className="block font-medium">{projectLabel}</span>
+      <span className="block text-xs text-muted-foreground tabular-nums">
+        {row.unitCode}
+      </span>
+    </Link>
+  );
+}
+
+function CaseUnitLinkWithDetails({
+  row,
+  fields,
+  locale,
+  projectLabel,
+}: {
+  row: CaseRow;
+  fields: SerializableUnitDisplayFields;
+  locale: string;
+  projectLabel: string;
+}) {
+  const detail = useUnitDisplayFieldsLine(fields, locale);
+  return (
+    <CaseUnitLink
+      row={row}
+      projectLabel={projectLabel}
+      title={`${projectLabel} · ${row.unitCode}\n${detail}`}
+    />
+  );
+}
+
+function CaseUnitCell({
+  row,
+  locale,
+  projectLabel,
+}: {
+  row: CaseRow;
+  locale: string;
+  projectLabel: string;
+}) {
+  return row.unitDisplayFields ? (
+    <CaseUnitLinkWithDetails
+      row={row}
+      fields={row.unitDisplayFields}
+      locale={locale}
+      projectLabel={projectLabel}
+    />
+  ) : (
+    <CaseUnitLink
+      row={row}
+      projectLabel={projectLabel}
+      title={`${projectLabel} · ${row.unitCode}`}
+    />
   );
 }
 
@@ -253,6 +334,19 @@ export function CasesTable({
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [query, setQuery] = useState("");
+  /** Ticket ids whose row is in edit mode (assign / status controls shown). */
+  const [editingIds, setEditingIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const setRowEditing = useCallback((ticketId: string, editing: boolean) => {
+    setEditingIds((prev) => {
+      if (prev.has(ticketId) === editing) return prev;
+      const next = new Set(prev);
+      if (editing) next.add(ticketId);
+      else next.delete(ticketId);
+      return next;
+    });
+  }, []);
   const resolvedInitialFilters = useMemo((): CasesPageFilters => {
     if (defaultPageFilters) return defaultPageFilters;
     return {
@@ -494,22 +588,11 @@ export function CasesTable({
         accessorKey: "unit",
         header: t("unit"),
         cell: ({ row }) => (
-          <div className="max-w-[11rem] sm:max-w-[14rem]">
-            <Link
-              href={`/units/${row.original.unitId}`}
-              className="block truncate font-medium hover:underline"
-              title={`${labels.project(row.original.project)} · ${row.original.unitCode}`}
-            >
-              {labels.project(row.original.project)} · {row.original.unitCode}
-            </Link>
-            {row.original.unitDisplayFields ? (
-              <UnitDisplayFieldsCompactLine
-                fields={row.original.unitDisplayFields}
-                locale={locale}
-                maxWidthClass="max-w-full"
-              />
-            ) : null}
-          </div>
+          <CaseUnitCell
+            row={row.original}
+            locale={locale}
+            projectLabel={labels.project(row.original.project)}
+          />
         ),
       },
       {
@@ -535,7 +618,7 @@ export function CasesTable({
         header: t("caseNotes"),
         cell: ({ row }) => (
           <p
-            className="max-w-md whitespace-normal line-clamp-3 text-sm leading-snug"
+            className="max-w-md whitespace-normal line-clamp-2 text-[13px] leading-snug"
             title={row.original.notes}
           >
             {isAwaitingResponseNote(row.original.notes) ? (
@@ -552,16 +635,19 @@ export function CasesTable({
         id: "agent",
         header: canAssign ? t("assignToCs") : t("agent"),
         cell: ({ row }) =>
-          canAssign ? (
-            <TicketAgentAssignForm
-              ticketId={row.original.id}
-              agentId={row.original.agentId}
-              agentName={row.original.agent}
-              agents={agents}
-              assignLabel={t("assign")}
-              unassignedLabel={t("unassigned")}
-              formatStaffName={labels.staffName}
-            />
+          canAssign && editingIds.has(row.original.id) ? (
+            <div data-live-refresh-pause="">
+              <TicketAgentAssignForm
+                ticketId={row.original.id}
+                agentId={row.original.agentId}
+                agentName={row.original.agent}
+                agents={agents}
+                assignLabel={t("assign")}
+                unassignedLabel={t("unassigned")}
+                formatStaffName={labels.staffName}
+                onDone={() => setRowEditing(row.original.id, false)}
+              />
+            </div>
           ) : (
             <span className="text-sm">
               {row.original.effectiveAgent
@@ -573,41 +659,67 @@ export function CasesTable({
       {
         id: "status",
         header: t("status"),
-        cell: ({ row }) => (
-          <div className="flex flex-col gap-1">
-            <span className="text-sm">{labels.ticketStatus(row.original.status)}</span>
-            {row.original.pendingParty !== "NONE" ? (
-              <Badge variant="secondary" className="w-fit text-xs">
-                {labels.pendingParty(row.original.pendingParty)}
-              </Badge>
-            ) : null}
-            {isFollowUpDue(row.original.nextFollowUpDate) ? (
-              <Badge variant="destructive" className="w-fit text-xs">
-                {tFilters("dueToday")}
-              </Badge>
-            ) : null}
-          </div>
-        ),
+        cell: ({ row }) =>
+          editingIds.has(row.original.id) ? (
+            <div data-live-refresh-pause="">
+              <TicketStatusForm
+                ticketId={row.original.id}
+                status={row.original.status}
+                statusItems={rowStatusItems}
+                saveLabel={tCommon("save")}
+                canUseManagementOverride={canUseManagementOverride}
+                onDone={() => setRowEditing(row.original.id, false)}
+              />
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                title={tCommon("edit")}
+                onClick={() => setRowEditing(row.original.id, true)}
+                className="cursor-pointer rounded-full outline-none transition-[filter] hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50 dark:hover:brightness-125"
+              >
+                <StatusPill tone={ticketStatusTone(row.original.status)}>
+                  {labels.ticketStatus(row.original.status)}
+                </StatusPill>
+              </button>
+              {row.original.pendingParty !== "NONE" ? (
+                <Badge variant="secondary" className="w-fit text-xs">
+                  {labels.pendingParty(row.original.pendingParty)}
+                </Badge>
+              ) : null}
+              {isFollowUpDue(row.original.nextFollowUpDate) ? (
+                <Badge variant="destructive" className="w-fit text-xs">
+                  {tFilters("dueToday")}
+                </Badge>
+              ) : null}
+            </div>
+          ),
       },
       {
         id: "manage",
         header: tCommon("actions"),
-        cell: ({ row }) => (
-          <div className="flex min-w-[12rem] flex-col gap-2 whitespace-normal">
-            <TicketStatusForm
-              ticketId={row.original.id}
-              status={row.original.status}
-              statusItems={rowStatusItems}
-              saveLabel={tCommon("save")}
-              canUseManagementOverride={canUseManagementOverride}
-            />
-          </div>
-        ),
+        cell: ({ row }) => {
+          const editing = editingIds.has(row.original.id);
+          return (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={editing ? tCommon("cancel") : tCommon("edit")}
+              title={editing ? tCommon("cancel") : tCommon("edit")}
+              aria-pressed={editing}
+              onClick={() => setRowEditing(row.original.id, !editing)}
+            >
+              {editing ? <X aria-hidden /> : <Pencil aria-hidden />}
+            </Button>
+          );
+        },
       },
     ];
 
     return cols;
-  }, [agents, canAssign, canUseManagementOverride, categoryLabels, labels, rowStatusItems, t, tCommon, tFilters]);
+  }, [agents, canAssign, canUseManagementOverride, categoryLabels, editingIds, labels, locale, rowStatusItems, setRowEditing, t, tCommon, tFilters]);
 
   const table = useReactTable({
     data: filtered,
@@ -862,7 +974,7 @@ export function CasesTable({
         <table
           data-slot="table"
           className={cn(
-            "w-max table-fixed border-separate border-spacing-0 caption-bottom text-sm",
+            "w-full table-fixed border-separate border-spacing-0 caption-bottom text-sm",
             CASE_TABLE_MIN_WIDTH
           )}
         >
@@ -874,7 +986,7 @@ export function CasesTable({
               />
             ))}
           </colgroup>
-          <TableHeader className="sticky top-0 z-20 bg-background [&_tr]:border-b [&_tr]:shadow-[inset_0_-1px_0_0_hsl(var(--border))]">
+          <TableHeader className="sticky top-0 z-20 bg-background [&_tr]:border-b [&_tr]:shadow-[inset_0_-1px_0_0_var(--border)]">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="hover:bg-transparent">
                 {headerGroup.headers.map((header) => (
@@ -906,7 +1018,7 @@ export function CasesTable({
                     <TableCell
                       key={cell.id}
                       className={cn(
-                        "align-top overflow-hidden whitespace-normal break-words bg-background",
+                        "overflow-hidden whitespace-normal break-words border-b border-border/70 px-3 py-2 align-middle",
                         CASE_COLUMN_CLASS[cell.column.id]
                       )}
                     >
