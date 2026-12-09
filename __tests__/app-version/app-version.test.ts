@@ -194,6 +194,33 @@ describe("version-client store + fetch watch", () => {
     expect(client.getUpdateState()).toMatchObject({ reason: "action", serverVersion: "build-2" });
   });
 
+  it("checkServerVersion times out a hung /api/version so in-flight checks clear", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("The operation was aborted.", "AbortError"));
+        });
+      });
+    });
+    (globalThis as { window?: unknown }).window = {
+      location: { href: "https://app.test/", origin: "https://app.test" },
+    };
+    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
+  (globalThis as { navigator?: unknown }).navigator = { onLine: true };
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const client = await import("@/lib/app-version/version-client");
+    client.resetUpdateStateForTests();
+    const pending = client.checkServerVersion({ force: true });
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(pending).resolves.toEqual({ success: false });
+    fetchMock.mockImplementation(async () => Response.json({ v: "build-after-timeout" }));
+    await client.checkServerVersion({ force: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeDefined();
+    vi.useRealTimers();
+  });
+
   it("checkServerVersion reads /api/version and is throttled", async () => {
     const fetchMock = vi.fn(async () => Response.json({ v: "build-3" }));
     (globalThis as { window?: unknown }).window = {

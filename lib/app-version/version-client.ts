@@ -189,6 +189,7 @@ async function runServerVersionCheck(
     const response = await fetch(APP_VERSION_URL, {
       cache: "no-store",
       credentials: "same-origin",
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return { success: false };
     const body = (await response.json().catch(() => null)) as { v?: unknown } | null;
