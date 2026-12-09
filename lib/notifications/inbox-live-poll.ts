@@ -44,6 +44,7 @@ export function shouldRunInboxPoll(input: {
   visibilityState: "visible" | "hidden" | string;
   lastSuccessAt: number | null;
   lastBroadcastPollAt?: number | null;
+  skipBroadcastCooldown?: boolean;
   now: number;
 }): boolean {
   if (input.inFlight) return false;
@@ -52,6 +53,7 @@ export function shouldRunInboxPoll(input: {
   }
   if (
     input.trigger === "broadcast" &&
+    !input.skipBroadcastCooldown &&
     input.lastBroadcastPollAt != null &&
     input.now - input.lastBroadcastPollAt < INBOX_LIVE_POLL_MIN_GAP_MS
   ) {

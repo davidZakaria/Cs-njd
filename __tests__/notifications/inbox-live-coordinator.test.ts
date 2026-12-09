@@ -42,6 +42,7 @@ vi.mock("@/lib/notifications/inbox-live-poll", async (importOriginal) => {
 import {
   fetchInboxCountsSnapshot,
   fetchInboxSnapshot,
+  INBOX_LIVE_POLL_INTERVAL_MS,
 } from "@/lib/notifications/inbox-live-poll";
 
 let windowListeners: Record<string, Set<(...args: unknown[]) => void>>;
@@ -82,6 +83,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   resetInboxLiveCoordinatorForTests();
   vi.mocked(fetchInboxSnapshot).mockReset();
   vi.mocked(fetchInboxCountsSnapshot).mockReset();
@@ -220,6 +222,108 @@ describe("inbox live coordinator", () => {
     unregisterInboxLiveSubscriber(sidebarId);
   });
 
+  it("does not start a second fetch while a slow request is in flight", async () => {
+    vi.mocked(fetchInboxSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeFull,
+    });
+
+    const pageId = registerInboxLiveSubscriber({
+      mode: "full",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: () => {},
+    });
+    await vi.waitFor(() => {
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBeGreaterThan(0);
+    });
+    await vi.waitFor(async () => {
+      await requestInboxLivePoll("manual");
+      await new Promise((r) => setTimeout(r, 0));
+      const last = vi.mocked(fetchInboxSnapshot).mock.results.at(-1);
+      expect(last?.type).toBe("return");
+    });
+
+    let releaseFirst: (() => void) | undefined;
+    const gate = new Promise<{ ok: true; snapshot: typeof fakeFull }>((resolve) => {
+      releaseFirst = () => resolve({ ok: true, snapshot: fakeFull });
+    });
+    vi.mocked(fetchInboxSnapshot).mockImplementation(() => gate);
+    vi.mocked(fetchInboxSnapshot).mockClear();
+
+    vi.useFakeTimers();
+    try {
+      void requestInboxLivePoll("manual");
+      await Promise.resolve();
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(INBOX_LIVE_POLL_INTERVAL_MS);
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBe(1);
+
+      for (const handler of windowListeners.focus) {
+        handler();
+      }
+      await Promise.resolve();
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBe(1);
+
+      releaseFirst?.();
+      await Promise.resolve();
+    } finally {
+      vi.useRealTimers();
+      unregisterInboxLiveSubscriber(pageId);
+    }
+  });
+
+  it("runs a queued broadcast poll after in-flight work even inside the cooldown", async () => {
+    vi.mocked(fetchInboxSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeFull,
+    });
+
+    const pageId = registerInboxLiveSubscriber({
+      mode: "full",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: () => {},
+    });
+    await vi.waitFor(() => {
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBeGreaterThan(0);
+    });
+
+    handleInboxLiveBusMessageForTests({
+      type: "invalidate",
+      sourceTabId: "remote-tab-1",
+    });
+    await vi.waitFor(() => {
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBeGreaterThan(1);
+    });
+
+    let releaseSlow: (() => void) | undefined;
+    const slowGate = new Promise<{ ok: true; snapshot: typeof fakeFull }>(
+      (resolve) => {
+        releaseSlow = () => resolve({ ok: true, snapshot: fakeFull });
+      }
+    );
+    vi.mocked(fetchInboxSnapshot).mockImplementation(() => slowGate);
+    const baseline = vi.mocked(fetchInboxSnapshot).mock.calls.length;
+
+    void requestInboxLivePoll("manual");
+    await Promise.resolve();
+    handleInboxLiveBusMessageForTests({
+      type: "invalidate",
+      sourceTabId: "remote-tab-2",
+    });
+    await Promise.resolve();
+    expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBe(baseline + 1);
+
+    releaseSlow?.();
+    await vi.waitFor(() => {
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBe(baseline + 2);
+    });
+
+    unregisterInboxLiveSubscriber(pageId);
+  });
+
   it("does not broadcast invalidate after a successful local poll", async () => {
     const postMessage = vi.fn();
     class FakeBroadcastChannel {
@@ -262,7 +366,7 @@ describe("inbox live coordinator", () => {
 
     await requestInboxLivePoll("manual");
     await vi.waitFor(() => {
-      expect(fetchInboxSnapshot.mock.calls.length).toBeGreaterThan(0);
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBeGreaterThan(0);
     });
     vi.mocked(fetchInboxSnapshot).mockClear();
 
