@@ -1,36 +1,30 @@
-import type { InboxSnapshot, InboxUnreadCounts } from "@/lib/notifications/inbox-read";
-import { isNewerSnapshot } from "@/lib/notifications/inbox-live-poll";
+import type { InboxUnreadCounts } from "@/lib/notifications/inbox-read";
 
 export const INBOX_LIVE_BROADCAST_CHANNEL = "njd-inbox-live-v1";
-export const INBOX_LIVE_WINDOW_EVENT = "njd-inbox-live";
+
+/** Invalidate-only bus: no snapshot payloads cross tabs. */
+export type InboxLiveBusMessage =
+  | { type: "mark-read"; sourceTabId: string }
+  | { type: "invalidate"; sourceTabId: string };
 
 /**
- * Client-side ordering for inbox poll responses. Uses monotonic request ids from
- * the local tab only — never compared to server fetchedAt timestamps.
+ * Client-side ordering for inbox poll responses. Uses monotonic request ids in
+ * each tab only — never compared to server timestamps.
  */
 export type InboxSyncGuardState = {
   lastAppliedRequestId: number;
   lastMarkReadRequestId: number;
-  /** Server fetchedAt of the last applied payload (bus ordering only). */
-  appliedFetchedAt: string | null;
 };
 
 export const emptyInboxSyncGuard = (): InboxSyncGuardState => ({
   lastAppliedRequestId: 0,
   lastMarkReadRequestId: 0,
-  appliedFetchedAt: null,
 });
 
 export type InboxCountsSnapshot = {
   unreadCounts: InboxUnreadCounts;
   fetchedAt: string;
 };
-
-export type InboxLiveBusMessage =
-  | { type: "full-snapshot"; snapshot: InboxSnapshot }
-  | { type: "counts-snapshot"; snapshot: InboxCountsSnapshot }
-  | { type: "mark-read" }
-  | { type: "poll-now" };
 
 /** Apply a response from a poll started in this tab. */
 export function shouldApplyInboxLiveResponse(
@@ -42,33 +36,13 @@ export function shouldApplyInboxLiveResponse(
   return true;
 }
 
-/** Apply a snapshot received from another tab (no wall-clock mark-read check). */
-export function shouldApplyInboxBusPayload(
-  incoming: { fetchedAt: string },
-  guard: InboxSyncGuardState
-): boolean {
-  return isNewerSnapshot(incoming, guard.appliedFetchedAt);
-}
-
 export function guardAfterAppliedResponse(
   guard: InboxSyncGuardState,
-  requestId: number,
-  fetchedAt: string
+  requestId: number
 ): InboxSyncGuardState {
   return {
     lastAppliedRequestId: requestId,
     lastMarkReadRequestId: guard.lastMarkReadRequestId,
-    appliedFetchedAt: fetchedAt,
-  };
-}
-
-export function guardAfterAppliedBusPayload(
-  guard: InboxSyncGuardState,
-  fetchedAt: string
-): InboxSyncGuardState {
-  return {
-    ...guard,
-    appliedFetchedAt: fetchedAt,
   };
 }
 
@@ -84,4 +58,15 @@ export function guardAfterMarkRead(
     ...guard,
     lastMarkReadRequestId: Math.max(guard.lastMarkReadRequestId, nextRequestId),
   };
+}
+
+/** Whether a locally accepted poll snapshot can be replayed to a new subscriber. */
+export function isReplayableLocalAcceptedRequest(
+  requestId: number,
+  guard: InboxSyncGuardState
+): boolean {
+  return (
+    requestId === guard.lastAppliedRequestId &&
+    requestId >= guard.lastMarkReadRequestId
+  );
 }
