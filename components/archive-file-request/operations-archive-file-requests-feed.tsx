@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 
@@ -11,11 +11,10 @@ import {
   type OperationsArchiveFileInboxItem,
 } from "@/lib/actions/archive-file-request";
 import { formatDateTime } from "@/lib/format/datetime";
+import { useVisiblePoll } from "@/hooks/use-visible-poll";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-
-const POLL_MS = 30_000;
 
 export function OperationsArchiveFileRequestsFeed({
   initialItems,
@@ -43,12 +42,7 @@ export function OperationsArchiveFileRequestsFeed({
     setUnreadCount(count);
   }, []);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      void refresh();
-    }, POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [refresh]);
+  useVisiblePoll(refresh);
 
   function openRequest(item: OperationsArchiveFileInboxItem) {
     startTransition(async () => {

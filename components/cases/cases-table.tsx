@@ -19,6 +19,8 @@ import { useCrudToast } from "@/hooks/use-crud-toast";
 import { isAwaitingResponseNote } from "@/lib/import/master-cases";
 import { OPEN_TICKET_STATUSES } from "@/lib/cases/workflow";
 import { useDomainLabels } from "@/hooks/use-domain-labels";
+import { useStableValue } from "@/hooks/use-stable-value";
+import { clampPageIndex } from "@/lib/ui/list-pagination";
 import { TicketAgentAssignForm } from "@/components/cases/ticket-agent-assign-form";
 import {
   isUnassignedAgentName,
@@ -221,7 +223,7 @@ export function CasesTable({
   defaultAgentFilter = "all",
   defaultFollowUpFilter = "all",
   defaultPendingPartyFilter = "all",
-  defaultPageFilters,
+  defaultPageFilters: defaultPageFiltersProp,
   viewerUserId,
   defaultCollapsed = false,
   canExport = true,
@@ -251,6 +253,9 @@ export function CasesTable({
   const tFilters = useTranslations("filters");
   const labels = useDomainLabels();
   const router = useRouter();
+  // Live refresh sends the filters as a new object every time; keep the old reference
+  // while the content is the same.
+  const defaultPageFilters = useStableValue(defaultPageFiltersProp);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [query, setQuery] = useState("");
   const resolvedInitialFilters = useMemo((): CasesPageFilters => {
@@ -615,13 +620,25 @@ export function CasesTable({
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    autoResetPageIndex: true,
+    // Live refresh replaces `data` often; the page the user is on must survive that.
+    // Filter changes reset the page explicitly (see the effect below).
+    autoResetPageIndex: false,
     initialState: { pagination: { pageSize: 20 } },
   });
 
   const pageIndex = table.getState().pagination.pageIndex;
   const pageSize = table.getState().pagination.pageSize;
   const total = filtered.length;
+  const filterSignature = JSON.stringify([urlFilters, query]);
+  useEffect(() => {
+    table.setPageIndex(0);
+  }, [filterSignature, table]);
+  useEffect(() => {
+    const nextIndex = clampPageIndex(pageIndex, total, pageSize);
+    if (nextIndex !== pageIndex) {
+      table.setPageIndex(nextIndex);
+    }
+  }, [pageIndex, pageSize, table, total]);
   const from = total === 0 ? 0 : pageIndex * pageSize + 1;
   const to = Math.min((pageIndex + 1) * pageSize, total);
 
@@ -653,6 +670,7 @@ export function CasesTable({
         <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
         <Input
+          data-live-refresh-ignore=""
           placeholder={tCommon("search")}
           value={query}
           onChange={(e) => {

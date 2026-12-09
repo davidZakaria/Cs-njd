@@ -48,6 +48,7 @@ import {
 } from "@/lib/units/units-filter-url";
 import { projectNameToSlug } from "@/lib/cases/cases-filter-url";
 import { clampPageIndex } from "@/lib/ui/list-pagination";
+import { useStableValue } from "@/hooks/use-stable-value";
 import { formatLocaleInteger, localeAgnosticIncludes } from "@/lib/format/locale-display";
 import { cn } from "@/lib/utils";
 
@@ -96,7 +97,7 @@ const COLUMN_WIDTHS: Record<string, string> = {
 
 export function UnitsTable({
   data,
-  projects,
+  projects: projectsProp,
   agents,
   statuses,
   canExport = true,
@@ -124,6 +125,9 @@ export function UnitsTable({
   const locale = useLocale();
   const labels = useDomainLabels();
   const router = useRouter();
+  // A live refresh sends `projects` as a new array every time; keep the old reference
+  // while the content is the same so the filter-reset effect below does not re-run.
+  const projects = useStableValue(projectsProp);
   const [globalFilter, setGlobalFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [namedAgentFilter, setNamedAgentFilter] = useState("all");
@@ -445,7 +449,9 @@ export function UnitsTable({
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    autoResetPageIndex: true,
+    // Live refresh replaces `data` often; the page the user is on must survive that.
+    // Filter changes reset the page explicitly (see the effect below).
+    autoResetPageIndex: false,
     initialState: { pagination: { pageSize: 20 } },
   });
 
@@ -454,6 +460,18 @@ export function UnitsTable({
   const total = filteredData.length;
   const from = total === 0 ? 0 : pageIndex * pageSize + 1;
   const to = Math.min((pageIndex + 1) * pageSize, total);
+
+  const filterSignature = JSON.stringify([
+    projectFilter,
+    agentFilter,
+    statusFilter,
+    pageFilters,
+    globalFilter,
+    filterTodayStartIso ?? null,
+  ]);
+  useEffect(() => {
+    table.setPageIndex(0);
+  }, [filterSignature, table]);
 
   useEffect(() => {
     const nextIndex = clampPageIndex(pageIndex, total, pageSize);
@@ -466,6 +484,7 @@ export function UnitsTable({
     <div className="space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
         <Input
+          data-live-refresh-ignore=""
           placeholder={tCommon("search")}
           value={globalFilter}
           onChange={(e) => setGlobalFilter(e.target.value)}
