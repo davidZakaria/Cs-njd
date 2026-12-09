@@ -86,8 +86,3 @@ export function useInboxLivePoll(
     afterInboxMarkRead: notifyInboxMarkRead,
   };
 }
-
-/** Single coordinator poll after mark-as-read; do not also call `refresh()`. */
-export function afterInboxMarkRead() {
-  notifyInboxMarkRead();
-}

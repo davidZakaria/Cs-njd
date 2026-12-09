@@ -220,6 +220,33 @@ describe("inbox live coordinator", () => {
     unregisterInboxLiveSubscriber(sidebarId);
   });
 
+  it("does not broadcast invalidate after a successful local poll", async () => {
+    const postMessage = vi.fn();
+    class FakeBroadcastChannel {
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      postMessage = postMessage;
+      close() {}
+    }
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+
+    vi.mocked(fetchInboxSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeFull,
+    });
+
+    const pageId = registerInboxLiveSubscriber({
+      mode: "full",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: () => {},
+    });
+
+    await requestInboxLivePoll("manual");
+    expect(postMessage).not.toHaveBeenCalled();
+
+    unregisterInboxLiveSubscriber(pageId);
+  });
+
   it("invalidate from another tab triggers a single local poll without snapshot payload", async () => {
     vi.mocked(fetchInboxSnapshot).mockResolvedValue({
       ok: true,
@@ -234,14 +261,18 @@ describe("inbox live coordinator", () => {
     });
 
     await requestInboxLivePoll("manual");
+    await vi.waitFor(() => {
+      expect(fetchInboxSnapshot.mock.calls.length).toBeGreaterThan(0);
+    });
     vi.mocked(fetchInboxSnapshot).mockClear();
 
     handleInboxLiveBusMessageForTests({
       type: "invalidate",
       sourceTabId: "other-tab-fake",
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(fetchInboxSnapshot).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(fetchInboxSnapshot).toHaveBeenCalledTimes(1);
+    });
 
     unregisterInboxLiveSubscriber(pageId);
   });
