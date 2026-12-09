@@ -4,14 +4,21 @@ import { isNewerSnapshot } from "@/lib/notifications/inbox-live-poll";
 export const INBOX_LIVE_BROADCAST_CHANNEL = "njd-inbox-live-v1";
 export const INBOX_LIVE_WINDOW_EVENT = "njd-inbox-live";
 
+/**
+ * Client-side ordering for inbox poll responses. Uses monotonic request ids from
+ * the local tab only — never compared to server fetchedAt timestamps.
+ */
 export type InboxSyncGuardState = {
+  lastAppliedRequestId: number;
+  lastMarkReadRequestId: number;
+  /** Server fetchedAt of the last applied payload (bus ordering only). */
   appliedFetchedAt: string | null;
-  lastMarkReadAtMs: number | null;
 };
 
 export const emptyInboxSyncGuard = (): InboxSyncGuardState => ({
+  lastAppliedRequestId: 0,
+  lastMarkReadRequestId: 0,
   appliedFetchedAt: null,
-  lastMarkReadAtMs: null,
 });
 
 export type InboxCountsSnapshot = {
@@ -22,76 +29,59 @@ export type InboxCountsSnapshot = {
 export type InboxLiveBusMessage =
   | { type: "full-snapshot"; snapshot: InboxSnapshot }
   | { type: "counts-snapshot"; snapshot: InboxCountsSnapshot }
-  | { type: "mark-read"; atMs: number }
+  | { type: "mark-read" }
   | { type: "poll-now" };
 
-/** Shared across hook instances in every tab. */
-export function shouldApplyInboxLivePayload(
-  incoming: { fetchedAt: string },
+/** Apply a response from a poll started in this tab. */
+export function shouldApplyInboxLiveResponse(
+  requestId: number,
   guard: InboxSyncGuardState
 ): boolean {
-  if (!isNewerSnapshot(incoming, guard.appliedFetchedAt)) {
-    return false;
-  }
-  if (guard.lastMarkReadAtMs !== null) {
-    const fetchedMs = Date.parse(incoming.fetchedAt);
-    if (
-      !Number.isNaN(fetchedMs) &&
-      fetchedMs < guard.lastMarkReadAtMs
-    ) {
-      return false;
-    }
-  }
+  if (requestId <= guard.lastAppliedRequestId) return false;
+  if (requestId < guard.lastMarkReadRequestId) return false;
   return true;
 }
 
-export function guardAfterAppliedPayload(
+/** Apply a snapshot received from another tab (no wall-clock mark-read check). */
+export function shouldApplyInboxBusPayload(
+  incoming: { fetchedAt: string },
+  guard: InboxSyncGuardState
+): boolean {
+  return isNewerSnapshot(incoming, guard.appliedFetchedAt);
+}
+
+export function guardAfterAppliedResponse(
   guard: InboxSyncGuardState,
+  requestId: number,
   fetchedAt: string
 ): InboxSyncGuardState {
-  const fetchedMs = Date.parse(fetchedAt);
-  const clearMarkRead =
-    guard.lastMarkReadAtMs !== null &&
-    !Number.isNaN(fetchedMs) &&
-    fetchedMs >= guard.lastMarkReadAtMs;
   return {
+    lastAppliedRequestId: requestId,
+    lastMarkReadRequestId: guard.lastMarkReadRequestId,
     appliedFetchedAt: fetchedAt,
-    lastMarkReadAtMs: clearMarkRead ? null : guard.lastMarkReadAtMs,
   };
 }
 
-export function guardAfterMarkRead(
+export function guardAfterAppliedBusPayload(
   guard: InboxSyncGuardState,
-  atMs: number
+  fetchedAt: string
 ): InboxSyncGuardState {
-  const next =
-    guard.lastMarkReadAtMs === null
-      ? atMs
-      : Math.max(guard.lastMarkReadAtMs, atMs);
-  return { ...guard, lastMarkReadAtMs: next };
+  return {
+    ...guard,
+    appliedFetchedAt: fetchedAt,
+  };
 }
 
-export function mergeSharedInboxGuard(
-  local: InboxSyncGuardState,
-  remote: InboxSyncGuardState
+/**
+ * Invalidate in-flight poll responses. `nextRequestId` is the id the next poll
+ * would receive (i.e. one past the newest started request).
+ */
+export function guardAfterMarkRead(
+  guard: InboxSyncGuardState,
+  nextRequestId: number
 ): InboxSyncGuardState {
-  let appliedFetchedAt = local.appliedFetchedAt;
-  if (remote.appliedFetchedAt) {
-    if (
-      !appliedFetchedAt ||
-      isNewerSnapshot(
-        { fetchedAt: remote.appliedFetchedAt },
-        appliedFetchedAt
-      )
-    ) {
-      appliedFetchedAt = remote.appliedFetchedAt;
-    }
-  }
-  const lastMarkReadAtMs =
-    local.lastMarkReadAtMs === null
-      ? remote.lastMarkReadAtMs
-      : remote.lastMarkReadAtMs === null
-        ? local.lastMarkReadAtMs
-        : Math.max(local.lastMarkReadAtMs, remote.lastMarkReadAtMs);
-  return { appliedFetchedAt, lastMarkReadAtMs };
+  return {
+    ...guard,
+    lastMarkReadRequestId: Math.max(guard.lastMarkReadRequestId, nextRequestId),
+  };
 }

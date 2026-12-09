@@ -42,7 +42,13 @@ import {
   fetchInboxSnapshot,
 } from "@/lib/notifications/inbox-live-poll";
 
+let windowListeners: Record<string, Set<(...args: unknown[]) => void>>;
+let documentListeners: Record<string, Set<(...args: unknown[]) => void>>;
+
 function stubBrowserGlobals() {
+  windowListeners = { focus: new Set() };
+  documentListeners = { visibilitychange: new Set() };
+
   class FakeBroadcastChannel {
     onmessage: ((event: MessageEvent) => void) | null = null;
     postMessage() {}
@@ -50,14 +56,22 @@ function stubBrowserGlobals() {
   }
   vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
   vi.stubGlobal("window", {
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
+    addEventListener: vi.fn((type: string, handler: (...args: unknown[]) => void) => {
+      windowListeners[type]?.add(handler);
+    }),
+    removeEventListener: vi.fn((type: string, handler: (...args: unknown[]) => void) => {
+      windowListeners[type]?.delete(handler);
+    }),
     dispatchEvent: vi.fn(),
   });
   vi.stubGlobal("document", {
     visibilityState: "visible",
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
+    addEventListener: vi.fn((type: string, handler: (...args: unknown[]) => void) => {
+      documentListeners[type]?.add(handler);
+    }),
+    removeEventListener: vi.fn((type: string, handler: (...args: unknown[]) => void) => {
+      documentListeners[type]?.delete(handler);
+    }),
   });
 }
 
@@ -132,14 +146,10 @@ describe("inbox live coordinator", () => {
     unregisterInboxLiveSubscriber(id);
   });
 
-  it("after mark-as-read, ignores stale full snapshots until a newer read arrives", async () => {
-    let fullPolls = 0;
-    vi.mocked(fetchInboxSnapshot).mockImplementation(async () => {
-      fullPolls += 1;
-      if (fullPolls <= 2) {
-        return { ok: true, snapshot: fakeFull };
-      }
-      return { ok: true, snapshot: fakeFullNewer };
+  it("after mark-as-read, applies the next poll response with a fresh request id", async () => {
+    vi.mocked(fetchInboxSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeFull,
     });
 
     let latestTotal: number | null = null;
@@ -164,17 +174,72 @@ describe("inbox live coordinator", () => {
     await requestInboxLivePoll("manual");
     expect(latestTotal).toBe(3);
 
-    notifyInboxMarkRead(Date.parse("2026-12-09T12:00:15.000Z"));
-    expect(getSharedInboxSyncGuard().lastMarkReadAtMs).not.toBeNull();
+    vi.mocked(fetchInboxSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeFullNewer,
+    });
 
-    await requestInboxLivePoll("manual");
-    expect(latestTotal).toBe(3);
-
-    await requestInboxLivePoll("manual");
+    notifyInboxMarkRead();
+    expect(getSharedInboxSyncGuard().lastMarkReadRequestId).toBeGreaterThan(0);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(latestTotal).toBe(0);
 
     unregisterInboxLiveSubscriber(pageId);
     unregisterInboxLiveSubscriber(sidebarId);
+  });
+
+  it("mark-as-read triggers only one full poll in the local tab", async () => {
+    vi.mocked(fetchInboxSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeFull,
+    });
+
+    const pageId = registerInboxLiveSubscriber({
+      mode: "full",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: () => {},
+    });
+
+    await requestInboxLivePoll("manual");
+    vi.mocked(fetchInboxSnapshot).mockClear();
+
+    notifyInboxMarkRead();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(fetchInboxSnapshot).toHaveBeenCalledTimes(1);
+
+    unregisterInboxLiveSubscriber(pageId);
+  });
+
+  it("removes focus and visibility listeners when the timer tears down", async () => {
+    vi.mocked(fetchInboxCountsSnapshot).mockResolvedValue({
+      ok: true,
+      snapshot: fakeCounts,
+    });
+
+    const id = registerInboxLiveSubscriber({
+      mode: "counts",
+      locale: "en",
+      onFullSnapshot: () => {},
+      onCounts: () => {},
+    });
+
+    expect(windowListeners.focus.size).toBe(1);
+    expect(documentListeners.visibilitychange.size).toBe(1);
+
+    unregisterInboxLiveSubscriber(id);
+
+    expect(windowListeners.focus.size).toBe(0);
+    expect(documentListeners.visibilitychange.size).toBe(0);
+    expect(window.removeEventListener).toHaveBeenCalledWith(
+      "focus",
+      expect.any(Function)
+    );
+    expect(document.removeEventListener).toHaveBeenCalledWith(
+      "visibilitychange",
+      expect.any(Function)
+    );
   });
 
   it("switches sidebar from counts polling to listen-only on the notifications page", async () => {
