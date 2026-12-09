@@ -3,7 +3,6 @@
 import { Eye, MessageSquareReply, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
-import { useRouter } from "@/i18n/navigation";
 import { toast } from "sonner";
 
 import {
@@ -63,7 +62,6 @@ export function CallLogCsActions({
   layout?: "row" | "stack";
 }) {
   const t = useTranslations("activityNotifications.callLogReply");
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   if (
@@ -95,7 +93,6 @@ export function CallLogCsActions({
       }
       toast.success(t("actionSaved"));
       notifyInboxLocalMutation();
-      router.refresh();
     });
   };
 

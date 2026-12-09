@@ -363,7 +363,7 @@ describe("open overlay detection", () => {
     ).toBe(false);
   });
 
-  it("keeps pausing past the overlay TTL while an open dialog has dirty input", () => {
+  it("keeps blocking past the dirty TTL while a dialog is open and the field is still edited", () => {
     const open = overlay({
       getAttribute: (name) => {
         if (name === "role") return "dialog";
@@ -372,12 +372,17 @@ describe("open overlay detection", () => {
       },
     });
     const latch: BusyLatchState = { overlaySince: 1_000 };
-    const now = 1_000 + LIVE_REFRESH_DIRTY_TTL_MS + 1;
+    const now = 1_000 + LIVE_REFRESH_DIRTY_TTL_MS + 5_000;
     const tracker = createDirtyTracker();
-    tracker.markChanged(el({ tagName: "TEXTAREA", form: {} }), now - 500);
+    const field = el({ tagName: "TEXTAREA", form: {}, value: "hello" });
+    tracker.rememberInitial(field);
+    field.value = "hello!";
+    tracker.markChanged(field, 1_000);
+    expect(tracker.isSubstantivelyDirty(now)).toBe(true);
     expect(
       isUserBusy(docWithOverlays(null, [open]), tracker, now, latch)
     ).toBe(true);
+    expect(tracker.isDirty(now)).toBe(false);
   });
 });
 

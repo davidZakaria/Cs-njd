@@ -86,6 +86,20 @@ describe("inbox live poll scheduling", () => {
     ).toBe(false);
   });
 
+  it("can skip the broadcast cooldown for a queued rerun", () => {
+    expect(
+      shouldRunInboxPoll({
+        trigger: "broadcast",
+        inFlight: false,
+        visibilityState: "visible",
+        lastSuccessAt: null,
+        lastBroadcastPollAt: 9_900,
+        skipBroadcastCooldown: true,
+        now: 10_000,
+      })
+    ).toBe(true);
+  });
+
   it("collapses broadcast-triggered polls inside the 2s cooldown", () => {
     expect(
       shouldRunInboxPoll({

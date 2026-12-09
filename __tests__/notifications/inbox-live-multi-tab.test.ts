@@ -158,20 +158,31 @@ describe("inbox live multi-tab broadcast", () => {
       onFullSnapshot: () => {},
       onCounts: () => {},
     });
-    await Promise.resolve();
-    const baseline = vi.mocked(fetchInboxSnapshot).mock.calls.length;
+    let stableCalls = -1;
+    await vi.waitFor(async () => {
+      const calls = vi.mocked(fetchInboxSnapshot).mock.calls.length;
+      expect(calls).toBeGreaterThan(0);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBe(calls);
+      stableCalls = calls;
+    });
+    const baseline = stableCalls;
+    handleInboxLiveBusMessageForTests({
+      type: "invalidate",
+      sourceTabId: "remote-tab",
+    });
+    await vi.waitFor(() => {
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBe(
+        baseline + 1
+      );
+    });
 
     handleInboxLiveBusMessageForTests({
       type: "invalidate",
       sourceTabId: "remote-tab",
     });
     await Promise.resolve();
-    handleInboxLiveBusMessageForTests({
-      type: "invalidate",
-      sourceTabId: "remote-tab",
-    });
-    await Promise.resolve();
-
     expect(vi.mocked(fetchInboxSnapshot).mock.calls.length - baseline).toBe(1);
 
     await vi.advanceTimersByTimeAsync(2_000);
@@ -179,8 +190,11 @@ describe("inbox live multi-tab broadcast", () => {
       type: "invalidate",
       sourceTabId: "remote-tab",
     });
-    await Promise.resolve();
-    expect(vi.mocked(fetchInboxSnapshot).mock.calls.length - baseline).toBe(2);
+    await vi.waitFor(() => {
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length - baseline).toBe(
+        2
+      );
+    });
 
     unregisterInboxLiveSubscriber(id);
   });
