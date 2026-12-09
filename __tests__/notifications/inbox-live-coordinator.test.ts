@@ -261,14 +261,18 @@ describe("inbox live coordinator", () => {
     });
 
     await requestInboxLivePoll("manual");
+    await vi.waitFor(() => {
+      expect(vi.mocked(fetchInboxSnapshot).mock.calls.length).toBeGreaterThan(0);
+    });
     vi.mocked(fetchInboxSnapshot).mockClear();
 
     handleInboxLiveBusMessageForTests({
       type: "invalidate",
       sourceTabId: "other-tab-fake",
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(fetchInboxSnapshot).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(fetchInboxSnapshot).toHaveBeenCalledTimes(1);
+    });
 
     unregisterInboxLiveSubscriber(pageId);
   });

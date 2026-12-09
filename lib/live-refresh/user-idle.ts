@@ -1,7 +1,7 @@
 /**
  * Shared “user is away” signal for live refresh and inbox/badge polls.
- * Background timers stop after LIVE_REFRESH_IDLE_CUTOFF_MS without pointer, key,
- * scroll, or focus activity; the next input resumes them immediately.
+ * Background timers stop after LIVE_REFRESH_IDLE_CUTOFF_MS without real input;
+ * the next pointer/key/touch/wheel or tab visibility resumes them immediately.
  */
 
 export const LIVE_REFRESH_IDLE_CUTOFF_MS = 20 * 60_000;
@@ -36,9 +36,13 @@ export function subscribeUserIdleResume(listener: () => void): () => void {
 export function ensureUserIdleListeners(): void {
   if (typeof window === "undefined" || listenersInstalled) return;
   listenersInstalled = true;
-  const onActivity = () => touchUserActivity();
-  window.addEventListener("pointerdown", onActivity, { passive: true });
-  window.addEventListener("keydown", onActivity);
-  window.addEventListener("scroll", onActivity, { passive: true, capture: true });
-  window.addEventListener("focus", onActivity);
+  const onUserInput = () => touchUserActivity();
+  const onVisible = () => {
+    if (document.visibilityState === "visible") touchUserActivity();
+  };
+  window.addEventListener("pointerdown", onUserInput, { passive: true });
+  window.addEventListener("keydown", onUserInput);
+  window.addEventListener("wheel", onUserInput, { passive: true });
+  window.addEventListener("touchstart", onUserInput, { passive: true });
+  document.addEventListener("visibilitychange", onVisible);
 }

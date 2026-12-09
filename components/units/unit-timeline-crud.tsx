@@ -780,11 +780,19 @@ export function UnitTimelineCrud({
 
   function handleLogCall() {
     runAction(
-      () =>
-        logCallQuickAction({
+      async () => {
+        const result = await logCallQuickAction({
           unitId,
           notes: callNotes.trim(),
-        }),
+        });
+        if (result.success) {
+          const { notifyInboxLocalMutation } = await import(
+            "@/lib/notifications/inbox-live-coordinator"
+          );
+          notifyInboxLocalMutation();
+        }
+        return result;
+      },
       "created",
       tWorkflow("logCall")
     );

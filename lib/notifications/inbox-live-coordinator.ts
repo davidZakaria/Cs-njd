@@ -41,10 +41,14 @@ export type InboxLiveSubscriber = {
   onCounts: (snapshot: InboxCountsSnapshot) => void;
 };
 
-const localTabId =
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : "inbox-live-tab-test";
+function createLocalTabId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `inbox-tab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+const localTabId = createLocalTabId();
 
 let subscriberIdSeq = 0;
 let nextRequestId = 1;
@@ -60,7 +64,9 @@ type CoordinatorInternals = {
   subscribers: Map<number, InboxLiveSubscriber>;
   inFlight: boolean;
   lastSuccessAt: number | null;
+  lastBroadcastPollAt: number | null;
   rerunManual: boolean;
+  rerunBroadcast: boolean;
   rerunLive: boolean;
   timer: ReturnType<typeof setInterval> | null;
   channel: BroadcastChannel | null;
@@ -80,7 +86,9 @@ const internals: CoordinatorInternals = {
   subscribers: new Map(),
   inFlight: false,
   lastSuccessAt: null,
+  lastBroadcastPollAt: null,
   rerunManual: false,
+  rerunBroadcast: false,
   rerunLive: false,
   timer: null,
   channel: null,
@@ -138,7 +146,7 @@ function fanOutCounts(snapshot: InboxCountsSnapshot) {
   }
 }
 
-function postBusInvalidate(message: InboxLiveBusMessage) {
+function postBusMessage(message: InboxLiveBusMessage) {
   try {
     internals.channel?.postMessage(message);
   } catch {
@@ -146,12 +154,14 @@ function postBusInvalidate(message: InboxLiveBusMessage) {
   }
 }
 
+function broadcastInboxMutation(message: InboxLiveBusMessage) {
+  postBusMessage(message);
+}
+
 function handleBusMessage(message: InboxLiveBusMessage) {
   if (message.sourceTabId === localTabId) return;
-  if (message.type === "mark-read") {
-    sharedGuard = guardAfterMarkRead(sharedGuard, nextRequestId);
-  }
-  void runPoll("manual");
+  sharedGuard = guardAfterMarkRead(sharedGuard, nextRequestId);
+  void runPoll("broadcast");
 }
 
 function applyFullSnapshot(snapshot: InboxSnapshot, requestId: number) {
@@ -207,6 +217,10 @@ async function runPoll(trigger: InboxPollTrigger) {
       internals.rerunManual = true;
       return;
     }
+    if (trigger === "broadcast") {
+      internals.rerunBroadcast = true;
+      return;
+    }
     if (trigger === "live") {
       internals.rerunLive = true;
       return;
@@ -228,9 +242,10 @@ async function runPoll(trigger: InboxPollTrigger) {
   if (
     !shouldRunInboxPoll({
       trigger,
-      inFlight: internals.inFlight,
+      inFlight: false,
       visibilityState,
       lastSuccessAt: internals.lastSuccessAt,
+      lastBroadcastPollAt: internals.lastBroadcastPollAt,
       now,
       idlePaused: isUserIdlePaused(now),
     })
@@ -241,6 +256,9 @@ async function runPoll(trigger: InboxPollTrigger) {
   const locale = resolvePollLocale();
   const requestId = nextRequestId++;
   internals.inFlight = true;
+  if (trigger === "broadcast") {
+    internals.lastBroadcastPollAt = now;
+  }
   try {
     if (wantsFullPoll()) {
       const result = await fetchInboxSnapshot(locale);
@@ -260,6 +278,9 @@ async function runPoll(trigger: InboxPollTrigger) {
     if (internals.rerunManual) {
       internals.rerunManual = false;
       void runPoll("manual");
+    } else if (internals.rerunBroadcast) {
+      internals.rerunBroadcast = false;
+      void runPoll("broadcast");
     } else if (internals.rerunLive) {
       internals.rerunLive = false;
       void runPoll("live");
@@ -275,6 +296,14 @@ function ensureTransport() {
       handleBusMessage(event.data);
     };
   }
+}
+
+function queueInboxLiveStreamPoll() {
+  if (internals.liveTimer !== null) return;
+  internals.liveTimer = setTimeout(() => {
+    internals.liveTimer = null;
+    void runPoll("live");
+  }, liveEventDelayMs());
 }
 
 function ensureLive() {
@@ -364,7 +393,9 @@ export function resetInboxLiveCoordinatorForTests() {
   internals.subscribers.clear();
   internals.inFlight = false;
   internals.lastSuccessAt = null;
+  internals.lastBroadcastPollAt = null;
   internals.rerunManual = false;
+  internals.rerunBroadcast = false;
   internals.rerunLive = false;
   teardownLive();
   if (internals.timer !== null) {
@@ -380,7 +411,13 @@ export function resetInboxLiveCoordinatorForTests() {
 
 export function notifyInboxMarkRead() {
   sharedGuard = guardAfterMarkRead(sharedGuard, nextRequestId);
-  postBusInvalidate({ type: "mark-read", sourceTabId: localTabId });
+  broadcastInboxMutation({ type: "mark-read", sourceTabId: localTabId });
+  void runPoll("manual");
+}
+
+/** Local inbox mutation (call log created/replied, under-review, etc.). */
+export function notifyInboxLocalMutation() {
+  broadcastInboxMutation({ type: "invalidate", sourceTabId: localTabId });
   void runPoll("manual");
 }
 
@@ -434,14 +471,6 @@ export function getInboxLiveLocalTabIdForTests(): string {
 
 export function handleInboxLiveBusMessageForTests(message: InboxLiveBusMessage) {
   handleBusMessage(message);
-}
-
-function queueInboxLiveStreamPoll() {
-  if (internals.liveTimer !== null) return;
-  internals.liveTimer = setTimeout(() => {
-    internals.liveTimer = null;
-    void runPoll("live");
-  }, liveEventDelayMs());
 }
 
 /** Test-only: same code path as a debounced SSE inbox nudge (never broadcasts). */

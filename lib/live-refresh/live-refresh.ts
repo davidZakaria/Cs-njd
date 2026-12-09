@@ -8,6 +8,7 @@ import { LIVE_MIN_GAP_MS, skipIntervalForLive } from "@/lib/live/live-client";
  * unit-tested without a browser.
  */
 
+import { hasRowServerDrift } from "@/lib/live-refresh/row-server-drift";
 import { isUserIdlePaused } from "@/lib/live-refresh/user-idle";
 
 /** How often an open, visible tab re-reads its page. */
@@ -307,6 +308,7 @@ export function createDirtyTracker(
       if (isIgnored(element)) return;
       const type = (element.type ?? "").toLowerCase();
       if (type === "search" || type === "hidden") return;
+      if (baselined.has(element)) return;
       initialValues.set(element, readFieldValue(element));
       baselined.add(element);
     },
@@ -360,6 +362,7 @@ export function createDirtyTracker(
 
 function isOverlayBlocking(
   doc: BusyDocumentLike,
+  dirty: DirtyTracker,
   now: number,
   latch: BusyLatchState | undefined
 ): boolean {
@@ -368,10 +371,11 @@ function isOverlayBlocking(
     if (latch) latch.overlaySince = null;
     return false;
   }
+  const dirtyWhileOpen = dirty.isDirty(now);
   if (!latch) return true;
   if (latch.overlaySince === null) latch.overlaySince = now;
   if (now - latch.overlaySince > LIVE_REFRESH_DIRTY_TTL_MS) {
-    return false;
+    return dirtyWhileOpen;
   }
   return true;
 }
@@ -383,6 +387,7 @@ export function isUserBusy(
   latch?: BusyLatchState
 ): boolean {
   if (isTypingTarget(doc.activeElement)) return true;
-  if (isOverlayBlocking(doc, now, latch)) return true;
+  if (hasRowServerDrift()) return true;
+  if (isOverlayBlocking(doc, dirty, now, latch)) return true;
   return dirty.isDirty(now);
 }
