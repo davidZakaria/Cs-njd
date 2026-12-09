@@ -12,6 +12,14 @@ import {
 } from "@/lib/live-refresh/user-idle";
 import type { InboxSnapshot } from "@/lib/notifications/inbox-read";
 import {
+  liveEventDelayMs,
+  liveMessageHasTopic,
+  skipIntervalForLive,
+  STAFF_LIVE_STREAM_URL,
+} from "@/lib/live/live-client";
+import { subscribeLive } from "@/lib/live/live-connection";
+import type { LiveClientMessage, LiveTopic } from "@/lib/live/live-events";
+import {
   guardAfterAppliedResponse,
   guardAfterMarkRead,
   INBOX_LIVE_BROADCAST_CHANNEL,
@@ -59,13 +67,21 @@ type CoordinatorInternals = {
   lastBroadcastPollAt: number | null;
   rerunManual: boolean;
   rerunBroadcast: boolean;
+  rerunLive: boolean;
   broadcastBypassCooldown: boolean;
   timer: ReturnType<typeof setInterval> | null;
   channel: BroadcastChannel | null;
   onFocus: (() => void) | null;
   onVisibility: (() => void) | null;
   unsubscribeIdle: (() => void) | null;
+  /** Real-time stream (lib/live): unsubscribe, health and the pending debounce. */
+  liveUnsubscribe: (() => void) | null;
+  liveHealthy: boolean;
+  liveTimer: ReturnType<typeof setTimeout> | null;
 };
+
+/** Topics that can change call logs, CS replies, requests & files or their unread counts. */
+const INBOX_LIVE_TOPICS: readonly LiveTopic[] = ["notification", "ticket", "request"];
 
 const internals: CoordinatorInternals = {
   subscribers: new Map(),
@@ -74,12 +90,16 @@ const internals: CoordinatorInternals = {
   lastBroadcastPollAt: null,
   rerunManual: false,
   rerunBroadcast: false,
+  rerunLive: false,
   broadcastBypassCooldown: false,
   timer: null,
   channel: null,
   onFocus: null,
   onVisibility: null,
   unsubscribeIdle: null,
+  liveUnsubscribe: null,
+  liveHealthy: false,
+  liveTimer: null,
 };
 
 function resolvePollLocale(): string {
@@ -204,6 +224,10 @@ async function runPoll(trigger: InboxPollTrigger) {
       internals.broadcastBypassCooldown = true;
       return;
     }
+    if (trigger === "live") {
+      internals.rerunLive = true;
+      return;
+    }
   }
 
   const now = Date.now();
@@ -212,6 +236,17 @@ async function runPoll(trigger: InboxPollTrigger) {
   if (skipBroadcastCooldown) {
     internals.broadcastBypassCooldown = false;
   }
+  if (
+    trigger === "interval" &&
+    skipIntervalForLive({
+      liveHealthy: internals.liveHealthy,
+      lastRunAt: internals.lastSuccessAt,
+      now,
+    })
+  ) {
+    return;
+  }
+
   if (
     !shouldRunInboxPoll({
       trigger,
@@ -255,6 +290,9 @@ async function runPoll(trigger: InboxPollTrigger) {
     } else if (internals.rerunBroadcast) {
       internals.rerunBroadcast = false;
       void runPoll("broadcast");
+    } else if (internals.rerunLive) {
+      internals.rerunLive = false;
+      void runPoll("live");
     }
   }
 }
@@ -269,7 +307,39 @@ function ensureTransport() {
   }
 }
 
+function queueInboxLiveStreamPoll() {
+  if (internals.liveTimer !== null) return;
+  internals.liveTimer = setTimeout(() => {
+    internals.liveTimer = null;
+    void runPoll("live");
+  }, liveEventDelayMs());
+}
+
+function ensureLive() {
+  if (internals.liveUnsubscribe !== null) return;
+  internals.liveUnsubscribe = subscribeLive(STAFF_LIVE_STREAM_URL, {
+    onHealthChange: (healthy) => {
+      internals.liveHealthy = healthy;
+    },
+    onMessage: (message) => {
+      if (!liveMessageHasTopic(message, INBOX_LIVE_TOPICS)) return;
+      queueInboxLiveStreamPoll();
+    },
+  });
+}
+
+function teardownLive() {
+  internals.liveUnsubscribe?.();
+  internals.liveUnsubscribe = null;
+  internals.liveHealthy = false;
+  if (internals.liveTimer !== null) {
+    clearTimeout(internals.liveTimer);
+    internals.liveTimer = null;
+  }
+}
+
 function ensureTimer() {
+  ensureLive();
   if (internals.timer !== null) return;
   ensureUserIdleListeners();
   void runPoll("mount");
@@ -311,6 +381,8 @@ function removeTimerListeners() {
 
 function teardownTimerIfIdle() {
   if (needsNetworkPoll()) return;
+  internals.broadcastBypassCooldown = false;
+  teardownLive();
   if (internals.timer !== null) {
     clearInterval(internals.timer);
     internals.timer = null;
@@ -334,7 +406,9 @@ export function resetInboxLiveCoordinatorForTests() {
   internals.lastBroadcastPollAt = null;
   internals.rerunManual = false;
   internals.rerunBroadcast = false;
+  internals.rerunLive = false;
   internals.broadcastBypassCooldown = false;
+  teardownLive();
   if (internals.timer !== null) {
     clearInterval(internals.timer);
     internals.timer = null;
@@ -394,6 +468,9 @@ export function updateInboxLiveSubscriberMode(id: number, mode: InboxLiveSubscri
 
 export function unregisterInboxLiveSubscriber(id: number) {
   internals.subscribers.delete(id);
+  if (internals.subscribers.size === 0) {
+    internals.broadcastBypassCooldown = false;
+  }
   teardownTimerIfIdle();
 }
 
@@ -408,4 +485,19 @@ export function getInboxLiveLocalTabIdForTests(): string {
 
 export function handleInboxLiveBusMessageForTests(message: InboxLiveBusMessage) {
   handleBusMessage(message);
+}
+
+/** Test-only: same code path as a debounced SSE inbox nudge (never broadcasts). */
+export function triggerInboxLiveStreamMessageForTests(message: LiveClientMessage) {
+  if (!liveMessageHasTopic(message, INBOX_LIVE_TOPICS)) return;
+  queueInboxLiveStreamPoll();
+}
+
+/** Test-only: flush a queued SSE poll immediately (skips debounce). */
+export function flushInboxLiveStreamPollForTests() {
+  if (internals.liveTimer !== null) {
+    clearTimeout(internals.liveTimer);
+    internals.liveTimer = null;
+  }
+  void runPoll("live");
 }

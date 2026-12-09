@@ -1,6 +1,8 @@
 import type { Role } from "@prisma/client";
 
 import { encodeBilingual } from "@/lib/notifications/bilingual";
+import { liveNotificationChanges } from "@/lib/live/live-events";
+import { publishLiveChange } from "@/lib/live/live-publish";
 import { basePrisma } from "@/lib/prisma";
 
 export async function notifyUser(
@@ -27,6 +29,7 @@ export async function notifyUser(
       link: link ?? null,
     },
   });
+  publishLiveChange(liveNotificationChanges([userId]));
 }
 
 export async function notifyRoles(
@@ -57,6 +60,7 @@ export async function notifyRoles(
       link: link ?? null,
     })),
   });
+  publishLiveChange(liveNotificationChanges(users.map((user) => user.id)));
 }
 
 export async function getActiveEngineerUserId(): Promise<string | null> {

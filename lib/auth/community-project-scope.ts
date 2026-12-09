@@ -28,7 +28,7 @@ export function isCommunityManagedProject(project: ProjectRef): boolean {
 let cachedProjectIds: string[] | null = null;
 let cacheExpiresAt = 0;
 
-async function loadCommunityManagedProjectIds(): Promise<string[]> {
+export async function loadCommunityManagedProjectIds(): Promise<string[]> {
   const now = Date.now();
   if (cachedProjectIds && cacheExpiresAt > now) {
     return cachedProjectIds;

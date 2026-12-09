@@ -12,6 +12,9 @@ import {
 } from "@/lib/actions/archive-file-request";
 import { formatDateTime } from "@/lib/format/datetime";
 import { useVisiblePoll } from "@/hooks/use-visible-poll";
+import type { LiveTopic } from "@/lib/live/live-events";
+
+const REQUEST_LIVE_TOPICS: readonly LiveTopic[] = ["request"];
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -42,7 +45,7 @@ export function OperationsArchiveFileRequestsFeed({
     setUnreadCount(count);
   }, []);
 
-  useVisiblePoll(refresh);
+  useVisiblePoll(refresh, { liveTopics: REQUEST_LIVE_TOPICS });
 
   function openRequest(item: OperationsArchiveFileInboxItem) {
     startTransition(async () => {

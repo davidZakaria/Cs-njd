@@ -29,7 +29,8 @@ export type InboxPollTrigger =
   | "focus"
   | "visible"
   | "manual"
-  | "broadcast";
+  | "broadcast"
+  | "live";
 
 /**
  * Decide whether a poll should hit the network.

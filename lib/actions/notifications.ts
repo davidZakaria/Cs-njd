@@ -14,6 +14,8 @@ import {
   INBOX_TAB_TO_ENUM,
   type InboxTabKey,
 } from "@/lib/notifications/inbox-types";
+import { liveNotificationChanges } from "@/lib/live/live-events";
+import { publishLiveChange } from "@/lib/live/live-publish";
 import { basePrisma } from "@/lib/prisma";
 import type { Role } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -155,6 +157,7 @@ export async function markActivityNotificationAsRead(
     });
   }
 
+  publishLiveChange(liveNotificationChanges([session.user.id]));
   revalidatePath("/notifications");
   return actionOk();
 }
@@ -171,6 +174,7 @@ export async function markAllActivityNotificationsAsRead(
     data: { isRead: true, readAt: now },
   });
 
+  publishLiveChange(liveNotificationChanges([session.user.id]));
   revalidatePath("/notifications");
   return actionOk();
 }
@@ -190,6 +194,7 @@ export async function markNotificationAsRead(id: string): Promise<ActionResult> 
       where: { id },
       data: { isRead: true },
     });
+    publishLiveChange(liveNotificationChanges([session.user.id]));
   }
 
   return actionOk();
@@ -204,6 +209,7 @@ export async function markAllNotificationsAsRead(): Promise<ActionResult> {
     data: { isRead: true },
   });
 
+  publishLiveChange(liveNotificationChanges([session.user.id]));
   revalidatePath("/", "layout");
   return actionOk();
 }

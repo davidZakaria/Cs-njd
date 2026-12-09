@@ -7,6 +7,9 @@ import { Link, usePathname } from "@/i18n/navigation";
 
 import { getUnreadOperationsArchiveFileInboxCountAction } from "@/lib/actions/archive-file-request";
 import { useVisiblePoll } from "@/hooks/use-visible-poll";
+import type { LiveTopic } from "@/lib/live/live-events";
+
+const REQUEST_LIVE_TOPICS: readonly LiveTopic[] = ["request"];
 import { Badge } from "@/components/ui/badge";
 import {
   SidebarMenuButton,
@@ -42,7 +45,7 @@ export function SidebarOperationsRequestsLink() {
   }, [pathname]);
 
   // ...and keep it live every 15s while the tab is visible (and on focus).
-  useVisiblePoll(load);
+  useVisiblePoll(load, { liveTopics: REQUEST_LIVE_TOPICS });
 
   return (
     <SidebarMenuItem>
