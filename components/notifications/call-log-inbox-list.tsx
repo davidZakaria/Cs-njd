@@ -9,18 +9,13 @@ import { roleShowsCallLogReplyStatus } from "@/lib/notifications/call-log-reply-
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export type CallLogInboxFilter = "all" | "awaiting_cs_reply" | "under_review";
+import {
+  countCallLogInboxFilters,
+  matchesCallLogInboxFilter,
+  type CallLogInboxFilter,
+} from "@/lib/notifications/call-log-inbox-filters";
 
-function matchesFilter(
-  item: ActivityNotificationItem,
-  filter: CallLogInboxFilter
-): boolean {
-  if (filter === "all") return true;
-  if (!item.callLogReply) {
-    return filter === "awaiting_cs_reply";
-  }
-  return item.callLogReply.kind === filter;
-}
+export type { CallLogInboxFilter };
 
 export function CallLogInboxList({
   items,
@@ -42,22 +37,10 @@ export function CallLogInboxList({
 
   const showFilters = roleShowsCallLogReplyStatus(viewerRole);
 
-  const counts = useMemo(() => {
-    let awaiting = 0;
-    let underReview = 0;
-    for (const item of items) {
-      if (item.callLogReply?.kind === "awaiting_cs_reply") awaiting += 1;
-      if (item.callLogReply?.kind === "under_review") underReview += 1;
-    }
-    return {
-      all: items.length,
-      awaiting_cs_reply: awaiting,
-      under_review: underReview,
-    };
-  }, [items]);
+  const counts = useMemo(() => countCallLogInboxFilters(items), [items]);
 
   const filtered = useMemo(
-    () => items.filter((item) => matchesFilter(item, filter)),
+    () => items.filter((item) => matchesCallLogInboxFilter(item, filter)),
     [items, filter]
   );
 

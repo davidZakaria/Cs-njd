@@ -1,11 +1,12 @@
 "use client";
 
 import { Bell } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useCallback, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
-import { getMyInboxUnreadCounts } from "@/lib/actions/notifications";
+import { useInboxLivePoll } from "@/hooks/use-inbox-live-poll";
+import type { InboxSnapshot } from "@/lib/notifications/inbox-read";
 import { Badge } from "@/components/ui/badge";
 import {
   SidebarMenuButton,
@@ -13,34 +14,21 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
-const POLL_MS = 30_000;
-
 export function SidebarActivityNotificationsLink() {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const href = "/notifications";
   const active =
     pathname === href || pathname.startsWith(`${href}/`);
+  const locale = useLocale();
   const [unreadCount, setUnreadCount] = useState(0);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      const counts = await getMyInboxUnreadCounts();
-      if (!cancelled) setUnreadCount(counts.total);
-    }
-
-    void load();
-    const timer = window.setInterval(() => {
-      void load();
-    }, POLL_MS);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [pathname]);
+  // Same snapshot the Notifications page polls, so the sidebar badge and the
+  // inbox tab badges always agree. 15s while visible, plus on focus / visible.
+  const applySnapshot = useCallback((snapshot: InboxSnapshot) => {
+    setUnreadCount(snapshot.unreadCounts.total);
+  }, []);
+  useInboxLivePoll(locale, applySnapshot);
 
   return (
     <SidebarMenuItem>
