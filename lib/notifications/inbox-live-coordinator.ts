@@ -381,6 +381,7 @@ function removeTimerListeners() {
 
 function teardownTimerIfIdle() {
   if (needsNetworkPoll()) return;
+  internals.broadcastBypassCooldown = false;
   teardownLive();
   if (internals.timer !== null) {
     clearInterval(internals.timer);
@@ -467,6 +468,9 @@ export function updateInboxLiveSubscriberMode(id: number, mode: InboxLiveSubscri
 
 export function unregisterInboxLiveSubscriber(id: number) {
   internals.subscribers.delete(id);
+  if (internals.subscribers.size === 0) {
+    internals.broadcastBypassCooldown = false;
+  }
   teardownTimerIfIdle();
 }
 
