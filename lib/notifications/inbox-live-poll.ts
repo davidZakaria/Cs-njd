@@ -28,7 +28,8 @@ export type InboxPollTrigger =
   | "interval"
   | "focus"
   | "visible"
-  | "manual";
+  | "manual"
+  | "broadcast";
 
 /**
  * Decide whether a poll should hit the network.
@@ -42,6 +43,7 @@ export function shouldRunInboxPoll(input: {
   inFlight: boolean;
   visibilityState: "visible" | "hidden" | string;
   lastSuccessAt: number | null;
+  lastBroadcastPollAt?: number | null;
   now: number;
   /** When true, skip background polls until the user interacts again. */
   idlePaused?: boolean;
@@ -49,6 +51,13 @@ export function shouldRunInboxPoll(input: {
   if (input.idlePaused) return false;
   if (input.inFlight) return false;
   if (input.trigger === "interval" && input.visibilityState !== "visible") {
+    return false;
+  }
+  if (
+    input.trigger === "broadcast" &&
+    input.lastBroadcastPollAt != null &&
+    input.now - input.lastBroadcastPollAt < INBOX_LIVE_POLL_MIN_GAP_MS
+  ) {
     return false;
   }
   if (

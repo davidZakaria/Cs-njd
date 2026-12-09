@@ -16,6 +16,7 @@ import {
   viewerMayClearCallLogUnderReview,
 } from "@/lib/notifications/call-log-reply-types";
 import { Button } from "@/components/ui/button";
+import { notifyInboxLocalMutation } from "@/lib/notifications/inbox-live-coordinator";
 import { cn } from "@/lib/utils";
 
 export function callLogCsActionsVisible(input: {
@@ -93,6 +94,7 @@ export function CallLogCsActions({
         return;
       }
       toast.success(t("actionSaved"));
+      notifyInboxLocalMutation();
       router.refresh();
     });
   };

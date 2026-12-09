@@ -86,6 +86,29 @@ describe("inbox live poll scheduling", () => {
     ).toBe(false);
   });
 
+  it("collapses broadcast-triggered polls inside the 2s cooldown", () => {
+    expect(
+      shouldRunInboxPoll({
+        trigger: "broadcast",
+        inFlight: false,
+        visibilityState: "visible",
+        lastSuccessAt: null,
+        lastBroadcastPollAt: 9_000,
+        now: 10_000,
+      })
+    ).toBe(false);
+    expect(
+      shouldRunInboxPoll({
+        trigger: "broadcast",
+        inFlight: false,
+        visibilityState: "visible",
+        lastSuccessAt: null,
+        lastBroadcastPollAt: 7_000,
+        now: 10_000,
+      })
+    ).toBe(true);
+  });
+
   it("collapses focus + visibility bursts right after a successful read", () => {
     expect(
       shouldRunInboxPoll({

@@ -265,6 +265,16 @@ describe("dirty tracker", () => {
     expect(tracker.isDirty(1_001)).toBe(false);
   });
 
+  it("does not re-baseline a field on refocus while it is still dirty", () => {
+    const tracker = createDirtyTracker();
+    const field = el({ tagName: "TEXTAREA", form, value: "hello" });
+    tracker.rememberInitial(field);
+    field.value = "hello!";
+    tracker.markChanged(field, 1_000);
+    tracker.rememberInitial(field);
+    expect(tracker.isDirty(2_000)).toBe(true);
+  });
+
   it("clears dirty state when the value returns to its initial value", () => {
     const tracker = createDirtyTracker();
     const field = el({ tagName: "TEXTAREA", form, value: "hello" });
@@ -338,7 +348,7 @@ describe("open overlay detection", () => {
     expect(isUserBusy(docWithOverlays(null, [open]), createDirtyTracker(), 1)).toBe(true);
   });
 
-  it("stops treating an overlay as blocking after the busy TTL", () => {
+  it("stops treating an overlay as blocking after the busy TTL when nothing is dirty", () => {
     const open = overlay({
       getAttribute: (name) => {
         if (name === "role") return "dialog";
@@ -351,6 +361,23 @@ describe("open overlay detection", () => {
     expect(
       isUserBusy(docWithOverlays(null, [open]), createDirtyTracker(), now, latch)
     ).toBe(false);
+  });
+
+  it("keeps pausing past the overlay TTL while an open dialog has dirty input", () => {
+    const open = overlay({
+      getAttribute: (name) => {
+        if (name === "role") return "dialog";
+        if (name === "data-state") return "open";
+        return null;
+      },
+    });
+    const latch: BusyLatchState = { overlaySince: 1_000 };
+    const now = 1_000 + LIVE_REFRESH_DIRTY_TTL_MS + 1;
+    const tracker = createDirtyTracker();
+    tracker.markChanged(el({ tagName: "TEXTAREA", form: {} }), now - 500);
+    expect(
+      isUserBusy(docWithOverlays(null, [open]), tracker, now, latch)
+    ).toBe(true);
   });
 });
 

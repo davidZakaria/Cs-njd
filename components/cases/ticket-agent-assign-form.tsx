@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { assignTicketAgent } from "@/lib/actions/crm";
+import { shouldResetRowFormForTicket } from "@/lib/cases/ticket-row-form-state";
+import { useRowServerDriftDirty } from "@/hooks/use-row-server-drift-dirty";
 import { useCrudToast } from "@/hooks/use-crud-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,12 +15,14 @@ import {
 } from "@/components/ui/select";
 
 function TicketAgentSelect({
+  ticketId,
   agentId,
   agentName,
   agents,
   unassignedLabel,
   formatStaffName,
 }: {
+  ticketId: string;
   agentId: string | null;
   agentName: string;
   agents: Array<{ id: string; name: string }>;
@@ -36,8 +40,18 @@ function TicketAgentSelect({
     return map;
   }, [agentId, agentName, agents, formatStaffName, unassignedLabel]);
 
-  const resolved = agentId && items[agentId] ? agentId : "unassigned";
-  const [value, setValue] = useState(resolved);
+  const serverValue = agentId && items[agentId] ? agentId : "unassigned";
+  const [value, setValue] = useState(serverValue);
+  const previousTicketId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (shouldResetRowFormForTicket(ticketId, previousTicketId.current)) {
+      setValue(serverValue);
+      previousTicketId.current = ticketId;
+    }
+  }, [ticketId, serverValue]);
+
+  useRowServerDriftDirty(`ticket:${ticketId}:agent`, value, serverValue);
 
   return (
     <>
@@ -92,7 +106,7 @@ export function TicketAgentAssignForm({
     <form action={handleAssign} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={ticketId} />
       <TicketAgentSelect
-        key={`${ticketId}-${agentId ?? "unassigned"}`}
+        ticketId={ticketId}
         agentId={agentId}
         agentName={agentName}
         agents={agents}
