@@ -12,6 +12,8 @@ import {
   liveReconnectDelayMs,
   parseLiveClientMessage,
 } from "@/lib/live/live-client";
+import { reportServerVersion } from "@/lib/app-version/version-client";
+import { dispatchSessionSync, parseSessionSyncMessage } from "@/lib/auth/session-sync-client";
 
 export type LiveSubscriber = {
   onMessage?: (message: LiveClientMessage) => void;
@@ -75,7 +77,8 @@ function open(conn: Connection) {
 
   const onState = (event: MessageEvent<string>) => {
     try {
-      const data = JSON.parse(event.data) as { listening?: boolean };
+      const data = JSON.parse(event.data) as { listening?: boolean; v?: unknown };
+      if (typeof data.v === "string") reportServerVersion(data.v);
       if (data.listening === true) conn.attempt = 0;
       setHealthy(conn, data.listening === true);
     } catch {
@@ -94,6 +97,10 @@ function open(conn: Connection) {
         // a broken subscriber must not stop the others
       }
     }
+  }) as EventListener);
+  source.addEventListener("session", ((event: MessageEvent<string>) => {
+    const kind = parseSessionSyncMessage(event.data);
+    if (kind) dispatchSessionSync(kind);
   }) as EventListener);
   source.onerror = () => {
     // Take over from the browser's fixed 5s retry: close and reconnect with backoff.

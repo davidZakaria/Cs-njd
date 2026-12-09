@@ -8,16 +8,20 @@ import { CallLogUnderReviewBadgeLabel } from "@/components/call-log/call-log-und
 import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
 import { formatDisplayDateTime } from "@/lib/format/datetime";
 import { Badge } from "@/components/ui/badge";
+import { WaitingAgeBadge } from "@/components/work-age/waiting-age-badge";
 import { cn } from "@/lib/utils";
 
 export function CallLogReplyBadge({
   reply,
   locale,
   className,
+  waitingSince,
 }: {
   reply: CallLogReplyInfo;
   locale: string;
   className?: string;
+  /** When the call was logged; shows how long it has waited while no CS reply exists. */
+  waitingSince?: string | null;
 }) {
   const t = useTranslations("activityNotifications.callLogReply");
 
@@ -52,7 +56,7 @@ export function CallLogReplyBadge({
   }
 
   const label = t("awaitingReply");
-  return (
+  const badge = (
     <Badge
       variant="warning"
       title={label}
@@ -61,5 +65,12 @@ export function CallLogReplyBadge({
       <Clock className="size-3 shrink-0" aria-hidden />
       <span className="min-w-0 whitespace-normal">{label}</span>
     </Badge>
+  );
+  if (!waitingSince) return badge;
+  return (
+    <span className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+      {badge}
+      <WaitingAgeBadge since={waitingSince} />
+    </span>
   );
 }

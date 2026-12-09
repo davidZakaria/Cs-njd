@@ -18,7 +18,6 @@ import { liveNotificationChanges } from "@/lib/live/live-events";
 import { publishLiveChange } from "@/lib/live/live-publish";
 import { basePrisma } from "@/lib/prisma";
 import type { Role } from "@prisma/client";
-import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { actionFail, actionOk, type ActionResult } from "@/lib/actions/result";
 
@@ -158,7 +157,8 @@ export async function markActivityNotificationAsRead(
   }
 
   publishLiveChange(liveNotificationChanges([session.user.id]));
-  revalidatePath("/notifications");
+  // No revalidatePath: the inbox updates its own list and badges (inbox live coordinator),
+  // so the action response no longer carries a full re-render of the page.
   return actionOk();
 }
 
@@ -175,7 +175,8 @@ export async function markAllActivityNotificationsAsRead(
   });
 
   publishLiveChange(liveNotificationChanges([session.user.id]));
-  revalidatePath("/notifications");
+  // No revalidatePath: the inbox marks the tab read in place and the coordinator's single
+  // follow-up poll confirms it; other tabs hear the live change.
   return actionOk();
 }
 
@@ -210,6 +211,7 @@ export async function markAllNotificationsAsRead(): Promise<ActionResult> {
   });
 
   publishLiveChange(liveNotificationChanges([session.user.id]));
-  revalidatePath("/", "layout");
+  // No revalidatePath("/", "layout"): that re-rendered whatever page the user was on. The
+  // bell re-reads its own list; other tabs hear the live change.
   return actionOk();
 }

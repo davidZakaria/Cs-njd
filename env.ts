@@ -30,6 +30,18 @@ export const env = createEnv({
       (value) => value === "true" || value === true,
       z.boolean().default(false)
     ),
+    /** Optional stable Server Actions key: base64 of 16, 24 or 32 bytes (see DEPLOYMENT.md). */
+    NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: z
+      .string()
+      .refine(
+        (value) => {
+          if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return false;
+          const bytes = Buffer.from(value, "base64").length;
+          return bytes === 16 || bytes === 24 || bytes === 32;
+        },
+        { message: "must be base64 of 16, 24 or 32 bytes (openssl rand -base64 32)" }
+      )
+      .optional(),
   },
   client: {},
   runtimeEnv: {
@@ -53,6 +65,7 @@ export const env = createEnv({
     NODE_ENV: process.env.NODE_ENV,
     UNIT_CYCLE_OVERDUE_INBOX_NOTIFICATIONS:
       process.env.UNIT_CYCLE_OVERDUE_INBOX_NOTIFICATIONS,
+    NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY,
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
   emptyStringAsUndefined: true,

@@ -6,6 +6,11 @@ import {
   type LiveViewer,
 } from "@/lib/live/live-events";
 import type { LiveHub } from "@/lib/live/live-hub.server";
+import { APP_VERSION } from "@/lib/app-version/app-version";
+import type {
+  LiveSessionSnapshot,
+  LiveSessionWatch,
+} from "@/lib/live/live-session-watch.server";
 
 /** Per process. ~29 staff with a few tabs each stay far below these. */
 export const LIVE_MAX_STREAMS_PER_PROCESS = 300;
@@ -34,6 +39,8 @@ export function createLiveStreamResponse(input: {
   hub: LiveHub;
   viewer: LiveViewer;
   signal: AbortSignal;
+  /** Staff streams: re-check the user once a minute (lib/live/live-session-watch.server.ts). */
+  sessionWatch?: { watch: LiveSessionWatch; snapshot: LiveSessionSnapshot };
   heartbeatMs?: number;
   maxAgeMs?: number;
 }): Response {
@@ -84,6 +91,13 @@ export function createLiveStreamResponse(input: {
         },
       });
 
+      const unwatchSession = input.sessionWatch
+        ? input.sessionWatch.watch.watch(input.sessionWatch.snapshot, (change) => {
+            write(formatSseMessage("session", { [change]: true }));
+            if (change === "revoked") stop();
+          })
+        : () => undefined;
+
       const heartbeat = setInterval(() => write(`: hb ${Date.now()}\n\n`), heartbeatMs);
       const maxAge = setTimeout(() => stop(), maxAgeMs);
 
@@ -93,6 +107,7 @@ export function createLiveStreamResponse(input: {
         clearInterval(heartbeat);
         clearTimeout(maxAge);
         unsubscribe();
+        unwatchSession();
         input.signal.removeEventListener("abort", stop);
         totalStreams = Math.max(0, totalStreams - 1);
         const left = (openStreams.get(key) ?? 1) - 1;
@@ -113,7 +128,8 @@ export function createLiveStreamResponse(input: {
       }
       // Reconnect delay hint for EventSource, then the initial state.
       write(`retry: 5000\n\n`);
-      write(formatSseMessage("ready", { listening: input.hub.isListening }));
+      // `v`: this server's build, so tabs left open across a deploy notice it on reconnect.
+      write(formatSseMessage("ready", { listening: input.hub.isListening, v: APP_VERSION }));
     },
     cancel() {
       cleanup?.();

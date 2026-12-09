@@ -459,7 +459,11 @@ function TicketCard({
       </div>
       {isInboundCallLog && ticket.callLogReply ? (
         <div className="mt-2">
-          <CallLogReplyBadge reply={ticket.callLogReply} locale={locale} />
+          <CallLogReplyBadge
+            reply={ticket.callLogReply}
+            locale={locale}
+            waitingSince={ticket.createdAt}
+          />
         </div>
       ) : null}
 

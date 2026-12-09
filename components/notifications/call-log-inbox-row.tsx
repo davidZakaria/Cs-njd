@@ -122,6 +122,7 @@ export function CallLogInboxRow({
             <CallLogReplyBadge
               reply={item.callLogReply}
               locale={locale}
+              waitingSince={item.createdAt}
               className="h-auto min-h-5 w-full max-w-full justify-start text-start leading-snug"
             />
           ) : null}

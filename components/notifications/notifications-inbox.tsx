@@ -84,9 +84,22 @@ export function NotificationsInbox({
   }
 
   function handleMarkAllRead(tab: InboxTabKey) {
+    // Update only this list and its badge right away; the server action no longer
+    // re-renders the page, and the coordinator's single follow-up poll confirms (or, if
+    // the action failed, restores) the real state for the list, the tabs and the sidebar.
+    const countKey = tab === "callLogs" ? "callLogs" : "requestsAndFiles";
+    setUnreadCounts((prev) => ({ ...prev, [countKey]: 0 }));
+    setItemsByTab((prev) => ({
+      ...prev,
+      [tab]: prev[tab].map((item) => (item.isRead ? item : { ...item, isRead: true })),
+    }));
     startTransition(async () => {
-      const result = await markAllActivityNotificationsAsRead(tab);
-      if (result.success) {
+      try {
+        await markAllActivityNotificationsAsRead(tab);
+      } catch {
+        // Failed (e.g. a tab left open across a deploy: the update bar explains it).
+        // The follow-up poll below puts back the real unread state.
+      } finally {
         afterInboxMarkRead();
       }
     });

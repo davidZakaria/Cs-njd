@@ -61,7 +61,8 @@ describe("createLiveStreamResponse", () => {
     });
     const first = await readSome(res, "event: ready");
     expect(first).toContain("retry: 5000");
-    expect(first).toContain('event: ready\ndata: {"listening":true}');
+    // `v` is the server build (lib/app-version), so old tabs notice a deploy on reconnect.
+    expect(first).toContain('event: ready\ndata: {"listening":true,"v":"');
 
     emit({
       kind: "changes",

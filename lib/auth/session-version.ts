@@ -32,6 +32,7 @@ async function syncSessionVersionFromDatabase(token: JWT): Promise<JWT> {
     select: {
       sessionVersion: true,
       deletedAt: true,
+      isActive: true,
       role: true,
       is2FAEnabled: true,
       requiresPasswordChange: true,
@@ -39,7 +40,9 @@ async function syncSessionVersionFromDatabase(token: JWT): Promise<JWT> {
     },
   });
 
-  if (!dbUser || dbUser.deletedAt) {
+  // Deactivation also bumps sessionVersion; checking isActive here too means a disabled
+  // account loses access on its next request even if that bump was ever missed.
+  if (!dbUser || dbUser.deletedAt || dbUser.isActive === false) {
     return { ...token, error: SESSION_REVOKED_ERROR };
   }
 
@@ -88,6 +91,12 @@ async function syncSessionVersionFromDatabase(token: JWT): Promise<JWT> {
     twoFactorPendingSince = undefined;
   }
 
+  // The middleware only sees the cookie. When the role in the cookie is older than the
+  // database, flag it so the dashboard can re-issue the cookie (GET /api/auth/session runs
+  // this same callback and writes a fresh one) without signing the user out.
+  const cookieRole = typeof token.role === "string" ? token.role : null;
+  const cookieStale = cookieRole !== null && cookieRole !== dbUser.role;
+
   const synced = {
     sessionVersion: dbUser.sessionVersion,
     role: dbUser.role,
@@ -96,6 +105,7 @@ async function syncSessionVersionFromDatabase(token: JWT): Promise<JWT> {
     needs2FASetup: kioskFlags?.needs2FASetup ?? needs2FASetup,
     twoFactorVerified,
     twoFactorPendingSince,
+    cookieStale,
     error: undefined as string | undefined,
   };
 

@@ -45,6 +45,10 @@ npx prisma migrate deploy
 npx prisma generate
 
 echo "==> Build"
+# Per-deploy build version: open tabs compare it and offer a reload (lib/app-version).
+NJD_APP_VERSION="$(git rev-parse --short=12 HEAD)-$(date -u +%Y%m%d%H%M%S)"
+export NJD_APP_VERSION
+echo "    Build version ${NJD_APP_VERSION}"
 npm run build:strict
 
 echo "==> Restart PM2 app ($PM2_NAME only)"

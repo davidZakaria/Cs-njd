@@ -74,5 +74,7 @@ export function buildSessionFromToken(
   session.user.twoFactorPendingSince = token.twoFactorPendingSince as
     | number
     | undefined;
+  if (token.cookieStale === true) session.cookieStale = true;
+  else delete session.cookieStale;
   return session;
 }

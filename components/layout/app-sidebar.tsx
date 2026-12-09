@@ -49,6 +49,8 @@ import { SidebarOperationsRequestsLink } from "@/components/layout/sidebar-opera
 import { GlobalAnnouncementBanner } from "@/components/layout/global-announcement-banner";
 import { GlobalSpotlight } from "@/components/layout/global-spotlight";
 import { LiveRefresh } from "@/components/layout/live-refresh";
+import { AppUpdateBar } from "@/components/layout/app-update-bar";
+import { SessionSync } from "@/components/layout/session-sync";
 import { JCommunitiesLogo } from "@/components/brand/j-communities-logo";
 
 const iconMap = {
@@ -178,15 +180,19 @@ export function AppSidebar({ role }: { role: Role }) {
 export function DashboardShell({
   role,
   announcementText,
+  sessionCookieStale = false,
   children,
 }: {
   role: Role;
   announcementText?: string | null;
+  /** The session cookie carries an older role than the database (see SessionSync). */
+  sessionCookieStale?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <SidebarProvider>
       <LiveRefresh />
+      <SessionSync cookieStale={sessionCookieStale} />
       {role !== "ENGINEER" ? <GlobalSpotlight /> : null}
       <AppSidebar role={role} />
       <SidebarInset className="min-h-svh min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
@@ -194,6 +200,7 @@ export function DashboardShell({
           {announcementText ? (
             <GlobalAnnouncementBanner text={announcementText} />
           ) : null}
+          <AppUpdateBar />
           <DashboardTopBar />
           <div className="flex-1 animate-fade-in">{children}</div>
         </div>

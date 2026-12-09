@@ -2,6 +2,7 @@ import { resolveLocale } from "@/lib/auth-redirect";
 import { canAccessTvPage } from "@/lib/tv/tv-access";
 import { readTvPageSession } from "@/lib/tv/tv-api-session";
 import { redirect } from "next/navigation";
+import { AppUpdateBar } from "@/components/layout/app-update-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,10 @@ export default async function TvLayout({
   }
 
   return (
-    <div className="dark min-h-screen bg-[#060b14] text-slate-100">{children}</div>
+    <div className="dark min-h-screen bg-[#060b14] text-slate-100">
+      {/* Renders nothing; reloads the wall after a deploy so it never runs an old build. */}
+      <AppUpdateBar kiosk />
+      {children}
+    </div>
   );
 }
