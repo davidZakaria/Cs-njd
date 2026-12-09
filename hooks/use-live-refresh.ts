@@ -89,7 +89,7 @@ export function useLiveRefresh(
         liveHealthy: liveHealthyRef.current,
       });
       if (!run) return false;
-      if (!(await canRunAutomaticRouterRefresh(now))) return false;
+      if (!(await canRunAutomaticRouterRefresh())) return false;
       pendingLive.current = false;
       inFlightSince.current = now;
       lastRefreshAt.current = now;

@@ -39,7 +39,7 @@ export function SessionSync({ cookieStale }: { cookieStale: boolean }) {
         window.location.reload();
         return;
       }
-      if (!(await canRunAutomaticRouterRefresh(now))) return;
+      if (!(await canRunAutomaticRouterRefresh())) return;
       router.refresh();
     } catch {
       // offline: the next trigger tries again

@@ -25,14 +25,16 @@ export function shouldBlockAutomaticRouterRefresh(
  * Reuses the shared update store (headers, SSE ready, AppUpdateBar polls) and may
  * hit /api/version when the last check is stale.
  */
-export async function canRunAutomaticRouterRefresh(now = Date.now()): Promise<boolean> {
+export async function canRunAutomaticRouterRefresh(): Promise<boolean> {
   if (shouldBlockAutomaticRouterRefresh()) return false;
+  const now = Date.now();
   const lastCheckAt = getLastVersionCheckAt();
   if (
     lastCheckAt === null ||
     now - lastCheckAt >= AUTOMATIC_REFRESH_VERSION_RECHECK_MS
   ) {
-    await checkServerVersion({ force: true });
+    const check = await checkServerVersion({ force: true });
+    if (!check.success) return false;
   }
   return !shouldBlockAutomaticRouterRefresh();
 }

@@ -40,7 +40,9 @@ let state: UpdateState = { serverVersion: null, reason: null, detectedAt: null }
 const listeners = new Set<(next: UpdateState) => void>();
 let fetchWrapped = false;
 let lastCheckAt: number | null = null;
-let checkInFlight = false;
+let versionCheckInFlight: Promise<CheckServerVersionResult> | null = null;
+
+export type CheckServerVersionResult = { success: true } | { success: false };
 
 function emit(next: UpdateState) {
   state = next;
@@ -104,7 +106,7 @@ export function resetUpdateStateForTests() {
   state = { serverVersion: null, reason: null, detectedAt: null };
   listeners.clear();
   lastCheckAt = null;
-  checkInFlight = false;
+  versionCheckInFlight = null;
 }
 
 function isSameOrigin(input: RequestInfo | URL): boolean {
@@ -156,8 +158,21 @@ export function installFetchVersionWatch() {
 }
 
 /** Ask the server for its version (throttled unless `force`). */
-export async function checkServerVersion(options?: { force?: boolean }): Promise<void> {
-  if (typeof window === "undefined" || checkInFlight) return;
+export async function checkServerVersion(
+  options?: { force?: boolean }
+): Promise<CheckServerVersionResult> {
+  if (typeof window === "undefined") return { success: false };
+  if (versionCheckInFlight) return versionCheckInFlight;
+
+  versionCheckInFlight = runServerVersionCheck(options).finally(() => {
+    versionCheckInFlight = null;
+  });
+  return versionCheckInFlight;
+}
+
+async function runServerVersionCheck(
+  options?: { force?: boolean }
+): Promise<CheckServerVersionResult> {
   const now = Date.now();
   if (
     !shouldCheckVersion({
@@ -168,22 +183,21 @@ export async function checkServerVersion(options?: { force?: boolean }): Promise
       force: options?.force,
     })
   ) {
-    return;
+    return { success: false };
   }
-  lastCheckAt = now;
-  checkInFlight = true;
   try {
     const response = await fetch(APP_VERSION_URL, {
       cache: "no-store",
       credentials: "same-origin",
     });
-    if (response.ok) {
-      const body = (await response.json().catch(() => null)) as { v?: unknown } | null;
-      if (body && typeof body.v === "string") reportServerVersion(body.v);
-    }
+    if (!response.ok) return { success: false };
+    const body = (await response.json().catch(() => null)) as { v?: unknown } | null;
+    if (!body || typeof body.v !== "string") return { success: false };
+    lastCheckAt = Date.now();
+    reportServerVersion(body.v);
+    return { success: true };
   } catch {
     // offline or mid-deploy: the next trigger tries again
-  } finally {
-    checkInFlight = false;
+    return { success: false };
   }
 }

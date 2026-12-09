@@ -52,6 +52,68 @@ describe("canRunAutomaticRouterRefresh", () => {
     client.resetUpdateStateForTests();
     expect(await canRunAutomaticRouterRefresh()).toBe(true);
     expect(client.getUpdateState().reason).toBeNull();
+    expect(client.getLastVersionCheckAt()).not.toBeNull();
+  });
+
+  it("skips one refresh on a failed check without marking the check as fresh", async () => {
+    (globalThis as { window?: unknown }).window = {
+      location: { href: "https://app.test/en/cases", origin: "https://app.test" },
+    };
+    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
+    globalThis.fetch = vi.fn(async () => Response.error()) as typeof fetch;
+    const client = await import("@/lib/app-version/version-client");
+    client.resetUpdateStateForTests();
+    const { canRunAutomaticRouterRefresh } = await import(
+      "@/lib/app-version/automatic-router-refresh"
+    );
+    expect(await canRunAutomaticRouterRefresh()).toBe(false);
+    expect(client.getLastVersionCheckAt()).toBeNull();
+  });
+
+  it("resumes refresh after a later successful version check", async () => {
+    (globalThis as { window?: unknown }).window = {
+      location: { href: "https://app.test/en/cases", origin: "https://app.test" },
+    };
+    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(Response.json({ v: "build-1" }));
+    globalThis.fetch = fetchMock as typeof fetch;
+    const client = await import("@/lib/app-version/version-client");
+    client.resetUpdateStateForTests();
+    const { canRunAutomaticRouterRefresh } = await import(
+      "@/lib/app-version/automatic-router-refresh"
+    );
+    expect(await canRunAutomaticRouterRefresh()).toBe(false);
+    expect(await canRunAutomaticRouterRefresh()).toBe(true);
+    expect(client.getLastVersionCheckAt()).not.toBeNull();
+  });
+
+  it("awaits a single in-flight version check for concurrent callers", async () => {
+    (globalThis as { window?: unknown }).window = {
+      location: { href: "https://app.test/en/cases", origin: "https://app.test" },
+    };
+    (globalThis as { document?: unknown }).document = { visibilityState: "visible" };
+    let resolveFetch!: (value: Response) => void;
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = resolve;
+        })
+    );
+    globalThis.fetch = fetchMock as typeof fetch;
+    const client = await import("@/lib/app-version/version-client");
+    client.resetUpdateStateForTests();
+    const { canRunAutomaticRouterRefresh } = await import(
+      "@/lib/app-version/automatic-router-refresh"
+    );
+    const first = canRunAutomaticRouterRefresh();
+    const second = canRunAutomaticRouterRefresh();
+    resolveFetch(Response.json({ v: "build-1" }));
+    expect(await first).toBe(true);
+    expect(await second).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("live refresh would run but router.refresh is gated when update is pending", async () => {
