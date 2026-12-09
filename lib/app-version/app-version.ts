@@ -32,6 +32,9 @@ export const AUTO_RELOAD_CHECK_MS = 5_000;
 /** Do not reload twice within this window (guards against a reload loop). */
 export const RELOAD_LOOP_GUARD_MS = 2 * 60_000;
 
+/** Re-check /api/version before router.refresh() if the last check is older than this. */
+export const AUTOMATIC_REFRESH_VERSION_RECHECK_MS = 5_000;
+
 export type UpdateReason = "version" | "action";
 
 /** True when `seen` is a real build version that differs from this bundle's. */

@@ -57,6 +57,16 @@ export function getUpdateState(): UpdateState {
   return state;
 }
 
+/** True once this tab knows the server is on a newer build (or an action mismatch). */
+export function isUpdateAvailable(): boolean {
+  return state.reason !== null;
+}
+
+/** When /api/version was last fetched; used before automatic router.refresh(). */
+export function getLastVersionCheckAt(): number | null {
+  return lastCheckAt;
+}
+
 export function subscribeUpdateState(listener: (next: UpdateState) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

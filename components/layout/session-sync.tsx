@@ -8,6 +8,7 @@ import {
   shouldRefreshSessionCookie,
   type SessionSyncKind,
 } from "@/lib/auth/session-sync-client";
+import { canRunAutomaticRouterRefresh } from "@/lib/app-version/automatic-router-refresh";
 
 /**
  * Applies role and account changes to an open tab without signing out (renders nothing).
@@ -38,6 +39,7 @@ export function SessionSync({ cookieStale }: { cookieStale: boolean }) {
         window.location.reload();
         return;
       }
+      if (!(await canRunAutomaticRouterRefresh(now))) return;
       router.refresh();
     } catch {
       // offline: the next trigger tries again

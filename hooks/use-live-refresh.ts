@@ -23,6 +23,7 @@ import {
   ensureUserIdleListeners,
   subscribeUserIdleResume,
 } from "@/lib/live-refresh/user-idle";
+import { canRunAutomaticRouterRefresh } from "@/lib/app-version/automatic-router-refresh";
 
 /**
  * Quietly re-reads the current server-rendered page so changes made by other staff show
@@ -74,7 +75,7 @@ export function useLiveRefresh(
   }, [isPending]);
 
   const attempt = useCallback(
-    (trigger: LiveRefreshTrigger) => {
+    async (trigger: LiveRefreshTrigger) => {
       const now = Date.now();
       const busy = isUserBusy(document, dirty.current, now, busyLatch.current);
       const run = shouldRunLiveRefresh({
@@ -88,6 +89,7 @@ export function useLiveRefresh(
         liveHealthy: liveHealthyRef.current,
       });
       if (!run) return false;
+      if (!(await canRunAutomaticRouterRefresh(now))) return false;
       pendingLive.current = false;
       inFlightSince.current = now;
       lastRefreshAt.current = now;
@@ -101,11 +103,11 @@ export function useLiveRefresh(
   );
 
   const tryLiveRef = useRef<() => void>(() => undefined);
-  const tryLive = useCallback(() => {
+  const tryLive = useCallback(async () => {
     liveTimer.current = null;
     if (!pendingLive.current) return;
     if (document.visibilityState !== "visible") return;
-    if (attempt("live")) return;
+    if (await attempt("live")) return;
     liveTimer.current = window.setTimeout(() => tryLiveRef.current(), LIVE_BUSY_RETRY_MS);
   }, [attempt]);
   useEffect(() => {
@@ -116,7 +118,7 @@ export function useLiveRefresh(
     (delayMs: number) => {
       pendingLive.current = true;
       if (liveTimer.current === null) {
-        liveTimer.current = window.setTimeout(tryLive, delayMs);
+        liveTimer.current = window.setTimeout(() => void tryLive(), delayMs);
       }
     },
     [tryLive]
@@ -138,12 +140,12 @@ export function useLiveRefresh(
     busyLatch.current.overlaySince = null;
     lastRefreshAt.current = Date.now();
 
-    const timer = window.setInterval(() => attempt("interval"), intervalMs);
-    const onFocus = () => attempt("focus");
+    const timer = window.setInterval(() => void attempt("interval"), intervalMs);
+    const onFocus = () => void attempt("focus");
     const onVisibility = () => {
       if (document.visibilityState !== "visible") return;
-      attempt("visible");
-      if (pendingLive.current) queueLive(0);
+      void attempt("visible");
+      if (pendingLive.current) void queueLive(0);
     };
     const onFieldFocused = (event: Event) => {
       if (!event.isTrusted) return;
@@ -158,7 +160,7 @@ export function useLiveRefresh(
     const onFormDone = (event: Event) => {
       tracker.markSubmitted(event.target);
     };
-    const unsubscribeIdle = subscribeUserIdleResume(() => attempt("focus"));
+    const unsubscribeIdle = subscribeUserIdleResume(() => void attempt("focus"));
 
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
