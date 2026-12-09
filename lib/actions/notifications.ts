@@ -1,12 +1,15 @@
 "use server";
 
 import { auth } from "@/lib/auth";
-import { pickBilingual } from "@/lib/notifications/bilingual";
-import { attachCallLogDisplayToItems } from "@/lib/notifications/call-log-inbox-display";
-import type { CallLogInboxDisplay } from "@/lib/notifications/call-log-inbox-display-types";
-import { attachCallLogReplyToItems } from "@/lib/notifications/call-log-reply";
-import { parseCallLogTicketId } from "@/lib/notifications/call-log-dedupe";
-import type { CallLogReplyInfo } from "@/lib/notifications/call-log-reply-types";
+import {
+  inboxWhereForTab,
+  mapNotificationRows,
+  readActivityNotificationsForUser,
+  readInboxUnreadCountsForUser,
+  type NotificationItem,
+  type ActivityNotificationItem,
+  type InboxUnreadCounts,
+} from "@/lib/notifications/inbox-read";
 import {
   INBOX_TAB_TO_ENUM,
   type InboxTabKey,
@@ -17,75 +20,11 @@ import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { actionFail, actionOk, type ActionResult } from "@/lib/actions/result";
 
-export type NotificationItem = {
-  id: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  link: string | null;
-  createdAt: string;
+export type {
+  NotificationItem,
+  ActivityNotificationItem,
+  InboxUnreadCounts,
 };
-
-export type ActivityNotificationItem = NotificationItem & {
-  callLogReply?: CallLogReplyInfo | null;
-  callLogDisplay?: CallLogInboxDisplay | null;
-  callLogTicketId?: string | null;
-};
-
-export type InboxUnreadCounts = {
-  callLogs: number;
-  requestsAndFiles: number;
-  overdueTasks: number;
-  total: number;
-};
-
-function mapNotificationRows(
-  items: Array<{
-    id: string;
-    title: string;
-    message: string;
-    isRead: boolean;
-    link: string | null;
-    createdAt: Date;
-  }>,
-  locale: string
-): NotificationItem[] {
-  return items.map((item) => ({
-    id: item.id,
-    title: pickBilingual(item.title, locale),
-    message: pickBilingual(item.message, locale),
-    isRead: item.isRead,
-    link: item.link,
-    createdAt: item.createdAt.toISOString(),
-  }));
-}
-
-function inboxWhereForTab(userId: string, tab: InboxTabKey) {
-  if (tab === "callLogs") {
-    return {
-      userId,
-      kind: "ACTIVITY" as const,
-      inboxTab: INBOX_TAB_TO_ENUM.callLogs,
-    };
-  }
-  if (tab === "requestsAndFiles") {
-    return {
-      userId,
-      OR: [
-        {
-          kind: "ACTIVITY" as const,
-          inboxTab: INBOX_TAB_TO_ENUM.requestsAndFiles,
-        },
-        { kind: "GENERAL" as const, inboxTab: null },
-      ],
-    };
-  }
-  return {
-    userId,
-    kind: "ACTIVITY" as const,
-    inboxTab: INBOX_TAB_TO_ENUM.overdueTasks,
-  };
-}
 
 export async function getMyNotifications(): Promise<
   ActionResult & { items?: NotificationItem[] }
@@ -128,39 +67,12 @@ export async function getMyActivityNotifications(
   if (!session?.user?.id) return actionFail("Unauthorized");
 
   const locale = await getLocale();
-
-  const rows = await basePrisma.notification.findMany({
-    where: inboxWhereForTab(session.user.id, tab),
-    orderBy: { createdAt: "desc" },
-    take: 60,
-    select: {
-      id: true,
-      title: true,
-      message: true,
-      isRead: true,
-      link: true,
-      createdAt: true,
-      dedupeKey: true,
-    },
+  const items = await readActivityNotificationsForUser({
+    userId: session.user.id,
+    role: session.user.role as Role,
+    tab,
+    locale,
   });
-
-  const mapped = mapNotificationRows(rows, locale);
-  if (tab !== "callLogs") {
-    return { success: true, items: mapped };
-  }
-
-  const inboxRows = rows.map((row) => ({ id: row.id, dedupeKey: row.dedupeKey }));
-  const [replyById, displayById] = await Promise.all([
-    attachCallLogReplyToItems(inboxRows, session.user.role as Role),
-    attachCallLogDisplayToItems(inboxRows),
-  ]);
-
-  const items: ActivityNotificationItem[] = mapped.map((item, index) => ({
-    ...item,
-    callLogReply: replyById.get(item.id) ?? null,
-    callLogDisplay: displayById.get(item.id) ?? null,
-    callLogTicketId: parseCallLogTicketId(rows[index]?.dedupeKey),
-  }));
 
   return { success: true, items };
 }
@@ -192,22 +104,7 @@ export async function getMyInboxUnreadCounts(): Promise<InboxUnreadCounts> {
     };
   }
 
-  const userId = session.user.id;
-  const [callLogs, requestsAndFiles] = await Promise.all([
-    basePrisma.notification.count({
-      where: { ...inboxWhereForTab(userId, "callLogs"), isRead: false },
-    }),
-    basePrisma.notification.count({
-      where: { ...inboxWhereForTab(userId, "requestsAndFiles"), isRead: false },
-    }),
-  ]);
-
-  return {
-    callLogs,
-    requestsAndFiles,
-    overdueTasks: 0,
-    total: callLogs + requestsAndFiles,
-  };
+  return readInboxUnreadCountsForUser(session.user.id);
 }
 
 function markReadWhereForTab(userId: string, tab?: InboxTabKey) {

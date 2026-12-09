@@ -1,17 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 
 import {
-  getMyActivityNotifications,
-  getMyInboxUnreadCounts,
   markActivityNotificationAsRead,
   markAllActivityNotificationsAsRead,
   type ActivityNotificationItem,
   type InboxUnreadCounts,
 } from "@/lib/actions/notifications";
+import { useInboxLivePoll } from "@/hooks/use-inbox-live-poll";
+import type { InboxSnapshot } from "@/lib/notifications/inbox-read";
 import {
   inboxTabQueryParam,
   VISIBLE_ACTIVITY_INBOX_TABS,
@@ -24,15 +24,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
-const POLL_MS = 30_000;
-
 const TAB_KEYS = VISIBLE_ACTIVITY_INBOX_TABS;
 
 function TabCountBadge({ count }: { count: number }) {
+  const t = useTranslations("activityNotifications");
   if (count <= 0) return null;
+  const display = count > 99 ? "99+" : String(count);
+  const unreadLabel = t("tabUnreadBadgeLabel", { count: display });
   return (
-    <span className="ms-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-destructive/90 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-destructive-foreground">
-      {count > 99 ? "99+" : count}
+    <span
+      className="ms-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-destructive/90 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-destructive-foreground"
+      title={unreadLabel}
+      aria-label={unreadLabel}
+    >
+      {display}
     </span>
   );
 }
@@ -58,30 +63,20 @@ export function NotificationsInbox({
   const [unreadCounts, setUnreadCounts] = useState(initialUnreadCounts);
   const [pending, startTransition] = useTransition();
 
-  const refresh = useCallback(async () => {
-    const [callLogs, requestsAndFiles, counts] = await Promise.all([
-      getMyActivityNotifications("callLogs"),
-      getMyActivityNotifications("requestsAndFiles"),
-      getMyInboxUnreadCounts(),
-    ]);
-
-    setItemsByTab({
-      callLogs: callLogs.success && callLogs.items ? callLogs.items : [],
-      requestsAndFiles:
-        requestsAndFiles.success && requestsAndFiles.items
-          ? requestsAndFiles.items
-          : [],
-      overdueTasks: [],
-    });
-    setUnreadCounts(counts);
+  const applySnapshot = useCallback((snapshot: InboxSnapshot) => {
+    setItemsByTab((prev) => ({
+      ...prev,
+      callLogs: snapshot.itemsByTab.callLogs,
+      requestsAndFiles: snapshot.itemsByTab.requestsAndFiles,
+    }));
+    setUnreadCounts(snapshot.unreadCounts);
   }, []);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      void refresh();
-    }, POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [refresh]);
+  // Live updates: 15s while visible, plus immediately on focus / tab visible.
+  // Failures keep the last good list instead of clearing it.
+  const { afterInboxMarkRead } = useInboxLivePoll(locale, applySnapshot, {
+    mode: "full",
+  });
 
   function switchTab(tab: InboxTabKey) {
     setActiveTab(tab);
@@ -90,20 +85,24 @@ export function NotificationsInbox({
 
   function handleMarkAllRead(tab: InboxTabKey) {
     startTransition(async () => {
-      await markAllActivityNotificationsAsRead(tab);
-      await refresh();
+      const result = await markAllActivityNotificationsAsRead(tab);
+      if (result.success) {
+        afterInboxMarkRead();
+      }
     });
   }
 
   function handleItemClick(item: ActivityNotificationItem) {
     startTransition(async () => {
       if (!item.isRead) {
-        await markActivityNotificationAsRead(item.id);
+        const result = await markActivityNotificationAsRead(item.id);
+        if (result.success) {
+          afterInboxMarkRead();
+        }
       }
       if (item.link) {
         router.push(item.link);
       }
-      await refresh();
     });
   }
 

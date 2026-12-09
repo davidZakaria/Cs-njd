@@ -310,6 +310,7 @@
     "title": "الإشعارات",
     "subtitle": "سجل المكالمات وتنبيهات الطلبات وطلبات النسخ من الأرشيف.",
     "markAllRead": "تعليم التبويب كمقروء",
+    "tabUnreadBadgeLabel": "{count} غير مقروءة",
     "emptyCallLogs": "لا توجد مكالمات مسجّلة بعد. عند تسجيل مكالمة ستظهر هنا.",
     "loggedBy": "سجّلها {name}",
     "callLogReply": {
