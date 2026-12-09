@@ -22,6 +22,11 @@ export function isUserIdlePaused(now: number = Date.now()): boolean {
   return now - lastUserActivityAt >= LIVE_REFRESH_IDLE_CUTOFF_MS;
 }
 
+/** Milliseconds since the last pointer / key / scroll / focus activity in this tab. */
+export function msSinceUserActivity(now: number = Date.now()): number {
+  return Math.max(0, now - lastUserActivityAt);
+}
+
 /** Test helper: reset module state. */
 export function resetUserIdleForTests(now: number = Date.now()): void {
   lastUserActivityAt = now;

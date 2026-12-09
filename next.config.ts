@@ -1,6 +1,30 @@
+import { execSync } from "node:child_process";
+
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import "./env";
+
+/**
+ * Build version, baked into the browser and server bundles and sent on every response
+ * (lib/app-version). deploy/update.sh sets NJD_APP_VERSION per deploy; otherwise the git
+ * commit is used. Must be identical everywhere next.config is evaluated during one build,
+ * so it never uses the clock.
+ */
+function resolveAppVersion(): string {
+  const fromEnv = process.env.NJD_APP_VERSION?.trim();
+  if (fromEnv) return fromEnv;
+  try {
+    return execSync("git rev-parse --short=12 HEAD", {
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .toString()
+      .trim();
+  } catch {
+    return "dev";
+  }
+}
+
+const appVersion = process.env.NODE_ENV === "development" ? "dev" : resolveAppVersion();
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
@@ -8,6 +32,9 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+  env: {
+    NEXT_PUBLIC_APP_VERSION: appVersion,
+  },
   serverExternalPackages: [
     "tesseract.js",
     "tesseract.js-core",
@@ -29,6 +56,8 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-DNS-Prefetch-Control", value: "on" },
+          // Keep in sync with APP_VERSION_HEADER in lib/app-version/app-version.ts.
+          { key: "x-njd-app-version", value: appVersion },
           {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",

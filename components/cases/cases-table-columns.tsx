@@ -10,7 +10,9 @@ import { isAwaitingResponseNote } from "@/lib/import/master-cases";
 import { isFollowUpDue } from "@/lib/cases/follow-up-sprint";
 import { isUnassignedAgentName } from "@/lib/filters";
 import { Badge } from "@/components/ui/badge";
+import { WaitingAgeBadge } from "@/components/work-age/waiting-age-badge";
 import { UnitDisplayFieldsCompactLine } from "@/components/units/unit-display-fields-compact-line";
+import { caseIsWaiting } from "@/lib/work-age/waiting-age";
 
 export type CasesTableMeta = {
   locale: string;
@@ -133,7 +135,12 @@ export function CasesStatusCell({ row, table }: CellContext<CaseRow, unknown>) {
   const m = meta({ table });
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-sm">{m.formatTicketStatus(row.original.status)}</span>
+      <span className="flex flex-wrap items-center gap-1.5 text-sm">
+        {m.formatTicketStatus(row.original.status)}
+        {caseIsWaiting(row.original.status) ? (
+          <WaitingAgeBadge since={row.original.createdAt} />
+        ) : null}
+      </span>
       {row.original.pendingParty !== "NONE" ? (
         <Badge variant="secondary" className="w-fit text-xs">
           {m.formatPendingParty(row.original.pendingParty)}

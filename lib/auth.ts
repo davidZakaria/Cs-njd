@@ -61,6 +61,8 @@ declare module "next-auth" {
       name: string;
     };
     error?: string;
+    /** The session cookie still carries an older role than the database (see session-version.ts). */
+    cookieStale?: boolean;
   }
 }
 
@@ -74,6 +76,8 @@ declare module "@auth/core/jwt" {
     requiresPasswordChange: boolean;
     sessionVersion?: number;
     twoFactorPendingSince?: number;
+    /** Request-time only: the incoming cookie's role differs from the database. */
+    cookieStale?: boolean;
     error?: string;
   }
 }

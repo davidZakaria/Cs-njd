@@ -6,6 +6,7 @@ import { isDisplayRole } from "@/lib/auth/display-session";
 import { SESSION_REVOKED_ERROR } from "@/lib/auth/session-constants";
 import { isCommunityManagementRole } from "@/lib/auth/unit-roles";
 import { getLiveHub } from "@/lib/live/live-hub.server";
+import { getLiveSessionWatch } from "@/lib/live/live-session-watch.server";
 import { liveUpdatesDisabled } from "@/lib/live/live-publish";
 import { createLiveStreamResponse } from "@/lib/live/live-stream.server";
 
@@ -46,5 +47,14 @@ export async function GET(req: NextRequest) {
     hub: getLiveHub(),
     viewer: { kind: "staff", userId: session.user.id, projectScope },
     signal: req.signal,
+    sessionWatch: {
+      watch: getLiveSessionWatch(),
+      snapshot: {
+        userId: session.user.id,
+        role,
+        sessionVersion:
+          typeof session.user.sessionVersion === "number" ? session.user.sessionVersion : null,
+      },
+    },
   });
 }

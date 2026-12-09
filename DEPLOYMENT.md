@@ -11,6 +11,8 @@ Copy `.env.example` to `.env` and set production values:
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
 | `AUTH_SECRET` | Yes | Min 32 characters — use `openssl rand -base64 32` |
 | `AUTH_URL` | Recommended | Public app URL, e.g. `https://crm.example.com` |
+| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | Recommended | Stable Server Actions key: `openssl rand -base64 32`, set once and never print it. Must be in `.env` **before** `next build` (it is baked into the build). Without it Next.js rotates the key every 14 days, which changes every server action id, so tabs left open across that deploy get "Failed to find Server Action". |
+| `NJD_APP_VERSION` | Set by `deploy/update.sh` | Build version shown to open tabs so they can offer a reload after a deploy. Defaults to the git commit. |
 | `BACKUP_DIR` | Optional | Defaults to `./backups` |
 | `SUPER_ADMIN_EMAIL` | Bootstrap only | Set in `.env`, run `npm run db:bootstrap-admin` once |
 | `SUPER_ADMIN_PASSWORD` | Bootstrap only | Min 12 chars — **never commit** |

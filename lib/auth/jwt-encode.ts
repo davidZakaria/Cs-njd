@@ -14,5 +14,11 @@ export async function encodeAuthSessionJwt(params: EncodeParams) {
     role === "DISPLAY"
       ? DISPLAY_SESSION_MAX_AGE_SECONDS
       : (params.maxAge ?? SESSION_MAX_AGE_SECONDS);
+  // `cookieStale` describes the incoming cookie on one request; never store it.
+  if (token && "cookieStale" in token) {
+    const { cookieStale: _omit, ...rest } = token;
+    void _omit;
+    return defaultJwtEncode({ ...params, token: rest as JWT, maxAge });
+  }
   return defaultJwtEncode({ ...params, maxAge });
 }

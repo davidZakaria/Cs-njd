@@ -131,9 +131,17 @@ export function NotificationBell({ locale }: { locale: string }) {
   useVisiblePoll(poll, { liveTopics: BELL_LIVE_TOPICS });
 
   function handleMarkAllRead() {
+    // Only the bell changes; the action no longer re-renders the page underneath.
+    setUnreadCount(0);
+    setItems((prev) => prev.map((item) => (item.isRead ? item : { ...item, isRead: true })));
     startTransition(async () => {
-      await markAllNotificationsAsRead();
-      await refresh();
+      try {
+        await markAllNotificationsAsRead();
+      } catch {
+        // Failed (e.g. a tab left open across a deploy: the update bar explains it).
+      }
+      // Re-read either way so the bell shows the real state.
+      await refresh().catch(() => undefined);
     });
   }
 
