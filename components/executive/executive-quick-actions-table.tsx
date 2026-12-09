@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSyncedRowValue } from "@/hooks/use-synced-row-value";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { updateTicketStatus } from "@/lib/actions/crm";
@@ -51,7 +52,11 @@ function StatusQuickForm({
   isRtl: boolean;
   canUseManagementOverride: boolean;
 }) {
-  const [value, setValue] = useState(status);
+  const [value, setValue] = useSyncedRowValue(
+    `ticket:${ticketId}:status`,
+    ticketId,
+    status
+  );
   const [override, setOverride] = useState(false);
   const { pending, notify } = useCrudToast();
   const tWorkflow = useTranslations("workflow");

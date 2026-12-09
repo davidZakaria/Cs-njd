@@ -5,6 +5,11 @@ import {
   shouldRunInboxPoll,
   type InboxPollTrigger,
 } from "@/lib/notifications/inbox-live-poll";
+import {
+  ensureUserIdleListeners,
+  isUserIdlePaused,
+  subscribeUserIdleResume,
+} from "@/lib/live-refresh/user-idle";
 import type { InboxSnapshot } from "@/lib/notifications/inbox-read";
 import {
   guardAfterAppliedResponse,
@@ -59,6 +64,7 @@ type CoordinatorInternals = {
   channel: BroadcastChannel | null;
   onFocus: (() => void) | null;
   onVisibility: (() => void) | null;
+  unsubscribeIdle: (() => void) | null;
 };
 
 const internals: CoordinatorInternals = {
@@ -73,6 +79,7 @@ const internals: CoordinatorInternals = {
   channel: null,
   onFocus: null,
   onVisibility: null,
+  unsubscribeIdle: null,
 };
 
 function resolvePollLocale(): string {
@@ -214,6 +221,7 @@ async function runPoll(trigger: InboxPollTrigger) {
       lastBroadcastPollAt: internals.lastBroadcastPollAt,
       skipBroadcastCooldown,
       now,
+      idlePaused: isUserIdlePaused(now),
     })
   ) {
     return;
@@ -263,6 +271,7 @@ function ensureTransport() {
 
 function ensureTimer() {
   if (internals.timer !== null) return;
+  ensureUserIdleListeners();
   void runPoll("mount");
   internals.timer = setInterval(() => {
     void runPoll("interval");
@@ -278,6 +287,11 @@ function ensureTimer() {
   };
   window.addEventListener("focus", internals.onFocus);
   document.addEventListener("visibilitychange", internals.onVisibility);
+  if (!internals.unsubscribeIdle) {
+    internals.unsubscribeIdle = subscribeUserIdleResume(() => {
+      void runPoll("focus");
+    });
+  }
 }
 
 function removeTimerListeners() {
@@ -288,6 +302,10 @@ function removeTimerListeners() {
   if (internals.onVisibility && typeof document !== "undefined") {
     document.removeEventListener("visibilitychange", internals.onVisibility);
     internals.onVisibility = null;
+  }
+  if (internals.unsubscribeIdle) {
+    internals.unsubscribeIdle();
+    internals.unsubscribeIdle = null;
   }
 }
 

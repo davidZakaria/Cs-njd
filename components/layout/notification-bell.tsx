@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell } from "lucide-react";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 
@@ -24,6 +24,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { buttonVariants } from "@/components/ui/button";
 import { isTwoFactorResetReviewLink } from "@/lib/auth/two-factor-reset-links";
+import { useVisiblePoll } from "@/hooks/use-visible-poll";
 import { cn } from "@/lib/utils";
 
 function formatRelativeTime(iso: string, locale: string) {
@@ -110,6 +111,21 @@ export function NotificationBell({ locale }: { locale: string }) {
       cancelled = true;
     };
   }, [open]);
+
+  // The bell used to load only on mount and when opened, so its badge went stale.
+  // While closed, only the cheap unread count is re-read; the list loads when it opens.
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  const poll = useCallback(async () => {
+    if (openRef.current) {
+      await refresh();
+      return;
+    }
+    setUnreadCount(await getMyUnreadNotificationCount());
+  }, [refresh]);
+  useVisiblePoll(poll);
 
   function handleMarkAllRead() {
     startTransition(async () => {

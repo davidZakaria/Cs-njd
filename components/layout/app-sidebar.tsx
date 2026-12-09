@@ -48,6 +48,7 @@ import { SidebarActivityNotificationsLink } from "@/components/layout/sidebar-ac
 import { SidebarOperationsRequestsLink } from "@/components/layout/sidebar-operations-requests-link";
 import { GlobalAnnouncementBanner } from "@/components/layout/global-announcement-banner";
 import { GlobalSpotlight } from "@/components/layout/global-spotlight";
+import { LiveRefresh } from "@/components/layout/live-refresh";
 import { JCommunitiesLogo } from "@/components/brand/j-communities-logo";
 
 const iconMap = {
@@ -185,6 +186,7 @@ export function DashboardShell({
 }) {
   return (
     <SidebarProvider>
+      <LiveRefresh />
       {role !== "ENGINEER" ? <GlobalSpotlight /> : null}
       <AppSidebar role={role} />
       <SidebarInset className="min-h-svh min-w-0 flex-1 overflow-x-hidden overflow-y-auto">

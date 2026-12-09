@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ColumnDef,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
@@ -9,18 +8,19 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Pencil, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { RemovableFilterChip } from "@/components/filters/removable-filter-chip";
 import { formatDateTime } from "@/lib/format/datetime";
 import { formatLocaleInteger } from "@/lib/format/locale-display";
-import { Link, useRouter } from "@/i18n/navigation";
-import { updateTicketStatus } from "@/lib/actions/crm";
-import { useCrudToast } from "@/hooks/use-crud-toast";
+import { useRouter } from "@/i18n/navigation";
+import {
+  CASES_TABLE_COLUMNS,
+  type CasesTableMeta,
+} from "@/components/cases/cases-table-columns";
 import { isAwaitingResponseNote } from "@/lib/import/master-cases";
-import { OPEN_TICKET_STATUSES } from "@/lib/cases/workflow";
 import { useDomainLabels } from "@/hooks/use-domain-labels";
-import { TicketAgentAssignForm } from "@/components/cases/ticket-agent-assign-form";
+import { useStableValue } from "@/hooks/use-stable-value";
+import { clampPageIndex } from "@/lib/ui/list-pagination";
 import {
   isUnassignedAgentName,
   UNASSIGNED_AGENT_FILTER,
@@ -34,14 +34,6 @@ import {
 } from "@/lib/cases/cases-filter-url";
 import { PENDING_PARTY_CHART_KEYS } from "@/lib/executive/chart-theme";
 import { filterCaseDashboardRows } from "@/lib/cases/case-dashboard-filters";
-import { isFollowUpDue } from "@/lib/cases/follow-up-sprint";
-import { StatusPill } from "@/components/ui/status-pill";
-import { ticketStatusTone } from "@/lib/ui/status-tone";
-import {
-  confirmManagementOverride,
-  ManagementOverrideCheckbox,
-} from "@/components/workflow/management-override-field";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -60,7 +52,6 @@ import {
 } from "@/components/ui/table";
 import { ExportCsvButton } from "@/components/export/export-csv-button";
 import { cn } from "@/lib/utils";
-import { useUnitDisplayFieldsLine } from "@/components/units/unit-display-fields-compact-line";
 import type { SerializableUnitDisplayFields } from "@/lib/units/unit-display-fields";
 
 export type CaseRow = {
@@ -113,81 +104,6 @@ function categoryFilterRank(category: string) {
   return index === -1 ? CATEGORY_FILTER_ORDER.length : index;
 }
 
-function TicketStatusForm({
-  ticketId,
-  status,
-  statusItems,
-  saveLabel,
-  canUseManagementOverride,
-  onDone,
-}: {
-  ticketId: string;
-  status: string;
-  statusItems: Record<string, string>;
-  saveLabel: string;
-  canUseManagementOverride: boolean;
-  /** Called after a successful save (leaves row edit mode). */
-  onDone?: () => void;
-}) {
-  const tWorkflow = useTranslations("workflow");
-  const { pending, notify } = useCrudToast();
-  const [value, setValue] = useState(status);
-  const [override, setOverride] = useState(false);
-
-  async function handleUpdate(formData: FormData) {
-    if (
-      !confirmManagementOverride(
-        value,
-        override,
-        tWorkflow("override.confirm")
-      )
-    ) {
-      return;
-    }
-    const result = await updateTicketStatus(formData);
-    notify(result, "saved");
-    if (result.success) onDone?.();
-  }
-
-  return (
-    <form action={handleUpdate} className="flex flex-col gap-1.5">
-      <input type="hidden" name="id" value={ticketId} />
-      <input type="hidden" name="status" value={value} />
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Select
-          value={value}
-          onValueChange={(next) => {
-            if (next != null) {
-              setValue(next);
-              if (next !== "RESOLVED") setOverride(false);
-            }
-          }}
-          items={statusItems}
-        >
-          <SelectTrigger className="min-w-0 flex-1 basis-24">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TICKET_STATUSES.map((ticketStatus) => (
-              <SelectItem key={ticketStatus} value={ticketStatus}>
-                {statusItems[ticketStatus]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button type="submit" size="sm" disabled={pending}>
-          {saveLabel}
-        </Button>
-      </div>
-      <ManagementOverrideCheckbox
-        visible={canUseManagementOverride && value === "RESOLVED"}
-        checked={override}
-        onCheckedChange={setOverride}
-      />
-    </form>
-  );
-}
-
 const CASE_TABLE_MIN_WIDTH = "min-w-[75rem]";
 
 const CASE_COLUMN_CLASS: Record<string, string> = {
@@ -216,79 +132,6 @@ function CaseTableHeaderCell({
   );
 }
 
-/**
- * Two lines, never truncated: project name, then the unit code on its own
- * line. The delivery / contract / finishing line lives in the tooltip.
- */
-function CaseUnitLink({
-  row,
-  projectLabel,
-  title,
-}: {
-  row: CaseRow;
-  projectLabel: string;
-  title: string;
-}) {
-  return (
-    <Link
-      href={`/units/${row.unitId}`}
-      className="block whitespace-normal break-words leading-tight hover:underline"
-      title={title}
-    >
-      <span className="block font-medium">{projectLabel}</span>
-      <span className="block text-xs text-muted-foreground tabular-nums">
-        {row.unitCode}
-      </span>
-    </Link>
-  );
-}
-
-function CaseUnitLinkWithDetails({
-  row,
-  fields,
-  locale,
-  projectLabel,
-}: {
-  row: CaseRow;
-  fields: SerializableUnitDisplayFields;
-  locale: string;
-  projectLabel: string;
-}) {
-  const detail = useUnitDisplayFieldsLine(fields, locale);
-  return (
-    <CaseUnitLink
-      row={row}
-      projectLabel={projectLabel}
-      title={`${projectLabel} · ${row.unitCode}\n${detail}`}
-    />
-  );
-}
-
-function CaseUnitCell({
-  row,
-  locale,
-  projectLabel,
-}: {
-  row: CaseRow;
-  locale: string;
-  projectLabel: string;
-}) {
-  return row.unitDisplayFields ? (
-    <CaseUnitLinkWithDetails
-      row={row}
-      fields={row.unitDisplayFields}
-      locale={locale}
-      projectLabel={projectLabel}
-    />
-  ) : (
-    <CaseUnitLink
-      row={row}
-      projectLabel={projectLabel}
-      title={`${projectLabel} · ${row.unitCode}`}
-    />
-  );
-}
-
 export function CasesTable({
   data,
   agents,
@@ -302,7 +145,7 @@ export function CasesTable({
   defaultAgentFilter = "all",
   defaultFollowUpFilter = "all",
   defaultPendingPartyFilter = "all",
-  defaultPageFilters,
+  defaultPageFilters: defaultPageFiltersProp,
   viewerUserId,
   defaultCollapsed = false,
   canExport = true,
@@ -332,6 +175,9 @@ export function CasesTable({
   const tFilters = useTranslations("filters");
   const labels = useDomainLabels();
   const router = useRouter();
+  // Live refresh sends the filters as a new object every time; keep the old reference
+  // while the content is the same.
+  const defaultPageFilters = useStableValue(defaultPageFiltersProp);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [query, setQuery] = useState("");
   /** Ticket ids whose row is in edit mode (assign / status controls shown). */
@@ -582,158 +428,80 @@ export function CasesTable({
     [filtered, labels, categoryLabels, locale, t]
   );
 
-  const columns = useMemo<ColumnDef<CaseRow>[]>(() => {
-    const cols: ColumnDef<CaseRow>[] = [
-      {
-        accessorKey: "unit",
-        header: t("unit"),
-        cell: ({ row }) => (
-          <CaseUnitCell
-            row={row.original}
-            locale={locale}
-            projectLabel={labels.project(row.original.project)}
-          />
-        ),
+  const tableMeta = useMemo(
+    (): CasesTableMeta => ({
+      locale,
+      categoryLabels,
+      canAssign,
+      canUseManagementOverride,
+      agents,
+      rowStatusItems,
+      saveLabel: tCommon("save"),
+      editLabel: tCommon("edit"),
+      cancelLabel: tCommon("cancel"),
+      editingIds,
+      setRowEditing,
+      assignLabel: t("assign"),
+      unassignedLabel: t("unassigned"),
+      awaitingResponseLabel: t("awaitingResponse"),
+      dueTodayLabel: tFilters("dueToday"),
+      formatProject: labels.project,
+      formatStaffName: labels.staffName,
+      formatTicketStatus: labels.ticketStatus,
+      formatPendingParty: labels.pendingParty,
+      headers: {
+        unit: t("unit"),
+        client: t("client"),
+        category: t("category"),
+        notes: t("caseNotes"),
+        agent: canAssign ? t("assignToCs") : t("agent"),
+        status: t("status"),
+        actions: tCommon("actions"),
       },
-      {
-        accessorKey: "client",
-        header: t("client"),
-        cell: ({ row }) => (
-          <span className="block max-w-[10rem] truncate" title={row.original.client}>
-            {row.original.client}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "category",
-        header: t("category"),
-        cell: ({ row }) => (
-          <Badge variant="outline">
-            {categoryLabels[row.original.category] ?? row.original.category}
-          </Badge>
-        ),
-      },
-      {
-        accessorKey: "notes",
-        header: t("caseNotes"),
-        cell: ({ row }) => (
-          <p
-            className="max-w-md whitespace-normal line-clamp-2 text-[13px] leading-snug"
-            title={row.original.notes}
-          >
-            {isAwaitingResponseNote(row.original.notes) ? (
-              <span className="text-amber-600 dark:text-amber-400">
-                {t("awaitingResponse")}
-              </span>
-            ) : (
-              row.original.notes
-            )}
-          </p>
-        ),
-      },
-      {
-        id: "agent",
-        header: canAssign ? t("assignToCs") : t("agent"),
-        cell: ({ row }) =>
-          canAssign && editingIds.has(row.original.id) ? (
-            <div data-live-refresh-pause="">
-              <TicketAgentAssignForm
-                ticketId={row.original.id}
-                agentId={row.original.agentId}
-                agentName={row.original.agent}
-                agents={agents}
-                assignLabel={t("assign")}
-                unassignedLabel={t("unassigned")}
-                formatStaffName={labels.staffName}
-                onDone={() => setRowEditing(row.original.id, false)}
-              />
-            </div>
-          ) : (
-            <span className="text-sm">
-              {row.original.effectiveAgent
-                ? labels.staffName(row.original.effectiveAgent)
-                : t("unassigned")}
-            </span>
-          ),
-      },
-      {
-        id: "status",
-        header: t("status"),
-        cell: ({ row }) =>
-          editingIds.has(row.original.id) ? (
-            <div data-live-refresh-pause="">
-              <TicketStatusForm
-                ticketId={row.original.id}
-                status={row.original.status}
-                statusItems={rowStatusItems}
-                saveLabel={tCommon("save")}
-                canUseManagementOverride={canUseManagementOverride}
-                onDone={() => setRowEditing(row.original.id, false)}
-              />
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                title={tCommon("edit")}
-                onClick={() => setRowEditing(row.original.id, true)}
-                className="cursor-pointer rounded-full outline-none transition-[filter] hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50 dark:hover:brightness-125"
-              >
-                <StatusPill tone={ticketStatusTone(row.original.status)}>
-                  {labels.ticketStatus(row.original.status)}
-                </StatusPill>
-              </button>
-              {row.original.pendingParty !== "NONE" ? (
-                <Badge variant="secondary" className="w-fit text-xs">
-                  {labels.pendingParty(row.original.pendingParty)}
-                </Badge>
-              ) : null}
-              {isFollowUpDue(row.original.nextFollowUpDate) ? (
-                <Badge variant="destructive" className="w-fit text-xs">
-                  {tFilters("dueToday")}
-                </Badge>
-              ) : null}
-            </div>
-          ),
-      },
-      {
-        id: "manage",
-        header: tCommon("actions"),
-        cell: ({ row }) => {
-          const editing = editingIds.has(row.original.id);
-          return (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={editing ? tCommon("cancel") : tCommon("edit")}
-              title={editing ? tCommon("cancel") : tCommon("edit")}
-              aria-pressed={editing}
-              onClick={() => setRowEditing(row.original.id, !editing)}
-            >
-              {editing ? <X aria-hidden /> : <Pencil aria-hidden />}
-            </Button>
-          );
-        },
-      },
-    ];
-
-    return cols;
-  }, [agents, canAssign, canUseManagementOverride, categoryLabels, editingIds, labels, locale, rowStatusItems, setRowEditing, t, tCommon, tFilters]);
+    }),
+    [
+      agents,
+      canAssign,
+      canUseManagementOverride,
+      categoryLabels,
+      editingIds,
+      labels,
+      locale,
+      rowStatusItems,
+      setRowEditing,
+      t,
+      tCommon,
+      tFilters,
+    ]
+  );
 
   const table = useReactTable({
     data: filtered,
-    columns,
+    columns: CASES_TABLE_COLUMNS,
+    meta: tableMeta,
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    autoResetPageIndex: true,
+    // Live refresh replaces `data` often; the page the user is on must survive that.
+    // Filter changes reset the page explicitly (see the effect below).
+    autoResetPageIndex: false,
     initialState: { pagination: { pageSize: 20 } },
   });
 
   const pageIndex = table.getState().pagination.pageIndex;
   const pageSize = table.getState().pagination.pageSize;
   const total = filtered.length;
+  const filterSignature = JSON.stringify([urlFilters, query]);
+  useEffect(() => {
+    table.setPageIndex(0);
+  }, [filterSignature, table]);
+  useEffect(() => {
+    const nextIndex = clampPageIndex(pageIndex, total, pageSize);
+    if (nextIndex !== pageIndex) {
+      table.setPageIndex(nextIndex);
+    }
+  }, [pageIndex, pageSize, table, total]);
   const from = total === 0 ? 0 : pageIndex * pageSize + 1;
   const to = Math.min((pageIndex + 1) * pageSize, total);
 
@@ -765,6 +533,7 @@ export function CasesTable({
         <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
         <Input
+          data-live-refresh-ignore=""
           placeholder={tCommon("search")}
           value={query}
           onChange={(e) => {
@@ -1029,7 +798,7 @@ export function CasesTable({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
+                <TableCell colSpan={CASES_TABLE_COLUMNS.length} className="h-24 text-center">
                   {tCommon("noResults")}
                 </TableCell>
               </TableRow>

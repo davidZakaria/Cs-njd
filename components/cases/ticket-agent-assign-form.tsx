@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { assignTicketAgent } from "@/lib/actions/crm";
+import { useSyncedRowValue } from "@/hooks/use-synced-row-value";
 import { useCrudToast } from "@/hooks/use-crud-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,12 +14,14 @@ import {
 } from "@/components/ui/select";
 
 function TicketAgentSelect({
+  ticketId,
   agentId,
   agentName,
   agents,
   unassignedLabel,
   formatStaffName,
 }: {
+  ticketId: string;
   agentId: string | null;
   agentName: string;
   agents: Array<{ id: string; name: string }>;
@@ -36,8 +39,12 @@ function TicketAgentSelect({
     return map;
   }, [agentId, agentName, agents, formatStaffName, unassignedLabel]);
 
-  const resolved = agentId && items[agentId] ? agentId : "unassigned";
-  const [value, setValue] = useState(resolved);
+  const serverValue = agentId && items[agentId] ? agentId : "unassigned";
+  const [value, setValue] = useSyncedRowValue(
+    `ticket:${ticketId}:agent`,
+    ticketId,
+    serverValue
+  );
 
   return (
     <>
@@ -97,7 +104,7 @@ export function TicketAgentAssignForm({
     <form action={handleAssign} className="flex flex-wrap items-center gap-1.5">
       <input type="hidden" name="id" value={ticketId} />
       <TicketAgentSelect
-        key={`${ticketId}-${agentId ?? "unassigned"}`}
+        ticketId={ticketId}
         agentId={agentId}
         agentName={agentName}
         agents={agents}
