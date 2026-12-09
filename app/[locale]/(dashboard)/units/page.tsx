@@ -35,15 +35,32 @@ export default async function UnitsPage({
   const [units, staffUsers, projectRecords] = await Promise.all([
     prisma.unit.findMany({
       where: activeUnitWhere({}),
-      include: {
-        project: true,
-        client: true,
-        agent: true,
-        contractWorkflow: unitListContractWorkflowInclude,
+      // Only the columns the units table reads (list rows, search text, filters).
+      // The old `include` loaded every column of project/client/agent/workflow
+      // for all ~1k units on every visit.
+      select: {
+        id: true,
+        unitCode: true,
+        type: true,
+        area: true,
+        agentId: true,
+        project: { select: { name: true } },
+        client: { select: { name: true, phone1: true, nationalId: true } },
+        agent: { select: { name: true } },
+        contractWorkflow: {
+          ...unitListContractWorkflowInclude,
+          select: {
+            handoverStatus: true,
+            deliveryDate: true,
+            signedProtocolStoredName: true,
+            hasPaidFees: true,
+            deletedAt: true,
+          },
+        },
         finishing: { select: { doorFees: true, aluminumFees: true } },
         unitClients: {
           where: { role: "CO_OWNER" },
-          include: {
+          select: {
             client: {
               select: {
                 name: true,

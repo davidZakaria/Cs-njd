@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { activeTicketWhere } from "@/lib/prisma";
 import { getEffectiveCaseAgent, isCaseOwnedByUser } from "@/lib/cases/ownership";
@@ -354,36 +355,39 @@ function buildProjectSlice(
   };
 }
 
+/** Only the columns `toExecutiveRow` reads (it used to pull whole ticket + unit rows). */
+const executiveTicketSelect = {
+  id: true,
+  notes: true,
+  category: true,
+  status: true,
+  pendingParty: true,
+  agentId: true,
+  unitId: true,
+  agent: { select: { name: true } },
+  unit: {
+    select: {
+      unitCode: true,
+      agentId: true,
+      project: { select: { name: true } },
+      client: { select: { name: true } },
+      agent: { select: { name: true } },
+    },
+  },
+} satisfies Prisma.TicketSelect;
+
 export async function getExecutiveDashboardData(
   managerId: string
 ): Promise<ExecutiveDashboardData> {
   const [openTickets, resolvedTickets, agents, dbProjects] = await Promise.all([
     prisma.ticket.findMany({
       where: activeTicketWhere({ status: { in: OPEN_TICKET_STATUSES } }),
-      include: {
-        agent: { select: { name: true } },
-        unit: {
-          include: {
-            project: { select: { name: true } },
-            client: { select: { name: true } },
-            agent: { select: { name: true } },
-          },
-        },
-      },
+      select: executiveTicketSelect,
       orderBy: { updatedAt: "desc" },
     }),
     prisma.ticket.findMany({
       where: activeTicketWhere({ status: "RESOLVED" }),
-      include: {
-        agent: { select: { name: true } },
-        unit: {
-          include: {
-            project: { select: { name: true } },
-            client: { select: { name: true } },
-            agent: { select: { name: true } },
-          },
-        },
-      },
+      select: executiveTicketSelect,
       orderBy: { updatedAt: "desc" },
     }),
     prisma.user.findMany({
