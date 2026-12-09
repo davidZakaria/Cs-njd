@@ -28,7 +28,13 @@ function Table({
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        data-sticky-header-table={stickyHeader ? "" : undefined}
+        className={cn(
+          "w-full caption-bottom text-sm",
+          stickyHeader &&
+            "border-separate border-spacing-0 [&_[data-slot=table-row]]:border-0 [&_[data-slot=table-head]]:border-b [&_[data-slot=table-head]]:border-border/70 [&_[data-slot=table-cell]]:border-b [&_[data-slot=table-cell]]:border-border/70 [&_[data-slot=table-body]_[data-slot=table-row]:last-child_[data-slot=table-cell]]:border-b-0",
+          className
+        )}
         {...props}
       />
     </div>

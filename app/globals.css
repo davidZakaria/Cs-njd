@@ -290,7 +290,9 @@
     position: sticky;
     top: 0;
     z-index: 10;
+    /* Opaque in both themes — semi-transparent thead utilities must not show body rows through. */
     background-color: color-mix(in oklab, var(--muted) 60%, var(--card));
+    background-clip: padding-box;
     box-shadow: inset 0 -1px 0 var(--border);
   }
   ::selection {
@@ -425,8 +427,6 @@ html[dir="rtl"] :not(svg, svg *) {
 html[data-locale="en"]:not(:has(.handover-print-sheet))
   [data-slot="sidebar-inset"]
   h1 {
-  /* So `font-heading` on page titles still resolves to Fraunces, not Jakarta. */
-  --font-heading: var(--font-serif-display), Georgia, "Times New Roman", serif;
   font-family: var(--font-serif-display), Georgia, "Times New Roman", serif;
   font-weight: 600;
   letter-spacing: -0.012em;
