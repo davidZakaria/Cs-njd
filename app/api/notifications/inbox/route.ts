@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { auth } from "@/lib/auth";
-import { readInboxSnapshotForUser } from "@/lib/notifications/inbox-read";
+import {
+  readInboxSnapshotForUser,
+  readInboxUnreadCountsForUser,
+} from "@/lib/notifications/inbox-read";
 import { canAccessRoute } from "@/lib/rbac";
 import type { Role } from "@prisma/client";
 
@@ -40,10 +43,21 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const locale = resolveLocale(req);
+  const scope = req.nextUrl.searchParams.get("scope");
+
+  if (scope === "counts") {
+    const unreadCounts = await readInboxUnreadCountsForUser(session.user.id);
+    return NextResponse.json(
+      { unreadCounts, fetchedAt: new Date().toISOString() },
+      { headers: NO_STORE_HEADERS }
+    );
+  }
+
   const snapshot = await readInboxSnapshotForUser({
     userId: session.user.id,
     role: session.user.role as Role,
-    locale: resolveLocale(req),
+    locale,
   });
 
   return NextResponse.json(snapshot, { headers: NO_STORE_HEADERS });

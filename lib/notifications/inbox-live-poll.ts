@@ -1,4 +1,5 @@
 import type { InboxSnapshot } from "@/lib/notifications/inbox-read";
+import type { InboxCountsSnapshot } from "@/lib/notifications/inbox-live-sync";
 
 /** How often the Notifications page and sidebar badge re-read while visible. */
 export const INBOX_LIVE_POLL_INTERVAL_MS = 15_000;
@@ -8,9 +9,18 @@ export const INBOX_LIVE_POLL_MIN_GAP_MS = 2_000;
 
 export const INBOX_SNAPSHOT_URL = "/api/notifications/inbox";
 
-export function buildInboxSnapshotUrl(locale: string): string {
+export type InboxSnapshotScope = "full" | "counts";
+
+export function buildInboxSnapshotUrl(
+  locale: string,
+  scope: InboxSnapshotScope = "full"
+): string {
   const safeLocale = locale === "ar" ? "ar" : "en";
-  return `${INBOX_SNAPSHOT_URL}?locale=${safeLocale}`;
+  const params = new URLSearchParams({ locale: safeLocale });
+  if (scope === "counts") {
+    params.set("scope", "counts");
+  }
+  return `${INBOX_SNAPSHOT_URL}?${params.toString()}`;
 }
 
 export type InboxPollTrigger =
@@ -66,12 +76,51 @@ export type InboxSnapshotFetchResult =
   | { ok: true; snapshot: InboxSnapshot }
   | { ok: false; status: number | null };
 
+function isCountsSnapshot(value: unknown): value is InboxCountsSnapshot {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Partial<InboxCountsSnapshot>;
+  return (
+    !!v.unreadCounts &&
+    typeof v.unreadCounts.callLogs === "number" &&
+    typeof v.unreadCounts.requestsAndFiles === "number" &&
+    typeof v.unreadCounts.total === "number" &&
+    typeof v.fetchedAt === "string"
+  );
+}
+
+export type InboxCountsFetchResult =
+  | { ok: true; snapshot: InboxCountsSnapshot }
+  | { ok: false; status: number | null };
+
+export async function fetchInboxCountsSnapshot(
+  locale: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<InboxCountsFetchResult> {
+  try {
+    const response = await fetchImpl(buildInboxSnapshotUrl(locale, "counts"), {
+      cache: "no-store",
+      credentials: "include",
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) {
+      return { ok: false, status: response.status };
+    }
+    const body: unknown = await response.json();
+    if (!isCountsSnapshot(body)) {
+      return { ok: false, status: response.status };
+    }
+    return { ok: true, snapshot: body };
+  } catch {
+    return { ok: false, status: null };
+  }
+}
+
 export async function fetchInboxSnapshot(
   locale: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<InboxSnapshotFetchResult> {
   try {
-    const response = await fetchImpl(buildInboxSnapshotUrl(locale), {
+    const response = await fetchImpl(buildInboxSnapshotUrl(locale, "full"), {
       cache: "no-store",
       credentials: "include",
       headers: { Accept: "application/json" },
