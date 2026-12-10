@@ -1,4 +1,9 @@
 import * as XLSX from "xlsx";
+import {
+  applyPrimaryOwnerNameSplit,
+  type OwnerNameSplitClient,
+} from "@/lib/clients/apply-primary-owner-name-split";
+import { splitOwnerNames } from "@/lib/clients/split-owner-names";
 import { basePrisma as prisma } from "@/lib/prisma";
 import { createAgentResolver } from "@/lib/import/agents";
 import {
@@ -290,10 +295,12 @@ async function ensureClient(
   address1?: string,
   address2?: string
 ) {
+  const { primary } = splitOwnerNames(name);
+  const storedName = primary.trim();
   const { phone1, phone2 } = splitPhones(phones);
   const existing = await prisma.client.findFirst({
     where: {
-      name: name.trim(),
+      name: storedName,
       ...(phone1 ? { phone1 } : {}),
     },
   });
@@ -310,7 +317,7 @@ async function ensureClient(
   }
   return prisma.client.create({
     data: {
-      name: name.trim(),
+      name: storedName,
       phone1,
       phone2,
       address1: address1 ?? null,
@@ -561,6 +568,14 @@ export async function ingestWorkbook(
     unitIdMap.set(key, unit.id);
     if (existing) result.updated += 1;
     else result.created += 1;
+
+    await prisma.$transaction(async (tx) => {
+      await applyPrimaryOwnerNameSplit(tx as OwnerNameSplitClient, {
+        unitId: unit.id,
+        primaryClientId: client.id,
+        rawName: input.clientName!,
+      });
+    });
 
     const handoverStatus =
       input.handoverStatus ??

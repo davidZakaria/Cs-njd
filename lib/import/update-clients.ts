@@ -2,6 +2,8 @@ import fs from "fs/promises";
 import path from "path";
 import * as XLSX from "xlsx";
 
+import { applyPrimaryOwnerNameSplit } from "@/lib/clients/apply-primary-owner-name-split";
+import { splitOwnerNames } from "@/lib/clients/split-owner-names";
 import { prisma } from "../prisma";
 import { resolveImportProjectName } from "./project-names";
 import { normalizeUnitCode, splitPhones } from "./sanitize";
@@ -142,6 +144,8 @@ export async function runUpdateClientsFromExcel(argv: string[]) {
     const nationalId = splitNationalId(row.id);
     const address1 = String(row.Adress ?? row.Address ?? "").trim() || null;
 
+    const { primary: primaryName } = splitOwnerNames(name);
+
     const clientData: {
       name: string;
       phone1: string | null;
@@ -149,7 +153,7 @@ export async function runUpdateClientsFromExcel(argv: string[]) {
       address1: string | null;
       nationalId?: string | null;
     } = {
-      name,
+      name: primaryName,
       phone1,
       phone2,
       address1,
@@ -171,9 +175,16 @@ export async function runUpdateClientsFromExcel(argv: string[]) {
     }
 
     if (apply) {
-      await prisma.client.update({
-        where: { id: unit.clientId },
-        data: clientData,
+      await prisma.$transaction(async (tx) => {
+        await tx.client.update({
+          where: { id: unit.clientId! },
+          data: clientData,
+        });
+        await applyPrimaryOwnerNameSplit(tx, {
+          unitId: unit.id,
+          primaryClientId: unit.clientId!,
+          rawName: name,
+        });
       });
     }
     report.updated += 1;
