@@ -55,6 +55,7 @@ import {
   officialHandoverMissingFieldLabel,
 } from "@/lib/official-documents/handover/missing-fields-ui";
 import type { HandoverTemplateKey } from "@/lib/print/handover-templates/types";
+import { GeneratedDocumentActions } from "@/components/units/generated-document-actions";
 
 type GeneratedRow = {
   id: string;
@@ -681,16 +682,7 @@ export function UnitOfficialDocumentsPanel({
                 ) : (
                   <Badge variant="outline">{t("draftWatermark")}</Badge>
                 )}
-                <Button variant="outline" size="sm" render={
-                  <a
-                    href={`/api/units/${unitId}/generated-documents/${doc.id}`}
-                    data-official-generated-document-id={doc.id}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }>
-                  {t("downloadPdf")}
-                </Button>
+                <GeneratedDocumentActions unitId={unitId} documentId={doc.id} />
               </div>
             </li>
           ))

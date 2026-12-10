@@ -123,6 +123,45 @@ describe("UnitOfficialDocumentsPanel", () => {
     expect(html).not.toContain("noApprovedRequestNotice:");
   });
 
+  it("renders preview, print, and download actions on generated document rows", async () => {
+    const { UnitOfficialDocumentsPanel } = await import(
+      "@/components/units/unit-official-documents-panel"
+    );
+
+    const html = renderToString(
+      React.createElement(UnitOfficialDocumentsPanel, {
+        ...baseProps,
+        canEditDraftText: false,
+        canViewDraftText: true,
+        canGeneratePdf: false,
+        canCreateUnitRequest: false,
+        generatedDocuments: [
+          {
+            id: "doc-762",
+            displayName: "Handover Record — 762",
+            documentType: "HANDOVER_RECORD",
+            templateVersion: 1,
+            templateLocale: "ar",
+            generatedAt: new Date("2026-01-15T00:00:00.000Z"),
+            signedCopyOnFileAt: null,
+            generatedBy: { name: "David Sami" },
+          },
+        ],
+      })
+    );
+
+    expect(html).toContain("officialDocuments.preview");
+    expect(html).toContain("officialDocuments.print");
+    expect(html).toContain("officialDocuments.downloadPdf");
+    expect(html).toContain(
+      "/api/units/unit-1/generated-documents/doc-762?disposition=inline"
+    );
+    expect(html).toContain("/api/units/unit-1/generated-documents/doc-762");
+    expect(html).toContain('data-official-generated-document-id="doc-762"');
+    expect(html).toContain('data-official-generated-document-preview-id="doc-762"');
+    expect(html).toContain('data-official-generated-document-print-id="doc-762"');
+  });
+
   it("shows create-request guidance for CS view-only users who can create requests", async () => {
     const { UnitOfficialDocumentsPanel } = await import(
       "@/components/units/unit-official-documents-panel"

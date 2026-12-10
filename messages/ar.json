@@ -2397,6 +2397,8 @@
     "draftWatermark": "مسودة (علامة مائية)",
     "signedOnFile": "نسخة موقعة مرفوعة",
     "downloadPdf": "تحميل PDF",
+    "preview": "معاينة",
+    "print": "طباعة",
     "handoverVariantLabel": "نسخة محضر الاستلام",
     "handoverVariantHint": "تُختار تلقائياً من المشروع والمالكين وتأمين التشطيب. القانوني والإدارة يمكنهم تغييرها قبل إنشاء PDF.",
     "handoverVariantAuto": "تلقائي",
