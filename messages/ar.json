@@ -410,6 +410,14 @@
     "searchGroupUnits": "الوحدات",
     "selectAllPhases": "تحديد الكل (تشطيب كامل)"
   },
+  "spotlight": {
+    "title": "بحث",
+    "placeholder": "ابحث برقم الوحدة أو العميل أو الهاتف أو الرقم القومي…",
+    "minChars": "اكتب حرفين على الأقل للبحث",
+    "recentlyViewed": "شوهد مؤخراً",
+    "coOwner": "مالك مشارك",
+    "noResults": "لا توجد نتائج. تحقق من الإملاء أو جرّب رقم الهاتف."
+  },
   "fields": {
     "contractPricePerMeter": "سعر المتر وقت التعاقد",
     "deliveryDate": "تاريخ التسليم",
