@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { generatedDocumentPdfPath } from "@/lib/official-documents/generated-document-disposition";
+import { printInlinePdfInHiddenIframe } from "@/lib/official-documents/print-inline-pdf";
 
 type Props = {
   unitId: string;
@@ -18,32 +19,7 @@ export function GeneratedDocumentActions({ unitId, documentId }: Props) {
   const downloadUrl = generatedDocumentPdfPath(unitId, documentId, "attachment");
 
   const handlePrint = useCallback(() => {
-    const iframe = document.createElement("iframe");
-    iframe.setAttribute("aria-hidden", "true");
-    iframe.style.cssText =
-      "position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none";
-    iframe.src = inlineUrl;
-
-    const remove = () => {
-      iframe.remove();
-    };
-
-    iframe.onload = () => {
-      try {
-        const win = iframe.contentWindow;
-        if (!win) {
-          throw new Error("Missing iframe window");
-        }
-        win.focus();
-        win.print();
-        window.setTimeout(remove, 1000);
-      } catch {
-        remove();
-        window.open(inlineUrl, "_blank", "noopener,noreferrer");
-      }
-    };
-
-    document.body.appendChild(iframe);
+    printInlinePdfInHiddenIframe(inlineUrl);
   }, [inlineUrl]);
 
   return (
