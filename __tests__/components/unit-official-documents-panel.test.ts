@@ -33,6 +33,7 @@ vi.mock("sonner", () => ({
 
 vi.mock("@/lib/actions/official-documents", () => ({
   generateOfficialDocumentAction: vi.fn(),
+  issueFinalOfficialDocumentAction: vi.fn(),
   applyOfficialHandoverVariantAction: vi.fn(),
   getOfficialDocumentTextDraftAction: vi.fn(),
   prepareOfficialDocumentTextDraftAction: vi.fn(),
@@ -64,6 +65,7 @@ describe("UnitOfficialDocumentsPanel", () => {
         canEditDraftText: true,
         canViewDraftText: false,
         canGeneratePdf: true,
+        canIssueFinal: false,
         canCreateUnitRequest: true,
       })
     );
@@ -85,6 +87,7 @@ describe("UnitOfficialDocumentsPanel", () => {
         canEditDraftText: true,
         canViewDraftText: false,
         canGeneratePdf: true,
+        canIssueFinal: false,
         canCreateUnitRequest: false,
       })
     );
@@ -104,6 +107,7 @@ describe("UnitOfficialDocumentsPanel", () => {
         canEditDraftText: true,
         canViewDraftText: false,
         canGeneratePdf: true,
+        canIssueFinal: false,
         canCreateUnitRequest: false,
         approvedRequests: [
           {
@@ -134,6 +138,7 @@ describe("UnitOfficialDocumentsPanel", () => {
         canEditDraftText: false,
         canViewDraftText: true,
         canGeneratePdf: false,
+        canIssueFinal: false,
         canCreateUnitRequest: false,
         generatedDocuments: [
           {
@@ -144,6 +149,10 @@ describe("UnitOfficialDocumentsPanel", () => {
             templateLocale: "ar",
             generatedAt: new Date("2026-01-15T00:00:00.000Z"),
             signedCopyOnFileAt: null,
+            isFinal: false,
+            issuedAt: null,
+            issuedBy: null,
+            canIssueFinalFromRow: false,
             generatedBy: { name: "David Sami" },
           },
         ],
@@ -173,6 +182,7 @@ describe("UnitOfficialDocumentsPanel", () => {
         canEditDraftText: false,
         canViewDraftText: true,
         canGeneratePdf: false,
+        canIssueFinal: false,
         canCreateUnitRequest: true,
       })
     );
@@ -181,5 +191,59 @@ describe("UnitOfficialDocumentsPanel", () => {
     expect(html).toContain("createRequestType:");
     expect(html).not.toContain("officialDocuments.viewOnlyHint");
     expect(html).not.toContain("officialDocuments.editText");
+  });
+
+  it("shows issue final on draft rows for management and final badge on final rows", async () => {
+    const { UnitOfficialDocumentsPanel } = await import(
+      "@/components/units/unit-official-documents-panel"
+    );
+
+    const html = renderToString(
+      React.createElement(UnitOfficialDocumentsPanel, {
+        ...baseProps,
+        canEditDraftText: true,
+        canViewDraftText: false,
+        canGeneratePdf: true,
+        canIssueFinal: true,
+        canCreateUnitRequest: false,
+        generatedDocuments: [
+          {
+            id: "doc-draft",
+            displayName: "Handover — 762 (draft)",
+            documentType: "HANDOVER_RECORD",
+            templateVersion: 1,
+            templateLocale: "ar",
+            generatedAt: new Date("2026-01-15T00:00:00.000Z"),
+            signedCopyOnFileAt: null,
+            isFinal: false,
+            issuedAt: null,
+            issuedBy: null,
+            canIssueFinalFromRow: true,
+            generatedBy: { name: "Legal User" },
+          },
+          {
+            id: "doc-final",
+            displayName: "Handover — 762 (final)",
+            documentType: "HANDOVER_RECORD",
+            templateVersion: 1,
+            templateLocale: "ar",
+            generatedAt: new Date("2026-01-16T00:00:00.000Z"),
+            signedCopyOnFileAt: null,
+            isFinal: true,
+            issuedAt: new Date("2026-01-16T12:00:00.000Z"),
+            issuedBy: { name: "Mgmt User" },
+            canIssueFinalFromRow: false,
+            generatedBy: { name: "Legal User" },
+          },
+        ],
+      })
+    );
+
+    expect(html).toContain("officialDocuments.draftWatermark");
+    expect(html).toContain("officialDocuments.issueFinalVersion");
+    expect(html).toContain('data-official-generated-document-issue-final-id="doc-draft"');
+    expect(html).toContain("officialDocuments.finalBadge");
+    expect(html).toContain("officialDocuments.issuedByLine");
+    expect(html).not.toContain('data-official-generated-document-issue-final-id="doc-final"');
   });
 });

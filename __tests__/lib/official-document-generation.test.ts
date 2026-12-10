@@ -8,6 +8,7 @@ import {
   canEditOfficialDocumentDraftText,
   canEditOfficialDocumentTemplates,
   canGenerateOfficialDocuments,
+  canIssueFinalOfficialDocument,
   canViewOfficialDocuments,
 } from "@/lib/official-documents/permissions";
 import { requiredRequestTypeForDocument } from "@/lib/official-documents/request-binding";
@@ -127,6 +128,15 @@ describe("official-document permissions", () => {
   it("restricts template editing to management", () => {
     expect(canEditOfficialDocumentTemplates("CS_AGENT")).toBe(false);
     expect(canEditOfficialDocumentTemplates("SUPER_ADMIN")).toBe(true);
+  });
+
+  it("allows only management roles to issue final official documents", () => {
+    expect(canIssueFinalOfficialDocument("MANAGEMENT")).toBe(true);
+    expect(canIssueFinalOfficialDocument("SUPER_ADMIN")).toBe(true);
+    expect(canIssueFinalOfficialDocument("LEGAL")).toBe(false);
+    expect(canIssueFinalOfficialDocument("CS_AGENT")).toBe(false);
+    expect(canIssueFinalOfficialDocument("COMMUNITY_MANAGEMENT")).toBe(false);
+    expect(canIssueFinalOfficialDocument("OPERATIONS")).toBe(false);
   });
 });
 
