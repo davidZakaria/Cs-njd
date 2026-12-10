@@ -41,7 +41,7 @@ export function normalizeArabic(text: string): string {
  * Split a merged owner name string into individual names.
  * Handles "/" separator commonly used in production data.
  *
- * Example: "Joseph Shenouda / Mariam Maher" → ["Joseph Shenouda", "Mariam Maher"]
+ * Example: "Sample Owner One / Sample Owner Two" → ["Sample Owner One", "Sample Owner Two"]
  */
 export function splitMergedOwnerNames(name: string): string[] {
   if (!name) return [];

@@ -83,7 +83,7 @@ export function formatSplitCoOwnerSummary(candidates: SplitCoOwnerCandidate[]): 
       row.afterCoOwners.length > 0
         ? `${row.afterPrimary} | ${row.afterCoOwners.join(" | ")}`
         : row.afterPrimary;
-    lines.push(`  "${row.beforeName}" → "${after}"`);
+    lines.push(`  [${row.unitCode}] "${row.beforeName}" → "${after}"`);
   }
 
   return lines.join("\n");

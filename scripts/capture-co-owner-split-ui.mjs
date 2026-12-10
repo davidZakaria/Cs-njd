@@ -55,9 +55,9 @@ const scenarios = [
       coOwner: "Co-Owner",
       unit: "Unit",
     },
-    primary: "Joseph Shenouda Saleeb",
-    coOwner: "Mariam Maher Wadie Yeni",
-    unitCode: "GREEN-762",
+    primary: "Sample Owner One",
+    coOwner: "Sample Owner Two",
+    unitCode: "FAKE-101",
   },
   {
     file: "co-owner-split-unit-ar",
@@ -68,9 +68,9 @@ const scenarios = [
       coOwner: "شريك الملكية",
       unit: "الوحدة",
     },
-    primary: "جوزيف شنوده صليب نصر الله",
-    coOwner: "مريم ماهر وديع يني",
-    unitCode: "GREEN-762",
+    primary: "أحمد سمير مثال",
+    coOwner: "سارة علي تجربة",
+    unitCode: "FAKE-101",
   },
 ];
 

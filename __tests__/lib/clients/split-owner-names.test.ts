@@ -22,9 +22,9 @@ describe("splitOwnerNames", () => {
       primary: "يوسف شنودة",
       coOwners: ["مريم ماهر"],
     });
-    expect(splitOwnerNames("جوزيف شنوده صليب نصر الله /مريم ماهر وديع يني")).toEqual({
-      primary: "جوزيف شنوده صليب نصر الله",
-      coOwners: ["مريم ماهر وديع يني"],
+    expect(splitOwnerNames("أحمد سمير مثال / سارة علي تجربة")).toEqual({
+      primary: "أحمد سمير مثال",
+      coOwners: ["سارة علي تجربة"],
     });
   });
 

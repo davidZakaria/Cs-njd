@@ -103,7 +103,7 @@ describe("official handover variant selection", () => {
   });
 
   it("selects dual Green Avenue template for merged slash owner name", () => {
-    const merged = "Joseph Shenouda / Mariam Maher";
+    const merged = "Sample Owner One / Sample Owner Two";
     const mergedUnit = greenUnit({
       client: {
         name: merged,
@@ -131,8 +131,8 @@ describe("official handover variant selection", () => {
       "green-avenue-dual"
     );
     const built = buildOfficialHandoverFieldValues(mergedUnit, "ar");
-    expect(built.values.owner1_name).toBe("Joseph Shenouda");
-    expect(built.values.owner2_name).toBe("Mariam Maher");
+    expect(built.values.owner1_name).toBe("Sample Owner One");
+    expect(built.values.owner2_name).toBe("Sample Owner Two");
     expect(built.mergedNamePendingCoOwnerRecord).toBe(true);
     expect(built.missingKeys).toContain("owner2_national_id");
   });

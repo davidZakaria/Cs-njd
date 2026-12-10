@@ -46,6 +46,6 @@ describe("split co-owners migration", () => {
   it("formats dry-run summary with sample pairs", () => {
     const summary = formatSplitCoOwnerSummary(buildSplitCoOwnerCandidates([baseUnit]));
     expect(summary).toContain("Would split: 1");
-    expect(summary).toContain('"Primary / Co" → "Primary | Co"');
+    expect(summary).toContain('[A-101] "Primary / Co" → "Primary | Co"');
   });
 });
