@@ -9,7 +9,7 @@ describe("printInlinePdfInHiddenIframe", () => {
     const removeSpy = vi.fn();
     const appendChildSpy = vi.fn();
 
-    let onload: (() => void) | null = null;
+    let loadHandler: (() => void) | null = null;
     const iframe = {
       setAttribute: vi.fn(),
       style: {} as CSSStyleDeclaration,
@@ -20,10 +20,10 @@ describe("printInlinePdfInHiddenIframe", () => {
       },
       remove: removeSpy,
       set onload(handler: () => void) {
-        onload = handler;
+        loadHandler = handler;
       },
       get onload() {
-        return onload ?? (() => {});
+        return loadHandler ?? (() => {});
       },
     };
 
@@ -46,7 +46,7 @@ describe("printInlinePdfInHiddenIframe", () => {
     );
     expect(appendChildSpy).toHaveBeenCalledWith(iframe);
 
-    onload?.();
+    iframe.onload();
 
     expect(focusSpy).toHaveBeenCalled();
     expect(printSpy).toHaveBeenCalled();
