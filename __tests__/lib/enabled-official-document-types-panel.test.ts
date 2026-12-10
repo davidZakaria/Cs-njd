@@ -53,6 +53,7 @@ describe("UnitOfficialDocumentsPanel enabled document types", () => {
     canEditDraftText: true,
     canViewDraftText: false,
     canGeneratePdf: true,
+    canIssueFinal: false,
     canCreateUnitRequest: false,
   };
 
