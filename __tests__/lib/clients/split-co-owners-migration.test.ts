@@ -1,7 +1,10 @@
 import { UnitClientRole } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 
-import { applyClientOwnerSplitPlan } from "@/lib/clients/apply-bulk-client-owner-split";
+import {
+  applyClientOwnerSplitPlan,
+  type BulkOwnerSplitClient,
+} from "@/lib/clients/apply-bulk-client-owner-split";
 import {
   assessOwnerNameForCoOwnerMigration,
 } from "@/lib/clients/co-owner-migration-assess";
@@ -211,13 +214,13 @@ describe("applyClientOwnerSplitPlan", () => {
     expect(plan?.kind).toBe("split");
     if (plan?.kind !== "split") return;
 
-    const first = await applyClientOwnerSplitPlan(tx, plan);
+    const first = await applyClientOwnerSplitPlan(tx as unknown as BulkOwnerSplitClient, plan);
     expect(first.linksCreated).toBe(2);
     expect(store.clients.find((c) => c.id === "c1")?.name).toBe("Sample Owner One");
     const coOwners = store.clients.filter((c) => c.id !== "c1");
     expect(coOwners).toHaveLength(1);
 
-    const second = await applyClientOwnerSplitPlan(tx, plan);
+    const second = await applyClientOwnerSplitPlan(tx as unknown as BulkOwnerSplitClient, plan);
     expect(second.linksCreated).toBe(0);
     expect(store.unitClients.filter((l) => l.role === UnitClientRole.CO_OWNER)).toHaveLength(2);
   });
