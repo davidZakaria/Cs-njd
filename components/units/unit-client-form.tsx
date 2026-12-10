@@ -123,6 +123,7 @@ export function UnitClientForm({
   const locale = useLocale();
   const isRtl = locale === "ar";
   const t = useTranslations("units");
+  const tOwners = useTranslations("units.owners");
   const tClient = useTranslations("client");
   const tUnit = useTranslations("unit");
   const tFields = useTranslations("fields");
@@ -306,6 +307,11 @@ export function UnitClientForm({
                   required
                   {...register("clientName")}
                 />
+                {isPrimaryOwner ? (
+                  <p className="text-xs text-muted-foreground">
+                    {tOwners("nameSplitHint")}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">{tCommon("email")}</Label>
@@ -430,6 +436,11 @@ export function UnitClientForm({
                   {...register("clientName")}
                   {...readOnlyDisplayInputProps(canEditIdentity, pending)}
                 />
+                {isPrimaryOwner && canEditIdentity ? (
+                  <p className="text-xs text-muted-foreground">
+                    {tOwners("nameSplitHint")}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="phone1">{t("phone1")}</Label>

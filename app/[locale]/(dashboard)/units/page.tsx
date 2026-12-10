@@ -16,6 +16,7 @@ import {
   unitListContractWorkflowInclude,
 } from "@/lib/units/unit-dashboard-filters";
 import { formatPhoneForDisplay } from "@/lib/phone/display";
+import { formatUnitOwnersDisplayName } from "@/lib/units/unit-request-search";
 
 export default async function UnitsPage({
   searchParams,
@@ -61,6 +62,7 @@ export default async function UnitsPage({
         unitClients: {
           where: { role: "CO_OWNER" },
           select: {
+            role: true,
             client: {
               select: {
                 name: true,
@@ -97,8 +99,11 @@ export default async function UnitsPage({
       id: unit.id,
       unitCode: unit.unitCode,
       project: dashboard.project,
-      client: unit.client?.name ?? "-",
-      extraOwnerCount: unit.unitClients.length,
+      client: formatUnitOwnersDisplayName({
+        client: unit.client,
+        unitClients: unit.unitClients,
+      }),
+      extraOwnerCount: undefined,
       searchText: [
         unit.unitCode,
         unit.client?.name,

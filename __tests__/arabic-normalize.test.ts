@@ -49,8 +49,8 @@ describe("Arabic Normalize Utils", () => {
     });
 
     it("splits English names with /", () => {
-      const names = splitMergedOwnerNames("Joseph Shenouda / Mariam Maher");
-      expect(names).toEqual(["Joseph Shenouda", "Mariam Maher"]);
+      const names = splitMergedOwnerNames("Sample Owner One / Sample Owner Two");
+      expect(names).toEqual(["Sample Owner One", "Sample Owner Two"]);
     });
 
     it("handles single name (no /)", () => {

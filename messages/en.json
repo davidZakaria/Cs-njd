@@ -410,6 +410,14 @@
     "searchGroupUnits": "Units",
     "selectAllPhases": "Select all (full finishing)"
   },
+  "spotlight": {
+    "title": "Search",
+    "placeholder": "Search unit code, client, phone, or national ID…",
+    "minChars": "Type at least 2 characters to search",
+    "recentlyViewed": "Recently viewed",
+    "coOwner": "Co-owner",
+    "noResults": "No results. Check the spelling or try the phone number."
+  },
   "fields": {
     "contractPricePerMeter": "Contract price per m²",
     "deliveryDate": "Delivery date",
@@ -933,6 +941,7 @@
       "addressOptional": "Address (optional)",
       "searchHint": "Search by national ID, name, or phone",
       "searchPlaceholder": "Start typing…",
+      "nameSplitHint": "If the name includes / between owners, we save the first as primary owner and the rest as co-owner(s).",
       "noSearchResults": "No matching clients",
       "extraBadge": "+{count}",
       "idUploadAfterAdd": "Co-owner added. Attach their national ID scan now, or choose Done when finished."
@@ -2393,6 +2402,15 @@
     "generateFailed": "Could not generate document.",
     "empty": "No generated drafts yet.",
     "draftWatermark": "Draft (watermarked)",
+    "finalBadge": "Final",
+    "issueFinalVersion": "Issue final version",
+    "issueFinalConfirm": "This creates a non-watermarked final PDF from the same saved text. It cannot be edited afterward.",
+    "issueFinalConfirmAction": "Issue final",
+    "issueFinalCancel": "Cancel",
+    "issueFinalSubmitting": "Issuing…",
+    "issueFinalSuccess": "Final version issued.",
+    "issueFinalFailed": "Could not issue final version.",
+    "issuedByLine": "Issued by {name} on {date}",
     "signedOnFile": "Signed copy on file",
     "downloadPdf": "Download PDF",
     "preview": "Preview",

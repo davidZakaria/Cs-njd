@@ -3,6 +3,7 @@ import {
   allClientPhoneValues,
   type ClientWithContactLines,
 } from "@/lib/client/contact-lines";
+import { documentPrimaryOwnerJoinedName } from "@/lib/clients/document-owner-display-name";
 import type { MergeFieldValues } from "@/lib/official-documents/types";
 import { formatShortDateForOfficialPdf } from "@/lib/official-documents/pdf-text-layout";
 
@@ -43,6 +44,7 @@ export type UnitMergeInput = {
   }) | null;
   unitClients: {
     role: string;
+    position?: number;
     client: ClientWithContactLines & {
       name: string;
       nationalId: string | null;
@@ -110,7 +112,7 @@ export function buildOfficialDocumentMergeFields(
       unit.contractPricePerMeter != null
         ? String(unit.contractPricePerMeter)
         : "—",
-    primaryOwnerName: primary?.name ?? "—",
+    primaryOwnerName: documentPrimaryOwnerJoinedName(unit),
     primaryOwnerNationalId: primary?.nationalId ?? "—",
     primaryOwnerEmail: primary?.email ?? "—",
     primaryOwnerPhone: primary

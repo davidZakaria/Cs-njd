@@ -309,6 +309,7 @@ model User {
   removedRequestAttachments RequestAttachment[] @relation("RequestAttachmentRemovedBy")
   requestAuditEvents     RequestAuditEvent[]
   generatedOfficialDocuments UnitGeneratedDocument[] @relation("GeneratedOfficialDocumentBy")
+  issuedFinalOfficialDocuments UnitGeneratedDocument[] @relation("IssuedFinalOfficialDocumentBy")
   officialDocumentTemplates  OfficialDocumentTemplate[] @relation("OfficialDocumentTemplateAuthor")
   officialDocumentTextDraftsCreated OfficialDocumentTextDraft[] @relation("OfficialDocumentTextDraftCreatedBy")
   officialDocumentTextDraftsUpdated OfficialDocumentTextDraft[] @relation("OfficialDocumentTextDraftUpdatedBy")
@@ -882,6 +883,10 @@ model UnitGeneratedDocument {
   mimeType            String               @default("application/pdf")
   sizeBytes           Int
   signedCopyOnFileAt  DateTime?
+  isFinal             Boolean              @default(false)
+  issuedAt            DateTime?
+  issuedById          String?
+  finalizedFromId     String?
   textDraftId         String?
   textDraftVersionId  String?
   generatedById       String
@@ -893,11 +898,16 @@ model UnitGeneratedDocument {
   textDraft   OfficialDocumentTextDraft? @relation(fields: [textDraftId], references: [id], onDelete: SetNull)
   textDraftVersion OfficialDocumentTextDraftVersion? @relation(fields: [textDraftVersionId], references: [id], onDelete: SetNull)
   generatedBy User                     @relation("GeneratedOfficialDocumentBy", fields: [generatedById], references: [id], onDelete: Cascade)
+  issuedBy    User?                    @relation("IssuedFinalOfficialDocumentBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  finalizedFrom UnitGeneratedDocument? @relation("OfficialDocumentFinalizedFrom", fields: [finalizedFromId], references: [id], onDelete: SetNull)
+  finalizedFinals UnitGeneratedDocument[] @relation("OfficialDocumentFinalizedFrom")
 
   @@index([unitId, generatedAt])
   @@index([unitRequestId])
   @@index([documentType])
   @@index([textDraftId])
+  @@index([finalizedFromId])
+  @@index([isFinal])
 }
 
 model OfficialDocumentTextDraft {

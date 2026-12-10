@@ -12,6 +12,7 @@ import type {
 
 import {
   generateOfficialDocumentAction,
+  issueFinalOfficialDocumentAction,
   applyOfficialHandoverVariantAction,
   getOfficialDocumentTextDraftAction,
   prepareOfficialDocumentTextDraftAction,
@@ -37,7 +38,10 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { OFFICIAL_DOCUMENT_TYPES } from "@/lib/official-documents/types";
+import {
+  DEFAULT_OFFICIAL_DOCUMENT_TYPE,
+  ENABLED_OFFICIAL_DOCUMENT_TYPES,
+} from "@/lib/official-documents/enabled-document-types";
 import {
   buildPrefilledCreateUnitRequestHref,
   canEditOfficialDocumentDraftNow,
@@ -70,6 +74,10 @@ type GeneratedRow = {
   templateLocale: string;
   generatedAt: Date;
   signedCopyOnFileAt: Date | null;
+  isFinal: boolean;
+  issuedAt: Date | null;
+  issuedBy: { name: string } | null;
+  canIssueFinalFromRow: boolean;
   generatedBy: { name: string };
 };
 
@@ -112,6 +120,7 @@ export function UnitOfficialDocumentsPanel({
   canGeneratePdf,
   canCreateUnitRequest,
   canSplitMergedHandoverOwner,
+  canIssueFinal,
   generatedDocuments,
   textDrafts,
   boundRequests,
@@ -122,6 +131,7 @@ export function UnitOfficialDocumentsPanel({
   canEditDraftText: boolean;
   canViewDraftText: boolean;
   canGeneratePdf: boolean;
+  canIssueFinal: boolean;
   canCreateUnitRequest: boolean;
   canSplitMergedHandoverOwner: boolean;
   generatedDocuments: GeneratedRow[];
@@ -136,8 +146,10 @@ export function UnitOfficialDocumentsPanel({
   const [pending, startTransition] = useTransition();
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isGeneratingDraft, setIsGeneratingDraft] = useState(false);
+  const [issueFinalDocId, setIssueFinalDocId] = useState<string | null>(null);
+  const [isIssuingFinal, setIsIssuingFinal] = useState(false);
   const [documentType, setDocumentType] = useState<OfficialDocumentType>(
-    "GRACE_PERIOD_ANNEX"
+    DEFAULT_OFFICIAL_DOCUMENT_TYPE
   );
   const [unitRequestId, setUnitRequestId] = useState<string>("");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -181,7 +193,7 @@ export function UnitOfficialDocumentsPanel({
 
   const documentTypeItems = useMemo(() => {
     const items: Record<string, string> = {};
-    for (const type of OFFICIAL_DOCUMENT_TYPES) {
+    for (const type of ENABLED_OFFICIAL_DOCUMENT_TYPES) {
       items[type] = tEnums(`officialDocumentType.${type}`);
     }
     return items;
@@ -603,7 +615,7 @@ export function UnitOfficialDocumentsPanel({
                 <SelectValue>{documentTypeLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {OFFICIAL_DOCUMENT_TYPES.map((type) => (
+                {ENABLED_OFFICIAL_DOCUMENT_TYPES.map((type) => (
                   <SelectItem key={type} value={type}>
                     {tEnums(`officialDocumentType.${type}`)}
                   </SelectItem>
@@ -777,19 +789,89 @@ export function UnitOfficialDocumentsPanel({
                   {" · "}
                   v{doc.templateVersion} ({doc.templateLocale}) · {doc.generatedBy.name}
                 </p>
+                {doc.isFinal && doc.issuedBy && doc.issuedAt ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("issuedByLine", {
+                      name: doc.issuedBy.name,
+                      date: formatDisplayDateTime(doc.issuedAt, locale),
+                    })}
+                  </p>
+                ) : null}
               </div>
-              <div className="flex items-center gap-2 [dir=rtl]:flex-row-reverse">
-                {doc.signedCopyOnFileAt ? (
+              <div className="flex flex-wrap items-center gap-2 [dir=rtl]:flex-row-reverse">
+                {doc.isFinal ? (
+                  <Badge variant="secondary">{t("finalBadge")}</Badge>
+                ) : doc.signedCopyOnFileAt ? (
                   <Badge variant="secondary">{t("signedOnFile")}</Badge>
                 ) : (
                   <Badge variant="outline">{t("draftWatermark")}</Badge>
                 )}
+                {canIssueFinal && doc.canIssueFinalFromRow ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-official-generated-document-issue-final-id={doc.id}
+                    onClick={() => setIssueFinalDocId(doc.id)}
+                  >
+                    {t("issueFinalVersion")}
+                  </Button>
+                ) : null}
                 <GeneratedDocumentActions unitId={unitId} documentId={doc.id} />
               </div>
             </li>
           ))
         )}
       </ul>
+
+      <Dialog
+        open={issueFinalDocId !== null}
+        onOpenChange={(open) => {
+          if (!open && !isIssuingFinal) setIssueFinalDocId(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("issueFinalVersion")}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{t("issueFinalConfirm")}</p>
+          <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isIssuingFinal}
+              onClick={() => setIssueFinalDocId(null)}
+            >
+              {t("issueFinalCancel")}
+            </Button>
+            <Button
+              type="button"
+              data-testid="confirm-issue-final-version"
+              disabled={isIssuingFinal || !issueFinalDocId}
+              onClick={() => {
+                if (!issueFinalDocId) return;
+                setIsIssuingFinal(true);
+                startTransition(async () => {
+                  const result = await issueFinalOfficialDocumentAction({
+                    unitId,
+                    generatedDocumentId: issueFinalDocId,
+                  });
+                  setIsIssuingFinal(false);
+                  if (result.success) {
+                    toast.success(t("issueFinalSuccess"));
+                    setIssueFinalDocId(null);
+                    router.refresh();
+                  } else {
+                    toast.error(result.error ?? t("issueFinalFailed"));
+                  }
+                });
+              }}
+            >
+              {isIssuingFinal ? t("issueFinalSubmitting") : t("issueFinalConfirmAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">

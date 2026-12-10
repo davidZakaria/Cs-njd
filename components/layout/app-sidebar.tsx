@@ -48,6 +48,12 @@ import { SidebarActivityNotificationsLink } from "@/components/layout/sidebar-ac
 import { SidebarOperationsRequestsLink } from "@/components/layout/sidebar-operations-requests-link";
 import { GlobalAnnouncementBanner } from "@/components/layout/global-announcement-banner";
 import { GlobalSpotlight } from "@/components/layout/global-spotlight";
+import {
+  SpotlightSearchButton,
+  SpotlightSearchButtonMobile,
+} from "@/components/layout/spotlight-search-button";
+import { SpotlightSearchProvider } from "@/components/layout/spotlight-search-context";
+import { clearSpotlightRecentlyViewed } from "@/lib/spotlight/recently-viewed";
 import { LiveRefresh } from "@/components/layout/live-refresh";
 import { AppUpdateBar } from "@/components/layout/app-update-bar";
 import { SessionSync } from "@/components/layout/session-sync";
@@ -78,7 +84,7 @@ const iconMap = {
   system: Settings,
 } as const;
 
-function DashboardTopBar() {
+function DashboardTopBar({ spotlightSearch }: { spotlightSearch: boolean }) {
   const locale = useLocale();
 
   return (
@@ -92,6 +98,12 @@ function DashboardTopBar() {
           />
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {spotlightSearch ? (
+            <>
+              <SpotlightSearchButtonMobile />
+              <SpotlightSearchButton />
+            </>
+          ) : null}
           <NotificationBell locale={locale} />
           <ThemeToggle />
           <LanguageToggle />
@@ -163,7 +175,12 @@ export function AppSidebar({ role }: { role: Role }) {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="gap-2 border-t border-border/50 p-3">
-        <form action={signOutAction}>
+        <form
+          action={signOutAction}
+          onSubmit={() => {
+            clearSpotlightRecentlyViewed();
+          }}
+        >
           <Button
             variant="outline"
             className="w-full transition-all duration-300 hover:bg-primary/5 active:scale-[0.98]"
@@ -189,22 +206,26 @@ export function DashboardShell({
   sessionCookieStale?: boolean;
   children: React.ReactNode;
 }) {
+  const spotlightEnabled = role !== "ENGINEER";
+
   return (
     <SidebarProvider>
       <LiveRefresh />
       <SessionSync cookieStale={sessionCookieStale} />
-      {role !== "ENGINEER" ? <GlobalSpotlight /> : null}
-      <AppSidebar role={role} />
-      <SidebarInset className="min-h-svh min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-        <div className="flex min-h-full flex-col p-4 md:p-6">
-          {announcementText ? (
-            <GlobalAnnouncementBanner text={announcementText} />
-          ) : null}
-          <AppUpdateBar />
-          <DashboardTopBar />
-          <div className="flex-1 animate-fade-in">{children}</div>
-        </div>
-      </SidebarInset>
+      <SpotlightSearchProvider>
+        {spotlightEnabled ? <GlobalSpotlight /> : null}
+        <AppSidebar role={role} />
+        <SidebarInset className="min-h-svh min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+          <div className="flex min-h-full flex-col p-4 md:p-6">
+            {announcementText ? (
+              <GlobalAnnouncementBanner text={announcementText} />
+            ) : null}
+            <AppUpdateBar />
+            <DashboardTopBar spotlightSearch={spotlightEnabled} />
+            <div className="flex-1 animate-fade-in">{children}</div>
+          </div>
+        </SidebarInset>
+      </SpotlightSearchProvider>
     </SidebarProvider>
   );
 }

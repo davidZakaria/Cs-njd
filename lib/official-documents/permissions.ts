@@ -32,6 +32,11 @@ export function canEditOfficialDocumentTemplates(role: Role): boolean {
   return isAdminUnitManager(role) || role === "SUPER_ADMIN";
 }
 
+/** Management (SUPER_ADMIN + MANAGEMENT via isAdminUnitManager) may issue non-watermarked finals; Legal/CS/etc. may not. */
+export function canIssueFinalOfficialDocument(role: Role): boolean {
+  return isAdminUnitManager(role);
+}
+
 export function isOfficialDocumentsFeatureEnabledForProject(input: {
   unitCycleEnabled: boolean;
 }): boolean {

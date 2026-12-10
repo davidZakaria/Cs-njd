@@ -8,6 +8,7 @@ import {
   canEditOfficialDocumentDraftText,
   canEditOfficialDocumentTemplates,
   canGenerateOfficialDocuments,
+  canIssueFinalOfficialDocument,
   canViewOfficialDocuments,
 } from "@/lib/official-documents/permissions";
 import { requiredRequestTypeForDocument } from "@/lib/official-documents/request-binding";
@@ -86,7 +87,7 @@ describe("official-document merge fields", () => {
       requestDescription: "Extend grace",
       issuedAt: new Date("2026-10-29T12:00:00Z"),
     });
-    expect(fields.primaryOwnerName).toBe("Ahmed Ali");
+    expect(fields.primaryOwnerName).toBe("Ahmed Ali / Sara Ali");
     expect(fields.unitNumber).toBe("101");
     expect(fields.coOwner1Name).toBe("Sara Ali");
     expect(fields.projectName).toBe("GREEN AVENUE");
@@ -95,7 +96,7 @@ describe("official-document merge fields", () => {
       "Owner {{primaryOwnerName}} unit {{unitCode}} — {{requestDescription}}",
       fields
     );
-    expect(rendered).toContain("Ahmed Ali");
+    expect(rendered).toContain("Ahmed Ali / Sara Ali");
     expect(rendered).toContain("101-3-B");
     expect(rendered).toContain("Extend grace");
   });
@@ -127,6 +128,15 @@ describe("official-document permissions", () => {
   it("restricts template editing to management", () => {
     expect(canEditOfficialDocumentTemplates("CS_AGENT")).toBe(false);
     expect(canEditOfficialDocumentTemplates("SUPER_ADMIN")).toBe(true);
+  });
+
+  it("allows only management roles to issue final official documents", () => {
+    expect(canIssueFinalOfficialDocument("MANAGEMENT")).toBe(true);
+    expect(canIssueFinalOfficialDocument("SUPER_ADMIN")).toBe(true);
+    expect(canIssueFinalOfficialDocument("LEGAL")).toBe(false);
+    expect(canIssueFinalOfficialDocument("CS_AGENT")).toBe(false);
+    expect(canIssueFinalOfficialDocument("COMMUNITY_MANAGEMENT")).toBe(false);
+    expect(canIssueFinalOfficialDocument("OPERATIONS")).toBe(false);
   });
 });
 

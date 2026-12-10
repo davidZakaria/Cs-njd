@@ -410,6 +410,14 @@
     "searchGroupUnits": "الوحدات",
     "selectAllPhases": "تحديد الكل (تشطيب كامل)"
   },
+  "spotlight": {
+    "title": "بحث",
+    "placeholder": "ابحث برقم الوحدة أو العميل أو الهاتف أو الرقم القومي…",
+    "minChars": "اكتب حرفين على الأقل للبحث",
+    "recentlyViewed": "شوهد مؤخراً",
+    "coOwner": "مالك مشارك",
+    "noResults": "لا توجد نتائج. تحقق من الإملاء أو جرّب رقم الهاتف."
+  },
   "fields": {
     "contractPricePerMeter": "سعر المتر وقت التعاقد",
     "deliveryDate": "تاريخ التسليم",
@@ -933,6 +941,7 @@
       "addressOptional": "العنوان (اختياري)",
       "searchHint": "بحث بالرقم القومي أو الاسم أو الهاتف",
       "searchPlaceholder": "ابدأ الكتابة…",
+      "nameSplitHint": "إذا كان الاسم يتضمن / بين الملاك، يُحفظ الأول كمالك أساسي والباقي كشركاء ملكية.",
       "noSearchResults": "لا يوجد عملاء مطابقون",
       "extraBadge": "+{count}",
       "idUploadAfterAdd": "تمت إضافة شريك الملكية. يمكنك إرفاق صورة بطاقة الرقم القومي الآن، أو اضغط تم عند الانتهاء."
@@ -2395,6 +2404,15 @@
     "generateFailed": "تعذر إنشاء المستند.",
     "empty": "لا مسودات منشأة بعد.",
     "draftWatermark": "مسودة (علامة مائية)",
+    "finalBadge": "نهائي",
+    "issueFinalVersion": "إصدار النسخة النهائية",
+    "issueFinalConfirm": "يُنشئ هذا ملف PDF نهائياً بدون علامة مائية من نفس النص المحفوظ. لا يمكن تعديله بعد الإصدار.",
+    "issueFinalConfirmAction": "إصدار النسخة النهائية",
+    "issueFinalCancel": "إلغاء",
+    "issueFinalSubmitting": "جارٍ الإصدار…",
+    "issueFinalSuccess": "تم إصدار النسخة النهائية.",
+    "issueFinalFailed": "تعذر إصدار النسخة النهائية.",
+    "issuedByLine": "أُصدر بواسطة {name} في {date}",
     "signedOnFile": "نسخة موقعة مرفوعة",
     "downloadPdf": "تحميل PDF",
     "preview": "معاينة",
