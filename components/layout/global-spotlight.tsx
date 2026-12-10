@@ -92,15 +92,19 @@ export function GlobalSpotlight() {
   );
 
   useEffect(() => {
+    if (!open) return;
+    requestIdRef.current += 1;
+    setQuery("");
+    setResults([]);
+    loadRecent();
+  }, [open, loadRecent]);
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") {
         return;
       }
       event.preventDefault();
-      if (!open) {
-        requestIdRef.current += 1;
-        loadRecent();
-      }
       toggle();
     }
     window.addEventListener("keydown", onKeyDown);
@@ -110,12 +114,7 @@ export function GlobalSpotlight() {
   const handleOpenChange = useCallback(
     (newOpen: boolean) => {
       setOpen(newOpen);
-      if (newOpen) {
-        setQuery("");
-        requestIdRef.current += 1;
-        loadRecent();
-        setResults([]);
-      } else {
+      if (!newOpen) {
         setQuery("");
         setResults([]);
         setRecentResults([]);
@@ -125,7 +124,7 @@ export function GlobalSpotlight() {
         }
       }
     },
-    [loadRecent, setOpen]
+    [setOpen]
   );
 
   function navigate(item: SpotlightSearchResult) {
