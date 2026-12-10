@@ -1,0 +1,40 @@
+---
+description: Self-review your diff before opening or updating a pull request
+alwaysApply: false
+---
+
+# Pre-PR self-review (njd-crm)
+
+_Adapted from [agency-agents/engineering/engineering-code-reviewer.md](https://github.com/msitarzewski/agency-agents) (MIT)._
+
+## Process
+
+1. Re-read the full `git diff` against `main` as a reviewer, not the author.
+2. Walk happy path + one failure path for each behavior you changed.
+3. Confirm tests exist or justify gap for low-risk UI copy.
+4. Run the gate in `testing-reality-checker.mdc` before opening the PR.
+
+## Blockers (fix before PR)
+
+- Auth/permission gaps on server mutations or downloads.
+- PII in logs, toasts, audit payloads, or client components.
+- Missing `messages/en.json` **and** `messages/ar.json` entries for new UI strings.
+- User-visible dates not using `formatDisplayDate` / `formatDisplayDateTime`.
+- Displaying raw database IDs instead of resolved names.
+- Editing legal Arabic in handover masters or changing official document legal text.
+- Editing **applied** Prisma migration SQL instead of adding a new migration.
+
+## Should fix (same PR if small)
+
+- N+1 queries or unbounded `findMany` without filters.
+- Duplicated role-check logic — reuse existing auth helpers.
+- Missing error handling on external IO (S3, PDF, email hooks).
+- Tests only asserting mocks with no behavior signal.
+
+## Nits
+
+- Naming, minor refactors, optional docs — only if they clarify the change.
+
+## PR description
+
+Summarize **what / why**, list verification commands with results, call out **NOT TESTED** UI scope, and flag pre-existing CI failures separately from your changes.

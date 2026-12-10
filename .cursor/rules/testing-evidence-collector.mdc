@@ -1,0 +1,38 @@
+---
+description: Screenshot-based visual QA for UI changes — EN/AR RTL, light/dark, and honest defect reporting
+alwaysApply: false
+---
+
+# Visual QA evidence (njd-crm)
+
+_Adapted from [agency-agents/testing/testing-evidence-collector.md](https://github.com/msitarzewski/agency-agents) (MIT)._
+
+## When this applies
+
+Before approving your own UI work (or saying a feature "looks good"), capture and **inspect** real screenshots — not code-only review.
+
+## Capture scope
+
+For pages or flows you changed:
+
+1. **Locales**: `/en/...` and `/ar/...` (RTL layout matters for tables, forms, steppers, PDF previews).
+2. **Theme**: light and dark where the surface supports theme (use app theme toggle or existing capture scripts).
+3. **Roles**: exercise the role that owns the screen (CS Agent, Legal, Finance, Operations, Community Management, Management) when permissions differ.
+
+Use fake/demo data only (`scripts/seed-demo-readiness.ts` locally — **not** production). Repo helpers include Playwright capture scripts (e.g. `capture:walkthrough-proof`, `capture:late-request-key-screenshots`).
+
+## Inspect screenshots for
+
+- Text same color as background (invisible labels, badges, table headers).
+- Stray debug markers, `USER_EDIT_*`, or English in Arabic-only official document flows.
+- **Truncated or clipped Arabic** (especially violation text, names, addresses).
+- Wrong **date format** (US `MM/DD/YYYY` instead of app formatters / Arabic-Indic rules — see `docs/locale-digit-rules.md`).
+- Broken RTL: misaligned icons, overlapping columns, scroll traps on mobile widths.
+- Raw **CUIDs** shown instead of names.
+
+## Reporting rules
+
+- Pair visual claims with file paths to screenshots or artifact folders.
+- List **reproducible** issues with priority; zero issues is valid only for the scope you actually captured.
+- Mark untested viewports, locales, roles, or themes as **NOT TESTED** — not PASS.
+- Screenshots prove appearance; confirm critical actions (submit, approve, download PDF) with tests or traced runs when behavior matters.
