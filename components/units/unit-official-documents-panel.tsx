@@ -4,7 +4,11 @@ import { useMemo, useState, useTransition, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { toast } from "sonner";
-import type { OfficialDocumentType, UnitRequestType } from "@prisma/client";
+import type {
+  OfficialDocumentType,
+  UnitRequestStatus,
+  UnitRequestType,
+} from "@prisma/client";
 
 import {
   generateOfficialDocumentAction,
@@ -56,6 +60,7 @@ import {
 } from "@/lib/official-documents/handover/missing-fields-ui";
 import type { HandoverTemplateKey } from "@/lib/print/handover-templates/types";
 import { GeneratedDocumentActions } from "@/components/units/generated-document-actions";
+import { UnitRequestCancelDeleteControls } from "@/components/requests/unit-request-cancel-delete-controls";
 
 type GeneratedRow = {
   id: string;
@@ -76,6 +81,18 @@ type TextDraftRow = {
   updatedAt: Date;
   versionCount: number;
   updatedByName: string;
+  unitRequestId?: string | null;
+};
+
+export type OfficialDocumentBoundRequest = {
+  id: string;
+  type: UnitRequestType;
+  status: UnitRequestStatus;
+  submittedAt: Date | null;
+  updatedAt: Date;
+  description: string | null;
+  canCancel: boolean;
+  canDelete: boolean;
 };
 
 export type UnitRequestOption = {
@@ -97,6 +114,7 @@ export function UnitOfficialDocumentsPanel({
   canSplitMergedHandoverOwner,
   generatedDocuments,
   textDrafts,
+  boundRequests,
   approvedRequests,
 }: {
   unitId: string;
@@ -108,6 +126,7 @@ export function UnitOfficialDocumentsPanel({
   canSplitMergedHandoverOwner: boolean;
   generatedDocuments: GeneratedRow[];
   textDrafts: TextDraftRow[];
+  boundRequests: OfficialDocumentBoundRequest[];
   approvedRequests: UnitRequestOption[];
 }) {
   const t = useTranslations("officialDocuments");
@@ -502,6 +521,65 @@ export function UnitOfficialDocumentsPanel({
 
   const showRequestBindingUi = canEditDraftText || canCreateUnitRequest;
 
+  const boundRequestIds = useMemo(
+    () => new Set(boundRequests.map((request) => request.id)),
+    [boundRequests]
+  );
+
+  const unboundTextDrafts = useMemo(
+    () =>
+      textDrafts.filter(
+        (draft) =>
+          !draft.unitRequestId || !boundRequestIds.has(draft.unitRequestId)
+      ),
+    [textDrafts, boundRequestIds]
+  );
+
+  const renderTextDraftRow = (draft: TextDraftRow) => (
+  <>
+    <div>
+      <p className="font-medium">{draft.title}</p>
+      <p className="text-xs text-muted-foreground">
+        {tEnums(`officialDocumentType.${draft.documentType}`)}
+        {" · "}
+        {draft.templateLocale} · {t("draftVersionCount", { count: draft.versionCount })}
+        {" · "}
+        {draft.updatedByName}
+      </p>
+    </div>
+    {canEditDraftText ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={pending}
+        onClick={() => openEditor({ draftId: draft.id })}
+      >
+        {t("reopenDraft")}
+      </Button>
+    ) : canViewDraftText ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={pending}
+        onClick={() => openViewDraft(draft.id)}
+      >
+        {t("viewDraft")}
+      </Button>
+    ) : null}
+  </>
+);
+
+  const formatBoundRequestSummary = (request: OfficialDocumentBoundRequest) =>
+    formatApprovedUnitRequestOptionLabel({
+      typeLabel: tEnums(`unitRequestType.${request.type}`),
+      submittedAt: request.submittedAt,
+      updatedAt: request.updatedAt,
+      description: request.description,
+      locale,
+    });
+
   return (
     <div className="space-y-4 rounded-xl border border-border/60 bg-card p-4">
       <div>
@@ -613,46 +691,70 @@ export function UnitOfficialDocumentsPanel({
         <p className="text-sm text-muted-foreground">{t("viewOnlyHint")}</p>
       )}
 
-      {textDrafts.length > 0 ? (
-        <div className="space-y-2">
+      {boundRequests.length > 0 ? (
+        <div className="space-y-3">
           <h4 className="text-sm font-medium">{t("textDraftsTitle")}</h4>
+          {boundRequests.map((request) => {
+            const requestDrafts = textDrafts.filter(
+              (draft) => draft.unitRequestId === request.id
+            );
+            return (
+              <div
+                key={request.id}
+                className="overflow-hidden rounded-lg border border-border/40"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/40 bg-muted/20 p-3 [dir=rtl]:flex-row-reverse">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 [dir=rtl]:flex-row-reverse">
+                      <p className="text-sm font-medium">
+                        {tEnums(`unitRequestType.${request.type}`)}
+                      </p>
+                      <Badge variant="outline">
+                        {tEnums(`unitRequestStatus.${request.status}`)}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {formatBoundRequestSummary(request)}
+                    </p>
+                  </div>
+                  <UnitRequestCancelDeleteControls
+                    requestId={request.id}
+                    canCancel={request.canCancel}
+                    canDelete={request.canDelete}
+                    disabled={pending}
+                    onSuccess={() => router.refresh()}
+                  />
+                </div>
+                {requestDrafts.length > 0 ? (
+                  <ul className="divide-y divide-border/50">
+                    {requestDrafts.map((draft) => (
+                      <li
+                        key={draft.id}
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm [dir=rtl]:flex-row-reverse"
+                      >
+                        {renderTextDraftRow(draft)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {unboundTextDrafts.length > 0 ? (
+        <div className="space-y-2">
+          {boundRequests.length === 0 ? (
+            <h4 className="text-sm font-medium">{t("textDraftsTitle")}</h4>
+          ) : null}
           <ul className="divide-y divide-border/50 rounded-lg border border-border/40">
-            {textDrafts.map((draft) => (
+            {unboundTextDrafts.map((draft) => (
               <li
                 key={draft.id}
                 className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm [dir=rtl]:flex-row-reverse"
               >
-                <div>
-                  <p className="font-medium">{draft.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {tEnums(`officialDocumentType.${draft.documentType}`)}
-                    {" · "}
-                    {draft.templateLocale} · {t("draftVersionCount", { count: draft.versionCount })}
-                    {" · "}
-                    {draft.updatedByName}
-                  </p>
-                </div>
-                {canEditDraftText ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => openEditor({ draftId: draft.id })}
-                  >
-                    {t("reopenDraft")}
-                  </Button>
-                ) : canViewDraftText ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => openViewDraft(draft.id)}
-                  >
-                    {t("viewDraft")}
-                  </Button>
-                ) : null}
+                {renderTextDraftRow(draft)}
               </li>
             ))}
           </ul>
