@@ -34,7 +34,10 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { OFFICIAL_DOCUMENT_TYPES } from "@/lib/official-documents/types";
+import {
+  DEFAULT_OFFICIAL_DOCUMENT_TYPE,
+  ENABLED_OFFICIAL_DOCUMENT_TYPES,
+} from "@/lib/official-documents/enabled-document-types";
 import {
   buildPrefilledCreateUnitRequestHref,
   canEditOfficialDocumentDraftNow,
@@ -127,7 +130,7 @@ export function UnitOfficialDocumentsPanel({
   const [issueFinalDocId, setIssueFinalDocId] = useState<string | null>(null);
   const [isIssuingFinal, setIsIssuingFinal] = useState(false);
   const [documentType, setDocumentType] = useState<OfficialDocumentType>(
-    "GRACE_PERIOD_ANNEX"
+    DEFAULT_OFFICIAL_DOCUMENT_TYPE
   );
   const [unitRequestId, setUnitRequestId] = useState<string>("");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -171,7 +174,7 @@ export function UnitOfficialDocumentsPanel({
 
   const documentTypeItems = useMemo(() => {
     const items: Record<string, string> = {};
-    for (const type of OFFICIAL_DOCUMENT_TYPES) {
+    for (const type of ENABLED_OFFICIAL_DOCUMENT_TYPES) {
       items[type] = tEnums(`officialDocumentType.${type}`);
     }
     return items;
@@ -534,7 +537,7 @@ export function UnitOfficialDocumentsPanel({
                 <SelectValue>{documentTypeLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {OFFICIAL_DOCUMENT_TYPES.map((type) => (
+                {ENABLED_OFFICIAL_DOCUMENT_TYPES.map((type) => (
                   <SelectItem key={type} value={type}>
                     {tEnums(`officialDocumentType.${type}`)}
                   </SelectItem>
