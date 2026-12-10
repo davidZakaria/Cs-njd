@@ -10,19 +10,11 @@ import { chromium } from "playwright";
 const ARTIFACTS = "/opt/cursor/artifacts";
 fs.mkdirSync(ARTIFACTS, { recursive: true });
 
-const FINAL_SOURCE = path.join(
-  process.cwd(),
-  "docs/official-documents-samples/handover-masters/green-avenue.pdf"
-);
-const FALLBACK_SOURCE = path.join(
-  process.cwd(),
-  "docs/official-documents-samples/handover-record-ar.pdf"
-);
-const FINAL_PDF = path.join(ARTIFACTS, "issue-final-sample-no-watermark.pdf");
-
-function ensureFinalPdf() {
-  const src = fs.existsSync(FINAL_SOURCE) ? FINAL_SOURCE : FALLBACK_SOURCE;
-  fs.copyFileSync(src, FINAL_PDF);
+async function renderWatermarkProofPngs() {
+  execFileSync("npx", ["tsx", "scripts/capture-issue-final-watermark-proof.ts"], {
+    cwd: process.cwd(),
+    stdio: "inherit",
+  });
 }
 
 function button(className, label) {
@@ -132,20 +124,9 @@ async function captureRowScreenshots() {
   await browser.close();
 }
 
-function captureFinalPdfFirstPage() {
-  ensureFinalPdf();
-  const outPrefix = path.join(ARTIFACTS, "issue-final-pdf-page1");
-  execFileSync("pdftoppm", ["-f", "1", "-l", "1", "-png", FINAL_PDF, outPrefix], {
-    stdio: "inherit",
-  });
-  const generated = `${outPrefix}-1.png`;
-  const dest = path.join(ARTIFACTS, "issue-final-pdf-page1-no-watermark.png");
-  if (fs.existsSync(generated)) fs.renameSync(generated, dest);
-}
-
 async function main() {
   await captureRowScreenshots();
-  captureFinalPdfFirstPage();
+  await renderWatermarkProofPngs();
   console.log("Saved issue-final screenshots to", ARTIFACTS);
 }
 
