@@ -87,6 +87,7 @@ import { formatUnitSwapHistoryMessage } from "@/lib/units/unit-swap-history";
 import { UnitCyclePanel } from "@/components/units/unit-cycle-panel";
 import {
   canGenerateOfficialDocuments,
+  canIssueFinalOfficialDocument,
   canViewOfficialDocuments,
   canEditOfficialDocumentDraftText,
 } from "@/lib/official-documents/permissions";
@@ -197,6 +198,10 @@ export default async function UnitProfilePage({
   const canGenerateOfficialDocs =
     session?.user && officialDocsEnabled
       ? canGenerateOfficialDocuments(session.user.role)
+      : false;
+  const canIssueFinalOfficialDocs =
+    session?.user && officialDocsEnabled
+      ? canIssueFinalOfficialDocument(session.user.role)
       : false;
   const canCreateUnitRequestForDocs =
     session?.user && officialDocsEnabled
@@ -618,11 +623,23 @@ export default async function UnitProfilePage({
           canEditDraftText={canEditOfficialDocText}
           canViewDraftText={canViewOfficialDocDraftText}
           canGeneratePdf={canGenerateOfficialDocs}
+          canIssueFinal={canIssueFinalOfficialDocs}
           canCreateUnitRequest={canCreateUnitRequestForDocs}
           canSplitMergedHandoverOwner={canAddCoOwner}
           generatedDocuments={generatedOfficialDocuments.map((doc) => ({
-            ...doc,
+            id: doc.id,
+            documentType: doc.documentType,
+            displayName: doc.displayName,
+            templateVersion: doc.templateVersion,
+            templateLocale: doc.templateLocale,
             generatedAt: doc.generatedAt,
+            signedCopyOnFileAt: doc.signedCopyOnFileAt,
+            isFinal: doc.isFinal,
+            issuedAt: doc.issuedAt,
+            issuedBy: doc.issuedBy,
+            canIssueFinalFromRow:
+              !doc.isFinal && doc._count.finalizedFinals === 0 && Boolean(doc.textDraftVersionId),
+            generatedBy: doc.generatedBy,
           }))}
           textDrafts={officialDocumentTextDrafts.map((draft) => ({
             id: draft.id,
