@@ -32,6 +32,7 @@ vi.mock("sonner", () => ({
 
 vi.mock("@/lib/actions/official-documents", () => ({
   generateOfficialDocumentAction: vi.fn(),
+  issueFinalOfficialDocumentAction: vi.fn(),
   applyOfficialHandoverVariantAction: vi.fn(),
   getOfficialDocumentTextDraftAction: vi.fn(),
   prepareOfficialDocumentTextDraftAction: vi.fn(),
@@ -63,6 +64,7 @@ describe("UnitOfficialDocumentsPanel", () => {
         canEditDraftText: true,
         canViewDraftText: false,
         canGeneratePdf: true,
+        canIssueFinal: false,
         canCreateUnitRequest: true,
       })
     );
@@ -89,6 +91,50 @@ describe("UnitOfficialDocumentsPanel", () => {
     ).toBe("/requests?unitId=unit-1&type=GRACE_PERIOD_ANNEX");
   });
 
+  it("renders preview, print, and download actions on generated document rows", async () => {
+    const { UnitOfficialDocumentsPanel } = await import(
+      "@/components/units/unit-official-documents-panel"
+    );
+
+    const html = renderToString(
+      React.createElement(UnitOfficialDocumentsPanel, {
+        ...baseProps,
+        canEditDraftText: false,
+        canViewDraftText: true,
+        canGeneratePdf: false,
+        canIssueFinal: false,
+        canCreateUnitRequest: false,
+        generatedDocuments: [
+          {
+            id: "doc-762",
+            displayName: "Handover Record — 762",
+            documentType: "HANDOVER_RECORD",
+            templateVersion: 1,
+            templateLocale: "ar",
+            generatedAt: new Date("2026-01-15T00:00:00.000Z"),
+            signedCopyOnFileAt: null,
+            isFinal: false,
+            issuedAt: null,
+            issuedBy: null,
+            canIssueFinalFromRow: false,
+            generatedBy: { name: "David Sami" },
+          },
+        ],
+      })
+    );
+
+    expect(html).toContain("officialDocuments.preview");
+    expect(html).toContain("officialDocuments.print");
+    expect(html).toContain("officialDocuments.downloadPdf");
+    expect(html).toContain(
+      "/api/units/unit-1/generated-documents/doc-762?disposition=inline"
+    );
+    expect(html).toContain("/api/units/unit-1/generated-documents/doc-762");
+    expect(html).toContain('data-official-generated-document-id="doc-762"');
+    expect(html).toContain('data-official-generated-document-preview-id="doc-762"');
+    expect(html).toContain('data-official-generated-document-print-id="doc-762"');
+  });
+
   it("hides edit controls for CS view-only users", async () => {
     const { UnitOfficialDocumentsPanel } = await import(
       "@/components/units/unit-official-documents-panel"
@@ -100,11 +146,66 @@ describe("UnitOfficialDocumentsPanel", () => {
         canEditDraftText: false,
         canViewDraftText: true,
         canGeneratePdf: false,
+        canIssueFinal: false,
         canCreateUnitRequest: true,
       })
     );
 
     expect(html).not.toContain("officialDocuments.editText");
     expect(html).not.toContain("noApprovedRequestNotice:");
+  });
+
+  it("shows issue final on draft rows for management and final badge on final rows", async () => {
+    const { UnitOfficialDocumentsPanel } = await import(
+      "@/components/units/unit-official-documents-panel"
+    );
+
+    const html = renderToString(
+      React.createElement(UnitOfficialDocumentsPanel, {
+        ...baseProps,
+        canEditDraftText: true,
+        canViewDraftText: false,
+        canGeneratePdf: true,
+        canIssueFinal: true,
+        canCreateUnitRequest: false,
+        generatedDocuments: [
+          {
+            id: "doc-draft",
+            displayName: "Handover — 762 (draft)",
+            documentType: "HANDOVER_RECORD",
+            templateVersion: 1,
+            templateLocale: "ar",
+            generatedAt: new Date("2026-01-15T00:00:00.000Z"),
+            signedCopyOnFileAt: null,
+            isFinal: false,
+            issuedAt: null,
+            issuedBy: null,
+            canIssueFinalFromRow: true,
+            generatedBy: { name: "Legal User" },
+          },
+          {
+            id: "doc-final",
+            displayName: "Handover — 762 (final)",
+            documentType: "HANDOVER_RECORD",
+            templateVersion: 1,
+            templateLocale: "ar",
+            generatedAt: new Date("2026-01-16T00:00:00.000Z"),
+            signedCopyOnFileAt: null,
+            isFinal: true,
+            issuedAt: new Date("2026-01-16T12:00:00.000Z"),
+            issuedBy: { name: "Mgmt User" },
+            canIssueFinalFromRow: false,
+            generatedBy: { name: "Legal User" },
+          },
+        ],
+      })
+    );
+
+    expect(html).toContain("officialDocuments.draftWatermark");
+    expect(html).toContain("officialDocuments.issueFinalVersion");
+    expect(html).toContain('data-official-generated-document-issue-final-id="doc-draft"');
+    expect(html).toContain("officialDocuments.finalBadge");
+    expect(html).toContain("officialDocuments.issuedByLine");
+    expect(html).not.toContain('data-official-generated-document-issue-final-id="doc-final"');
   });
 });

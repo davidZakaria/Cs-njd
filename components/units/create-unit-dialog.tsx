@@ -64,6 +64,7 @@ export function CreateUnitDialog({
   agents: Array<{ id: string; name: string }>;
 }) {
   const t = useTranslations("units");
+  const tOwners = useTranslations("units.owners");
   const tCommon = useTranslations("common");
   const labels = useDomainLabels();
   const router = useRouter();
@@ -201,6 +202,9 @@ export function CreateUnitDialog({
                 required
                 {...register("clientName")}
               />
+              <p className="text-xs text-muted-foreground">
+                {tOwners("nameSplitHint")}
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="create-phone1">{t("phone1")}</Label>

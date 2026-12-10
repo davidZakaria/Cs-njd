@@ -95,20 +95,6 @@ body {
   border: 0.55pt solid #000;
 }
 
-.watermark {
-  position: fixed;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%) rotate(-35deg);
-  font-size: 42pt;
-  font-weight: bold;
-  color: rgba(160, 160, 160, 0.38);
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 999;
-  user-select: none;
-}
-
 .handover-declarant-footer {
   position: fixed;
   left: ${HANDOVER_PAGE_MARGIN_MM}mm;
@@ -417,5 +403,22 @@ p.justified,
   line-height: 1.25;
   break-before: avoid-page;
   page-break-before: avoid;
+}
+`.trim();
+
+/** Paged-media rules for the diagonal draft watermark (omit entirely for final PDFs). */
+export const HANDOVER_DRAFT_WATERMARK_PRINT_CSS = `
+.watermark {
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%) rotate(-35deg);
+  font-size: 42pt;
+  font-weight: bold;
+  color: rgba(160, 160, 160, 0.38);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 999;
+  user-select: none;
 }
 `.trim();

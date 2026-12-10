@@ -8,6 +8,7 @@ import type { OfficialDocumentType, UnitRequestType } from "@prisma/client";
 
 import {
   generateOfficialDocumentAction,
+  issueFinalOfficialDocumentAction,
   applyOfficialHandoverVariantAction,
   getOfficialDocumentTextDraftAction,
   prepareOfficialDocumentTextDraftAction,
@@ -58,6 +59,7 @@ import {
   officialHandoverMissingFieldLabel,
 } from "@/lib/official-documents/handover/missing-fields-ui";
 import type { HandoverTemplateKey } from "@/lib/print/handover-templates/types";
+import { GeneratedDocumentActions } from "@/components/units/generated-document-actions";
 
 type GeneratedRow = {
   id: string;
@@ -67,6 +69,10 @@ type GeneratedRow = {
   templateLocale: string;
   generatedAt: Date;
   signedCopyOnFileAt: Date | null;
+  isFinal: boolean;
+  issuedAt: Date | null;
+  issuedBy: { name: string } | null;
+  canIssueFinalFromRow: boolean;
   generatedBy: { name: string };
 };
 
@@ -97,6 +103,7 @@ export function UnitOfficialDocumentsPanel({
   canGeneratePdf,
   canCreateUnitRequest,
   canSplitMergedHandoverOwner,
+  canIssueFinal,
   generatedDocuments,
   textDrafts,
   approvedRequests,
@@ -106,6 +113,7 @@ export function UnitOfficialDocumentsPanel({
   canEditDraftText: boolean;
   canViewDraftText: boolean;
   canGeneratePdf: boolean;
+  canIssueFinal: boolean;
   canCreateUnitRequest: boolean;
   canSplitMergedHandoverOwner: boolean;
   generatedDocuments: GeneratedRow[];
@@ -119,6 +127,8 @@ export function UnitOfficialDocumentsPanel({
   const [pending, startTransition] = useTransition();
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isGeneratingDraft, setIsGeneratingDraft] = useState(false);
+  const [issueFinalDocId, setIssueFinalDocId] = useState<string | null>(null);
+  const [isIssuingFinal, setIsIssuingFinal] = useState(false);
   const [documentType, setDocumentType] = useState<OfficialDocumentType>(
     DEFAULT_OFFICIAL_DOCUMENT_TYPE
   );
@@ -677,28 +687,89 @@ export function UnitOfficialDocumentsPanel({
                   {" · "}
                   v{doc.templateVersion} ({doc.templateLocale}) · {doc.generatedBy.name}
                 </p>
+                {doc.isFinal && doc.issuedBy && doc.issuedAt ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("issuedByLine", {
+                      name: doc.issuedBy.name,
+                      date: formatDisplayDateTime(doc.issuedAt, locale),
+                    })}
+                  </p>
+                ) : null}
               </div>
-              <div className="flex items-center gap-2 [dir=rtl]:flex-row-reverse">
-                {doc.signedCopyOnFileAt ? (
+              <div className="flex flex-wrap items-center gap-2 [dir=rtl]:flex-row-reverse">
+                {doc.isFinal ? (
+                  <Badge variant="secondary">{t("finalBadge")}</Badge>
+                ) : doc.signedCopyOnFileAt ? (
                   <Badge variant="secondary">{t("signedOnFile")}</Badge>
                 ) : (
                   <Badge variant="outline">{t("draftWatermark")}</Badge>
                 )}
-                <Button variant="outline" size="sm" render={
-                  <a
-                    href={`/api/units/${unitId}/generated-documents/${doc.id}`}
-                    data-official-generated-document-id={doc.id}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }>
-                  {t("downloadPdf")}
-                </Button>
+                {canIssueFinal && doc.canIssueFinalFromRow ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-official-generated-document-issue-final-id={doc.id}
+                    onClick={() => setIssueFinalDocId(doc.id)}
+                  >
+                    {t("issueFinalVersion")}
+                  </Button>
+                ) : null}
+                <GeneratedDocumentActions unitId={unitId} documentId={doc.id} />
               </div>
             </li>
           ))
         )}
       </ul>
+
+      <Dialog
+        open={issueFinalDocId !== null}
+        onOpenChange={(open) => {
+          if (!open && !isIssuingFinal) setIssueFinalDocId(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("issueFinalVersion")}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{t("issueFinalConfirm")}</p>
+          <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isIssuingFinal}
+              onClick={() => setIssueFinalDocId(null)}
+            >
+              {t("issueFinalCancel")}
+            </Button>
+            <Button
+              type="button"
+              data-testid="confirm-issue-final-version"
+              disabled={isIssuingFinal || !issueFinalDocId}
+              onClick={() => {
+                if (!issueFinalDocId) return;
+                setIsIssuingFinal(true);
+                startTransition(async () => {
+                  const result = await issueFinalOfficialDocumentAction({
+                    unitId,
+                    generatedDocumentId: issueFinalDocId,
+                  });
+                  setIsIssuingFinal(false);
+                  if (result.success) {
+                    toast.success(t("issueFinalSuccess"));
+                    setIssueFinalDocId(null);
+                    router.refresh();
+                  } else {
+                    toast.error(result.error ?? t("issueFinalFailed"));
+                  }
+                });
+              }}
+            >
+              {isIssuingFinal ? t("issueFinalSubmitting") : t("issueFinalConfirmAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">

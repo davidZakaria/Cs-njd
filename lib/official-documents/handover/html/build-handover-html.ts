@@ -28,7 +28,11 @@ import {
   splitJuraIntroText,
   splitJuraSectionHeadingBody,
 } from "./jura-sections";
-import { HANDOVER_PRINT_CSS } from "./styles";
+import {
+  HANDOVER_DRAFT_WATERMARK_PRINT_CSS,
+  HANDOVER_PRINT_CSS,
+} from "./styles";
+import { handoverDraftWatermarkHtml } from "@/lib/official-documents/handover/watermark";
 import {
   escapeHtml,
   formatLtrField,
@@ -93,9 +97,8 @@ export function buildOfficialHandoverHtml(input: {
       ? buildGreenAvenueBody(template, input.fields)
       : buildJuraBody(template, input.fields);
 
-  const watermark = input.watermarkDraft
-    ? '<div class="watermark" aria-hidden="true">مسودة</div>'
-    : "";
+  const watermark = handoverDraftWatermarkHtml(input.watermarkDraft);
+  const watermarkCss = input.watermarkDraft ? HANDOVER_DRAFT_WATERMARK_PRINT_CSS : "";
 
   const docClass = input.templateKey.startsWith("jura")
     ? "handover-jura"
@@ -115,6 +118,7 @@ export function buildOfficialHandoverHtml(input: {
       font-style: normal;
     }
     ${HANDOVER_PRINT_CSS}
+    ${watermarkCss}
   </style>
 </head>
 <body class="${docClass}">

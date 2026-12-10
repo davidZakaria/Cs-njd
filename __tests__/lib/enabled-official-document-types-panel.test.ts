@@ -31,6 +31,7 @@ vi.mock("sonner", () => ({
 
 vi.mock("@/lib/actions/official-documents", () => ({
   generateOfficialDocumentAction: vi.fn(),
+  issueFinalOfficialDocumentAction: vi.fn(),
   applyOfficialHandoverVariantAction: vi.fn(),
   getOfficialDocumentTextDraftAction: vi.fn(),
   prepareOfficialDocumentTextDraftAction: vi.fn(),

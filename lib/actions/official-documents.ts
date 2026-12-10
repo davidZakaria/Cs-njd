@@ -21,23 +21,19 @@ import {
   canEditOfficialDocumentDraftText,
   canEditOfficialDocumentTemplates,
   canGenerateOfficialDocuments,
+  canIssueFinalOfficialDocument,
   canViewOfficialDocuments,
 } from "@/lib/official-documents/permissions";
-import { renderOfficialDocumentPdf } from "@/lib/official-documents/render-pdf";
+import { renderOfficialGeneratedDocumentPdf } from "@/lib/official-documents/render-generated-document-pdf";
 import {
   listMissingFieldsInBody,
   officialHandoverMissingFieldLabel,
 } from "@/lib/official-documents/handover/missing-fields-ui";
-import { buildOfficialHandoverFieldValues } from "@/lib/official-documents/handover/field-values";
 import {
   handoverDraftIsLegacyGenericPlaceholder,
   handoverDraftNeedsOfficialMasterSync,
   OFFICIAL_GENERATED_DOCUMENT_LOCALE,
-  usesOfficialHandoverLegalMasters,
 } from "@/lib/official-documents/handover/document-locale";
-import { validateOfficialHandoverDraftStructure } from "@/lib/official-documents/handover/draft-body-structure";
-import { renderOfficialHandoverRecordPdf } from "@/lib/official-documents/handover/render-pdf";
-import { getCompanyProfileSettings } from "@/lib/system/settings-store";
 import type { HandoverTemplateKey } from "@/lib/print/handover-templates/types";
 import {
   buildGeneratedDocumentStoredFilename,
@@ -269,7 +265,9 @@ export async function listUnitGeneratedDocumentsAction(unitId: string) {
     orderBy: { generatedAt: "desc" },
     include: {
       generatedBy: { select: { id: true, name: true } },
+      issuedBy: { select: { id: true, name: true } },
       unitRequest: { select: { id: true, type: true, status: true } },
+      _count: { select: { finalizedFinals: true } },
     },
   });
 }
@@ -683,82 +681,18 @@ export async function generateOfficialDocumentAction(input: {
     parseHandoverTemplateKey(workingDraft.handoverTemplateKey) ??
     ctx.handoverTemplateKey;
 
-  const usesOfficialHandoverPdf =
-    usesOfficialHandoverLegalMasters({
-      documentType: workingDraft.documentType,
-      projectName: ctx.mergeUnit.project.name,
-    }) && Boolean(handoverTemplateKey);
-
-  if (
-    usesOfficialHandoverLegalMasters({
-      documentType: workingDraft.documentType,
-      projectName: ctx.mergeUnit.project.name,
-    }) &&
-    !handoverTemplateKey
-  ) {
-    return actionFail("Could not resolve handover template variant for this unit");
-  }
-
-  const missingInBody = listMissingFieldsInBody(savedBody);
-  if (missingInBody.length > 0) {
-    return actionFail(
-      formatHandoverMissingFieldsMessage(
-        missingInBody,
-        usesOfficialHandoverPdf ? "ar" : workingDraft.templateLocale
-      )
-    );
-  }
-
-  if (
-    usesOfficialHandoverPdf &&
-    handoverDraftIsLegacyGenericPlaceholder(savedBody)
-  ) {
-    return actionFail(
-      "Save the official Arabic handover text before generating (legacy English placeholder still in editor)."
-    );
-  }
-
-  if (usesOfficialHandoverPdf && handoverTemplateKey) {
-    const structure = validateOfficialHandoverDraftStructure({
-      templateKey: handoverTemplateKey as HandoverTemplateKey,
-      draftBody: savedBody,
-    });
-    if (!structure.ok) {
-      return actionFail(structure.error);
-    }
-  }
-
-  const companyProfile = await getCompanyProfileSettings();
-  const handoverFields = usesOfficialHandoverPdf
-    ? buildOfficialHandoverFieldValues(ctx.mergeUnit, "ar").handoverFields
-    : null;
-
-  let pdfBytes: Uint8Array;
-  try {
-    pdfBytes = usesOfficialHandoverPdf
-      ? await renderOfficialHandoverRecordPdf({
-          templateKey: handoverTemplateKey as HandoverTemplateKey,
-          fields: handoverFields!,
-          companyAddress: companyProfile.address,
-          watermarkDraft: true,
-          draftBody: savedBody,
-        })
-      : await renderOfficialDocumentPdf({
-          title: workingDraft.title,
-          bodyTemplate: savedBody,
-          fields: {},
-          locale: OFFICIAL_GENERATED_DOCUMENT_LOCALE,
-          watermarkDraft: true,
-          bodyIsFinal: true,
-        });
-  } catch (error) {
-    console.error("Official document PDF render failed", error);
-    return actionFail(
-      usesOfficialHandoverPdf
-        ? "Handover PDF engine failed (Chromium). Contact support — do not use the generic template."
-        : "PDF generation failed"
-    );
-  }
+  const rendered = await renderOfficialGeneratedDocumentPdf({
+    documentType: workingDraft.documentType,
+    title: workingDraft.title,
+    templateLocale: workingDraft.templateLocale,
+    handoverTemplateKey: handoverTemplateKey as HandoverTemplateKey | null,
+    savedBody,
+    watermarkDraft: true,
+    ctx,
+  });
+  if (!rendered.ok) return actionFail(rendered.error);
+  const pdfBytes = rendered.pdfBytes;
+  const resolvedHandoverKey = rendered.handoverTemplateKey ?? handoverTemplateKey;
 
   const storedName = buildGeneratedDocumentStoredFilename(
     workingDraft.documentType,
@@ -798,7 +732,122 @@ export async function generateOfficialDocumentAction(input: {
       textDraftVersionId: latestVersion.id,
       unitRequestId: workingDraft.unitRequestId,
       storedName,
-      handoverTemplateKey: handoverTemplateKey ?? undefined,
+      handoverTemplateKey: resolvedHandoverKey ?? undefined,
+    },
+  });
+
+  revalidatePath(`/units/${ctx.unit.id}`);
+  return { success: true, documentId: created.id };
+}
+
+export async function issueFinalOfficialDocumentAction(input: {
+  unitId: string;
+  generatedDocumentId: string;
+}): Promise<ActionResult & { documentId?: string }> {
+  const session = await auth();
+  if (!session?.user) return actionFail("Unauthorized");
+  if (!canIssueFinalOfficialDocument(session.user.role)) {
+    return actionFail("Unauthorized");
+  }
+
+  const source = await prisma.unitGeneratedDocument.findFirst({
+    where: { id: input.generatedDocumentId, unitId: input.unitId },
+    include: {
+      textDraftVersion: { select: { id: true, body: true } },
+      finalizedFinals: { where: { isFinal: true }, select: { id: true }, take: 1 },
+    },
+  });
+  if (!source) return actionFail("Generated document not found");
+  if (source.isFinal) {
+    return actionFail("This document is already a final version");
+  }
+  if (source.finalizedFinals.length > 0) {
+    return actionFail("A final version has already been issued from this draft PDF");
+  }
+  if (!source.textDraftId || !source.textDraftVersionId || !source.textDraftVersion) {
+    return actionFail("This PDF is not linked to saved draft text and cannot be finalized");
+  }
+
+  const draft = await prisma.officialDocumentTextDraft.findFirst({
+    where: { id: source.textDraftId, unitId: input.unitId },
+  });
+  if (!draft) return actionFail("Linked text draft not found");
+
+  const requestGuard = await assertLinkedUnitRequestAllowsOfficialDocumentMutation({
+    unitId: draft.unitId,
+    documentType: draft.documentType,
+    unitRequestId: draft.unitRequestId,
+  });
+  if (requestGuard && !requestGuard.success) return requestGuard;
+
+  const savedBody = source.textDraftVersion.body;
+  const handoverTemplateKey = parseHandoverTemplateKey(draft.handoverTemplateKey);
+
+  const ctx = await resolveOfficialDocumentGenerationContext({
+    unitId: draft.unitId,
+    documentType: draft.documentType,
+    locale: OFFICIAL_GENERATED_DOCUMENT_LOCALE,
+    unitRequestId: draft.unitRequestId,
+    handoverTemplateKey,
+  });
+  if (!ctx.ok) return actionFail(ctx.error);
+
+  const rendered = await renderOfficialGeneratedDocumentPdf({
+    documentType: draft.documentType,
+    title: draft.title,
+    templateLocale: draft.templateLocale,
+    handoverTemplateKey,
+    savedBody,
+    watermarkDraft: false,
+    ctx,
+  });
+  if (!rendered.ok) return actionFail(rendered.error);
+
+  const storedName = buildGeneratedDocumentStoredFilename(
+    draft.documentType,
+    OFFICIAL_GENERATED_DOCUMENT_LOCALE
+  );
+  await writeGeneratedDocumentFile(ctx.unit.id, storedName, rendered.pdfBytes);
+
+  const displayName = `${draft.title} — ${ctx.unit.unitCode}`;
+  const issuedAt = new Date();
+
+  const created = await prisma.unitGeneratedDocument.create({
+    data: {
+      unitId: ctx.unit.id,
+      unitRequestId: source.unitRequestId,
+      documentType: draft.documentType,
+      templateId: source.templateId,
+      templateVersion: source.templateVersion,
+      templateLocale: source.templateLocale,
+      storedName,
+      displayName,
+      sizeBytes: rendered.pdfBytes.length,
+      textDraftId: source.textDraftId,
+      textDraftVersionId: source.textDraftVersionId,
+      generatedById: source.generatedById,
+      isFinal: true,
+      issuedAt,
+      issuedById: session.user.id,
+      finalizedFromId: source.id,
+    },
+  });
+
+  await recordOfficialDocumentAudit({
+    unitId: ctx.unit.id,
+    documentType: draft.documentType,
+    templateVersion: source.templateVersion,
+    templateLocale: source.templateLocale,
+    action: "ISSUE_FINAL",
+    userId: session.user.id,
+    details: {
+      documentId: created.id,
+      sourceDocumentId: source.id,
+      textDraftId: source.textDraftId,
+      textDraftVersionId: source.textDraftVersionId,
+      unitRequestId: source.unitRequestId,
+      storedName,
+      handoverTemplateKey: rendered.handoverTemplateKey ?? undefined,
     },
   });
 
