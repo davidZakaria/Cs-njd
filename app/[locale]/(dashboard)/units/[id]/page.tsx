@@ -101,6 +101,8 @@ import {
   resolveUnitDisplayFields,
   serializeUnitDisplayFields,
 } from "@/lib/units/unit-display-fields";
+import { isDisplayRole } from "@/lib/auth/display-session";
+import { SpotlightRecentRecorder } from "@/components/units/spotlight-recent-recorder";
 
 export default async function UnitProfilePage({
   params,
@@ -558,8 +560,20 @@ export default async function UnitProfilePage({
     coOwnerMultiUnitBadge,
   };
 
+  const recordSpotlightRecent =
+    session?.user &&
+    session.user.role !== "ENGINEER" &&
+    !isDisplayRole(session.user.role);
+
   return (
     <div className="space-y-6">
+      {recordSpotlightRecent ? (
+        <SpotlightRecentRecorder
+          unitId={unit.id}
+          unitCode={unit.unitCode}
+          projectName={unit.project.name}
+        />
+      ) : null}
       {isLegallyBlocked ? <LegalBlockBanner /> : null}
       {csScope?.isPreview && csScope.previewSourceEmail ? (
         <CsAgentPreviewBanner previewSourceEmail={csScope.previewSourceEmail} />

@@ -410,6 +410,14 @@
     "searchGroupUnits": "Units",
     "selectAllPhases": "Select all (full finishing)"
   },
+  "spotlight": {
+    "title": "Search",
+    "placeholder": "Search unit code, client, phone, or national ID…",
+    "minChars": "Type at least 2 characters to search",
+    "recentlyViewed": "Recently viewed",
+    "coOwner": "Co-owner",
+    "noResults": "No results. Check the spelling or try the phone number."
+  },
   "fields": {
     "contractPricePerMeter": "Contract price per m²",
     "deliveryDate": "Delivery date",
