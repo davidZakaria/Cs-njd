@@ -14,7 +14,8 @@ env:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-latest
+  # ubuntu-latest (26.04) currently lacks poppler-utils in default apt sources; PDF tests need pdftotext.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout code

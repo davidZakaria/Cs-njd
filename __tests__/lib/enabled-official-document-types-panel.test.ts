@@ -42,6 +42,11 @@ vi.mock("@/lib/actions/unit-clients", () => ({
   convertMergedHandoverOwnerToCoOwner: vi.fn(),
 }));
 
+vi.mock("@/lib/actions/unit-requests", () => ({
+  cancelUnitRequestAction: vi.fn(),
+  deleteUnitRequestAction: vi.fn(),
+}));
+
 describe("UnitOfficialDocumentsPanel enabled document types", () => {
   const baseProps = {
     unitId: "unit-fake-101",
@@ -49,6 +54,7 @@ describe("UnitOfficialDocumentsPanel enabled document types", () => {
     canSplitMergedHandoverOwner: false,
     generatedDocuments: [],
     textDrafts: [],
+    boundRequests: [],
     approvedRequests: [],
     canEditDraftText: true,
     canViewDraftText: false,

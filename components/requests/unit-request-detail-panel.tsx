@@ -8,8 +8,6 @@ import { Link } from "@/i18n/navigation";
 
 import {
   approveUnitRequestStepAction,
-  cancelUnitRequestAction,
-  deleteUnitRequestAction,
   rejectUnitRequestAction,
   submitUnitRequestAction,
   addUnitRequestCommentAction,
@@ -21,17 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { UnitRequestStatus, UnitRequestType } from "@prisma/client";
 import { ArchiveCheckProgressPanel } from "@/components/archive-check/archive-check-progress-panel";
@@ -49,6 +37,7 @@ import type {
 } from "@prisma/client";
 import { formatDisplayDateTime } from "@/lib/format/datetime";
 import { UnitDisplayFieldsStrip } from "@/components/units/unit-display-fields-strip";
+import { UnitRequestCancelDeleteControls } from "@/components/requests/unit-request-cancel-delete-controls";
 import type { SerializableUnitDisplayFields } from "@/lib/units/unit-display-fields";
 
 type AuditEventRow = {
@@ -138,9 +127,6 @@ export function UnitRequestDetailPanel({
   const [descriptionDraft, setDescriptionDraft] = useState(
     request.description ?? ""
   );
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deleteReason, setDeleteReason] = useState("");
-
   const run = (fn: () => Promise<{ success: boolean; error?: string }>) => {
     startTransition(async () => {
       const result = await fn();
@@ -438,72 +424,16 @@ export function UnitRequestDetailPanel({
             {t("reject")}
           </Button>
         ) : null}
-        {canCancel ? (
-          <Button
-            variant="outline"
-            disabled={pending}
-            onClick={() => run(() => cancelUnitRequestAction({ requestId: request.id }))}
-          >
-            {t("cancel")}
-          </Button>
-        ) : null}
-        {canDelete ? (
-          <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-            <DialogTrigger
-              render={<Button variant="destructive" disabled={pending} />}
-            >
-              {t("delete")}
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{t("deleteConfirmTitle")}</DialogTitle>
-                <DialogDescription>{t("deleteConfirmBody")}</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-2">
-                <Label htmlFor="delete-reason">{t("deleteReasonLabel")}</Label>
-                <Textarea
-                  id="delete-reason"
-                  value={deleteReason}
-                  onChange={(e) => setDeleteReason(e.target.value)}
-                  placeholder={t("deleteReasonPlaceholder")}
-                  maxLength={500}
-                />
-              </div>
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setDeleteDialogOpen(false)}
-                  disabled={pending}
-                >
-                  {t("cancelEdit")}
-                </Button>
-                <Button
-                  variant="destructive"
-                  disabled={pending}
-                  onClick={() => {
-                    startTransition(async () => {
-                      const result = await deleteUnitRequestAction({
-                        requestId: request.id,
-                        reason: deleteReason || undefined,
-                      });
-                      if (result.success) {
-                        toast.success(t("deleted"));
-                        setDeleteDialogOpen(false);
-                        router.push(`/units/${request.unitId}`);
-                      } else {
-                        toast.error(
-                          "error" in result ? result.error : t("failed")
-                        );
-                      }
-                    });
-                  }}
-                >
-                  {t("deleteConfirmButton")}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        ) : null}
+        <UnitRequestCancelDeleteControls
+          requestId={request.id}
+          canCancel={canCancel}
+          canDelete={canDelete}
+          disabled={pending}
+          afterDelete={{
+            redirectTo: `/units/${request.unitId}`,
+            navigate: (href) => router.push(href),
+          }}
+        />
       </div>
 
       {(canApprove || canReject) && request.status === "PENDING" ? (

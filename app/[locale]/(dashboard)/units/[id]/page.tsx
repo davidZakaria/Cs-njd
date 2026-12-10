@@ -94,6 +94,10 @@ import {
 import { listUnitGeneratedDocumentsAction, listUnitOfficialDocumentTextDraftsAction } from "@/lib/actions/official-documents";
 import { UnitOfficialDocumentsPanel } from "@/components/units/unit-official-documents-panel";
 import { canCreateUnitRequest } from "@/lib/requests/permissions-core";
+import {
+  canCancelRequest,
+  canDeleteRequest,
+} from "@/lib/requests/permissions.server";
 import { CsSummaryHeader } from "@/components/units/cs-summary-header";
 import { getMultiUnitBadgeData } from "@/lib/units/multi-unit-badge";
 import {
@@ -219,6 +223,37 @@ export default async function UnitProfilePage({
       updatedAt: r.updatedAt,
       description: r.description,
     }));
+
+  const officialDraftLinkedRequestIds = new Set(
+    officialDocumentTextDrafts
+      .map((draft) => draft.unitRequestId)
+      .filter((id): id is string => Boolean(id))
+  );
+  const boundRequestsForDocs =
+    session?.user && officialDocsEnabled
+      ? unitRequests
+          .filter((request) => officialDraftLinkedRequestIds.has(request.id))
+          .map((request) => ({
+            id: request.id,
+            type: request.type,
+            status: request.status,
+            submittedAt: request.submittedAt,
+            updatedAt: request.updatedAt,
+            description: request.description,
+            canCancel: canCancelRequest({
+              role: session.user.role,
+              userId: session.user.id,
+              requestedById: request.requestedById,
+              status: request.status,
+            }),
+            canDelete: canDeleteRequest({
+              role: session.user.role,
+              userId: session.user.id,
+              requestedById: request.requestedById,
+              status: request.status,
+            }),
+          }))
+      : [];
 
   const projectLabel = await labels.project(unit.project.name);
   const agentLabel = unit.agent
@@ -663,7 +698,9 @@ export default async function UnitProfilePage({
             updatedAt: draft.updatedAt,
             versionCount: draft._count.versions,
             updatedByName: draft.updatedBy?.name ?? draft.createdBy.name,
+            unitRequestId: draft.unitRequestId,
           }))}
+          boundRequests={boundRequestsForDocs}
           approvedRequests={approvedRequestsForDocs}
         />
       ) : null}
