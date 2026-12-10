@@ -2395,6 +2395,8 @@
     "draftWatermark": "Draft (watermarked)",
     "signedOnFile": "Signed copy on file",
     "downloadPdf": "Download PDF",
+    "preview": "Preview",
+    "print": "Print",
     "handoverVariantLabel": "Handover template variant",
     "handoverVariantHint": "Auto-selected from project, co-owners, and finishing deposit. Legal and management can override before generating the PDF.",
     "handoverVariantAuto": "Automatic",
