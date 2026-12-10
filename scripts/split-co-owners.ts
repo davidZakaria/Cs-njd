@@ -1,6 +1,7 @@
 /**
  * Data migration: split merged primary owner names into co-owner UnitClient rows.
  *
+ * Groups by primary Client so shared owners are split once and every unit is linked.
  * Default is DRY-RUN (summary only). Writes only with --apply (inside a transaction).
  *
  *   npx tsx scripts/split-co-owners.ts
@@ -10,12 +11,10 @@
  */
 import "dotenv/config";
 
-import { UnitClientRole } from "@prisma/client";
-
-import { applyPrimaryOwnerNameSplit } from "../lib/clients/apply-primary-owner-name-split";
+import { applyClientOwnerSplitPlan } from "../lib/clients/apply-bulk-client-owner-split";
 import {
-  buildSplitCoOwnerCandidates,
-  formatSplitCoOwnerSummary,
+  buildClientOwnerSplitPlans,
+  formatClientOwnerSplitPlans,
   type UnitRowForSplitMigration,
 } from "../lib/clients/split-co-owners-migration";
 import { prisma } from "../lib/prisma";
@@ -29,7 +28,13 @@ async function loadUnits(): Promise<UnitRowForSplitMigration[]> {
       clientId: true,
       project: { select: { name: true } },
       client: { select: { id: true, name: true } },
-      unitClients: { select: { role: true } },
+      unitClients: {
+        select: {
+          role: true,
+          position: true,
+          client: { select: { id: true, name: true } },
+        },
+      },
     },
   });
 }
@@ -37,61 +42,33 @@ async function loadUnits(): Promise<UnitRowForSplitMigration[]> {
 async function main() {
   const apply = process.argv.includes("--apply");
   const allUnits = await loadUnits();
-  const candidates = buildSplitCoOwnerCandidates(allUnits);
+  const plans = buildClientOwnerSplitPlans(allUnits);
+  const splitPlans = plans.filter((p) => p.kind === "split");
 
   console.log(`Units scanned: ${allUnits.length}`);
-  console.log(formatSplitCoOwnerSummary(candidates));
+  console.log(formatClientOwnerSplitPlans(plans));
 
   if (!apply) {
     console.log("\nDry run only. Re-run with --apply to write changes.");
     return;
   }
 
-  let updated = 0;
-  let skipped = 0;
+  let clientsUpdated = 0;
+  let linksCreated = 0;
 
   await prisma.$transaction(async (tx) => {
-    for (const row of candidates) {
-      const unit = await tx.unit.findUnique({
-        where: { id: row.unitId },
-        select: {
-          id: true,
-          clientId: true,
-          unitClients: { where: { role: UnitClientRole.CO_OWNER }, select: { id: true } },
-        },
-      });
-      if (!unit?.clientId) {
-        skipped += 1;
-        continue;
+    for (const plan of splitPlans) {
+      const result = await applyClientOwnerSplitPlan(tx, plan);
+      if (result.linksCreated > 0 || plan.units.some((u) => u.action === "link_co_owners")) {
+        clientsUpdated += 1;
       }
-      if (unit.unitClients.length > 0) {
-        skipped += 1;
-        continue;
-      }
-
-      const client = await tx.client.findUnique({
-        where: { id: unit.clientId },
-        select: { name: true },
-      });
-      if (!client) {
-        skipped += 1;
-        continue;
-      }
-
-      const result = await applyPrimaryOwnerNameSplit(tx, {
-        unitId: row.unitId,
-        primaryClientId: unit.clientId,
-        rawName: client.name,
-      });
-      if (result.coOwnersLinked > 0) {
-        updated += 1;
-      } else {
-        skipped += 1;
-      }
+      linksCreated += result.linksCreated;
     }
   });
 
-  console.log(`\nApply complete. Units split: ${updated}. Skipped: ${skipped}.`);
+  console.log(
+    `\nApply complete. Clients processed: ${splitPlans.length}. Clients with new links: ${clientsUpdated}. Co-owner links created: ${linksCreated}.`
+  );
 }
 
 main()
