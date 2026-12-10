@@ -27,6 +27,8 @@ import {
   syncClientExtraAddresses,
   syncClientExtraPhones,
 } from "@/lib/client/sync-contact-extras";
+import { applyPrimaryOwnerNameSplit } from "@/lib/clients/apply-primary-owner-name-split";
+import { splitOwnerNames } from "@/lib/clients/split-owner-names";
 import { normalizeUnitCode } from "@/lib/import/sanitize";
 import { sanitizePhoneForStorage } from "@/lib/phone/display";
 import { prisma } from "@/lib/prisma";
@@ -151,6 +153,12 @@ export async function createUnit(input: CreateUnitFormInput): Promise<ActionResu
           },
         });
 
+        await applyPrimaryOwnerNameSplit(tx, {
+          unitId: unit.id,
+          primaryClientId: client.id,
+          rawName: data.clientName,
+        });
+
         await tx.contractWorkflow.create({ data: { unitId: unit.id } });
         await tx.finishing.create({ data: { unitId: unit.id } });
       });
@@ -273,8 +281,10 @@ export async function updateUnit(input: UnitProfileFormInput): Promise<ActionRes
 
     const csContactSyncOptions = { preserveOmittedPersisted: true };
 
+    const isPrimaryClient = clientId === unit.clientId;
+    const { primary: primaryName } = splitOwnerNames(clientName);
     const clientData = {
-      name: clientName,
+      name: isPrimaryClient ? primaryName : clientName,
       phone1,
       phone2: null,
       email,
@@ -290,6 +300,13 @@ export async function updateUnit(input: UnitProfileFormInput): Promise<ActionRes
             where: { id: clientId },
             data: clientData,
           });
+          if (isPrimaryClient) {
+            await applyPrimaryOwnerNameSplit(tx, {
+              unitId,
+              primaryClientId: clientId,
+              rawName: clientName,
+            });
+          }
           await syncClientExtraPhones(
             tx,
             clientId,
@@ -377,8 +394,9 @@ export async function updateUnit(input: UnitProfileFormInput): Promise<ActionRes
     }
   }
 
+  const { primary: primaryNameFromSplit } = splitOwnerNames(clientName);
   const clientData = {
-    name: clientName,
+    name: isPrimaryClient ? primaryNameFromSplit : clientName,
     phone1: sanitizePhoneForStorage(phone1),
     phone2: null,
     email,
@@ -434,6 +452,11 @@ export async function updateUnit(input: UnitProfileFormInput): Promise<ActionRes
               where: { id: unit.clientId },
               data: clientData,
             });
+            await applyPrimaryOwnerNameSplit(tx, {
+              unitId,
+              primaryClientId: unit.clientId,
+              rawName: clientName,
+            });
           } else {
             const client = await tx.client.create({ data: clientData });
             await tx.unit.update({
@@ -447,6 +470,11 @@ export async function updateUnit(input: UnitProfileFormInput): Promise<ActionRes
                 role: UnitClientRole.PRIMARY,
                 position: 0,
               },
+            });
+            await applyPrimaryOwnerNameSplit(tx, {
+              unitId,
+              primaryClientId: client.id,
+              rawName: clientName,
             });
           }
         } else {

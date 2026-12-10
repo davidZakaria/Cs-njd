@@ -9,6 +9,11 @@
  * - Normalize whitespace
  */
 
+import {
+  ownerNameHasCoOwnerSeparator,
+  splitOwnerNames,
+} from "@/lib/clients/split-owner-names";
+
 const ALEF_VARIANTS = /[\u0622\u0623\u0625]/g; // آ أ إ → ا
 const TA_MARBUTA = /\u0629/g; // ة → ه
 const ALEF_MAQSURA = /\u0649/g; // ى → ي
@@ -35,23 +40,24 @@ export function normalizeArabic(text: string): string {
 /**
  * Split a merged owner name string into individual names.
  * Handles "/" separator commonly used in production data.
- * 
+ *
  * Example: "Joseph Shenouda / Mariam Maher" → ["Joseph Shenouda", "Mariam Maher"]
  */
 export function splitMergedOwnerNames(name: string): string[] {
   if (!name) return [];
-  
-  return name
-    .split(/\s*\/\s*/)
-    .map((n) => n.trim())
-    .filter(Boolean);
+  const { primary, coOwners } = splitOwnerNames(name);
+  if (coOwners.length === 0) {
+    return primary ? [primary] : [];
+  }
+  return [primary, ...coOwners];
 }
 
 /**
  * Check if a merged name string contains multiple owners.
  */
 export function isMergedOwnerName(name: string): boolean {
-  return name?.includes("/") ?? false;
+  if (!name) return false;
+  return ownerNameHasCoOwnerSeparator(name);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { formatUnitOwnersDisplayName } from "@/lib/units/unit-request-search";
 import { prisma } from "@/lib/prisma";
 import { activeTicketWhere } from "@/lib/prisma";
 import {
@@ -52,6 +53,10 @@ export async function getPendingWorkForSession(user: {
         include: {
           project: { select: { name: true } },
           client: { select: { name: true, phone1: true, phone2: true } },
+          unitClients: {
+            where: { role: "CO_OWNER" },
+            select: { role: true, client: { select: { name: true } } },
+          },
           agent: { select: { id: true, name: true } },
         },
       },
@@ -79,7 +84,10 @@ export async function getPendingWorkForSession(user: {
       unitId: unit.id,
       unitCode: unit.unitCode,
       project: unit.project.name,
-      clientName: unit.client?.name ?? "-",
+      clientName: formatUnitOwnersDisplayName({
+        client: unit.client,
+        unitClients: unit.unitClients,
+      }),
       clientPhone,
       unitAgent: unit.agent?.name ?? null,
       unitAgentId: unit.agentId,
