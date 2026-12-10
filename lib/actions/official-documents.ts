@@ -16,6 +16,7 @@ import {
   mapUnitMergeInput,
   resolveOfficialDocumentGenerationContext,
 } from "@/lib/official-documents/draft-context";
+import { officialDocumentTypeCreateRejection } from "@/lib/official-documents/enabled-document-types";
 import {
   canEditOfficialDocumentDraftText,
   canEditOfficialDocumentTemplates,
@@ -377,6 +378,9 @@ export async function prepareOfficialDocumentTextDraftAction(input: {
 
   const locale = parseLocale(input.locale);
   if (!locale) return actionFail("Invalid locale");
+
+  const disabledTypeError = officialDocumentTypeCreateRejection(input.documentType);
+  if (disabledTypeError) return actionFail(disabledTypeError);
 
   const handoverKeyOverride = parseHandoverTemplateKey(input.handoverTemplateKey);
 
