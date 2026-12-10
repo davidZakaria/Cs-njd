@@ -86,7 +86,7 @@ describe("official-document merge fields", () => {
       requestDescription: "Extend grace",
       issuedAt: new Date("2026-10-29T12:00:00Z"),
     });
-    expect(fields.primaryOwnerName).toBe("Ahmed Ali");
+    expect(fields.primaryOwnerName).toBe("Ahmed Ali / Sara Ali");
     expect(fields.unitNumber).toBe("101");
     expect(fields.coOwner1Name).toBe("Sara Ali");
     expect(fields.projectName).toBe("GREEN AVENUE");
@@ -95,7 +95,7 @@ describe("official-document merge fields", () => {
       "Owner {{primaryOwnerName}} unit {{unitCode}} — {{requestDescription}}",
       fields
     );
-    expect(rendered).toContain("Ahmed Ali");
+    expect(rendered).toContain("Ahmed Ali / Sara Ali");
     expect(rendered).toContain("101-3-B");
     expect(rendered).toContain("Extend grace");
   });
